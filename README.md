@@ -12,6 +12,12 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission) and custom
   roles with a permission matrix, plus extra per-user permissions.
+- Activity log: every action with user, email, IP address, device and a plain-English description;
+  filter, search and CSV export. Anything a controller doesn't log itself (rejected or forbidden requests)
+  is caught by the `RecordActivity` middleware.
+- Notifications: bell in the header with unread count, plus a notifications page. Administrators hear about
+  changes to users, roles and the company; users hear about their own role changes, password changes,
+  sign-ins from a new IP and blocked sign-in attempts.
 - Dashboard, PWA (installable to the home screen), security headers and Content-Security-Policy.
 
 Group identity (name, tagline, logo) lives in `config/group.php`. Modules and permissions live in `config/rbac.php`;

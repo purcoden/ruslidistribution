@@ -4,9 +4,12 @@ namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Activity\Support\Notifier;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Organization\Models\CompanyUser;
 use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
 use App\Support\Enums\Role;
 use App\Support\RbacDefaults;
 use App\Support\RoleCatalog;
@@ -25,20 +28,46 @@ use Spatie\Permission\PermissionRegistrar;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly CompanyContext $context) {}
+    public function __construct(
+        private readonly CompanyContext $context,
+        private readonly ActivityLogger $logger,
+        private readonly Notifier $notifier,
+    ) {}
 
     public function index(Request $request): View
     {
         abort_unless($request->user()->can('users.view'), 403);
 
-        $memberships = CompanyUser::query()->forActiveCompany()
-            ->with(['user' => fn ($q) => $q->with(['roles', 'companies:companies.id,code'])])->get()
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'string', 'max:80'],
+            'status' => ['nullable', 'in:active,inactive'],
+        ]);
+
+        $all = CompanyUser::query()->forActiveCompany()
+            ->with(['user' => fn ($q) => $q->with(['roles', 'companies:companies.id,code,name,logo_path'])])->get()
             ->sortBy(fn ($m) => mb_strtolower($m->user->name))->values();
+
+        $term = mb_strtolower(trim($filters['q'] ?? ''));
+        $memberships = $all
+            ->when($term !== '', fn ($c) => $c->filter(fn (CompanyUser $m) => str_contains(mb_strtolower($m->user->name.' '.$m->user->email.' '.$m->user->phone), $term)))
+            ->when($filters['role'] ?? null, fn ($c, $role) => $c->filter(fn (CompanyUser $m) => $m->user->roles->contains('name', $role)))
+            ->when($filters['status'] ?? null, fn ($c, $status) => $c->filter(fn (CompanyUser $m) => $m->active === ($status === 'active')))
+            ->values();
 
         return view('users.index', [
             'memberships' => $memberships,
+            'filters' => ['q' => $filters['q'] ?? null, 'role' => $filters['role'] ?? null, 'status' => $filters['status'] ?? null],
+            'roleOptions' => collect(RoleCatalog::options())->mapWithKeys(fn ($r) => [$r['value'] => $r['label']])->all(),
+            'stats' => [
+                ['Total users', $all->count(), null],
+                ['Active', $all->where('active', true)->count(), 'success'],
+                ['Inactive', $all->where('active', false)->count(), 'muted'],
+                ['Signed in, last 30 days', $all->filter(fn ($m) => $m->user->last_login_at?->gte(now()->subDays(30)))->count(), null],
+            ],
             'canCreate' => $request->user()->can('users.create'),
             'canUpdate' => $request->user()->can('users.update'),
+            'canSeeActivity' => $request->user()->can('activity.view'),
         ]);
     }
 
@@ -98,6 +127,18 @@ class UserController extends Controller
         $names = $targets->pluck('name')->join(', ', ' and ');
         $redirect = redirect()->route('users.index');
 
+        foreach ($targets as $company) {
+            $this->context->using($company, function () use ($company, $user, $actor, $data, $temp): void {
+                $role = RoleCatalog::label($data['role']);
+                $this->logger->log(ActivityEvent::UserCreated, ($temp !== null ? 'Created an account for ' : 'Gave existing user ')."{$user->name} ({$user->email}) ".($temp !== null ? 'in ' : 'access to ')."{$company->name} as {$role}.", [
+                    'subject_user_id' => $user->getKey(), 'role' => $data['role'], 'new_account' => $temp !== null, 'extra_permissions' => array_values($data['extra_permissions'] ?? []),
+                ], companyId: $company->getKey());
+                $this->notifier->administratorsOf($company->getKey(), 'New user added', "{$actor->name} added {$user->name} ({$user->email}) to {$company->name} as {$role}.", 'user', route('users.index'), $user);
+            });
+        }
+
+        $this->notifier->user($user, 'Welcome to '.$names, "{$actor->name} gave you access to {$names}. Use the company switcher in the sidebar to move between companies.", 'user', route('dashboard'), $targets->first()->getKey());
+
         return $temp !== null
             ? $redirect->with('status', "{$user->email} added to {$names}.")->with('temp_password', ['email' => $user->email, 'password' => $temp])
             : $redirect->with('status', "{$user->email} was already registered and has now been added to {$names}.");
@@ -130,6 +171,7 @@ class UserController extends Controller
         $active = $request->boolean('active');
         $newRole = $data['role'];
         $currentRole = $user->roles()->pluck('name')->first();
+        $before = ['name' => $user->name, 'phone' => $user->phone, 'active' => (bool) $membership->active, 'permissions' => $user->permissions()->pluck('name')->sort()->values()->all()];
 
         if ($user->is($actor) && (! $active || $newRole !== $currentRole)) {
             return back()->withInput()->withErrors(['role' => 'You can\'t deactivate your own account or change your own role.']);
@@ -162,7 +204,10 @@ class UserController extends Controller
 
         $actor->unsetRelation('roles')->unsetRelation('permissions');
 
-        return redirect()->route('users.index')->with('status', 'Perubahan disimpan.');
+        $added = $addTo->reject(fn (Company $c) => in_array($c->getKey(), $joined, true))->values();
+        $this->recordUpdate($user, $actor, $before, $currentRole, $newRole, $active, $data, $added);
+
+        return redirect()->route('users.index')->with('status', "Changes to {$user->name} saved.");
     }
 
     public function resetPassword(Request $request, CompanyUser $membership): RedirectResponse
@@ -185,7 +230,73 @@ class UserController extends Controller
             DB::table(config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
         }
 
+        $this->logger->log(ActivityEvent::UserPasswordReset, "Reset the password for {$user->name} ({$user->email}); a temporary password was issued and their sessions were signed out.", ['subject_user_id' => $user->getKey()]);
+        $this->notifier->administratorsOf($this->context->id(), 'Password reset', "{$actor->name} reset the password for {$user->name} ({$user->email}).", 'security', route('users.index'), $user);
+
         return redirect()->route('users.index')->with('status', "Password reset for {$user->email}.")->with('temp_password', ['email' => $user->email, 'password' => $temp]);
+    }
+
+    /**
+     * Log a user update with a readable list of what changed, and tell the people affected.
+     *
+     * @param  array{name: string, phone: ?string, active: bool, permissions: list<string>}  $before
+     * @param  array<string, mixed>  $data
+     * @param  Collection<int, Company>  $addedTo
+     */
+    private function recordUpdate(User $user, User $actor, array $before, ?string $oldRole, string $newRole, bool $active, array $data, Collection $addedTo): void
+    {
+        $company = $this->context->current();
+        $after = $user->permissions()->pluck('name')->sort()->values()->all();
+        $changes = [];
+        $quote = fn (?string $v) => filled($v) ? "‘{$v}’" : '(blank)';
+
+        if ($before['name'] !== $data['name']) {
+            $changes['name'] = 'name '.$quote($before['name']).' → '.$quote($data['name']);
+        }
+
+        if (($before['phone'] ?? '') !== ($data['phone'] ?? '')) {
+            $changes['phone'] = 'phone '.$quote($before['phone']).' → '.$quote($data['phone'] ?? null);
+        }
+
+        if ($oldRole !== $newRole) {
+            $changes['role'] = 'role '.($oldRole ? RoleCatalog::label($oldRole) : 'none').' → '.RoleCatalog::label($newRole);
+        }
+
+        if ($before['active'] !== $active) {
+            $changes['active'] = $active ? "reactivated in {$company->name}" : "deactivated in {$company->name}";
+        }
+
+        if ($perms = RbacDefaults::describeChange(array_values(array_diff($after, $before['permissions'])), array_values(array_diff($before['permissions'], $after)))) {
+            $changes['permissions'] = 'extra permissions: '.$perms;
+        }
+
+        if ($addedTo->isNotEmpty()) {
+            $changes['companies'] = 'added to '.$addedTo->pluck('name')->join(', ', ' and ');
+        }
+
+        $who = "{$user->name} ({$user->email})";
+        $this->logger->log(ActivityEvent::UserUpdated, $changes === [] ? "Saved {$who} with no changes." : "Updated {$who}: ".implode('; ', $changes).'.', [
+            'subject_user_id' => $user->getKey(), 'changes' => array_keys($changes),
+        ]);
+
+        foreach ($addedTo as $other) {
+            $this->logger->log(ActivityEvent::UserCreated, "Gave existing user {$who} access to {$other->name} as ".RoleCatalog::label($newRole).'.', ['subject_user_id' => $user->getKey(), 'role' => $newRole], companyId: $other->getKey());
+            $this->notifier->administratorsOf($other->getKey(), 'New user added', "{$actor->name} added {$who} to {$other->name}.", 'user', route('users.index'), $user);
+        }
+
+        if ($changes === []) {
+            return;
+        }
+
+        $this->notifier->administratorsOf($company->getKey(), 'User updated', "{$actor->name} updated {$who}: ".implode('; ', $changes).'.', 'user', route('users.index'), $user);
+
+        if (isset($changes['role']) && $active) {
+            $this->notifier->user($user, 'Your role has changed', "{$actor->name} changed your role in {$company->name} to ".RoleCatalog::label($newRole).'.', 'role', route('dashboard'), $company->getKey());
+        }
+
+        if ($addedTo->isNotEmpty()) {
+            $this->notifier->user($user, 'New company access', "{$actor->name} gave you access to ".$addedTo->pluck('name')->join(', ', ' and ').'.', 'company', route('dashboard'), $addedTo->first()->getKey());
+        }
     }
 
     /**

@@ -29,10 +29,11 @@ return [
         'dashboard' => ['Dashboard', 'v'],
         'users' => ['Users & Roles', 'vcud'],
         'companies' => ['Companies', 'vu'],
+        'activity' => ['Activity log', 've'],
     ],
 
     // built-in role => [module => action letters]. Administrator always holds every permission and is locked.
     'roles' => [
-        'administrator' => ['dashboard' => 'v', 'users' => 'vcud', 'companies' => 'vu'],
+        'administrator' => ['dashboard' => 'v', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
     ],
 ];

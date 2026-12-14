@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Activity\Support\ActivityLogger;
 use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,13 +25,13 @@ class EnsureCompanyContext
 
         // Deactivated accounts lose access immediately, including sessions already in progress.
         if (! $user->active) {
-            return $this->logoutWith($request, 'Your account has been deactivated. Please contact your administrator.');
+            return $this->logoutWith($request, 'Your account has been deactivated. Please contact your administrator.', 'account deactivated');
         }
 
         $companies = $user->companies()->get();
 
         if ($companies->isEmpty()) {
-            return $this->logoutWith($request, 'Your account doesn\'t have access to any company yet. Please contact your administrator.');
+            return $this->logoutWith($request, 'Your account doesn\'t have access to any company yet. Please contact your administrator.', 'no access to any company');
         }
 
         $active = $companies->firstWhere('id', $request->session()->get('company_id')) ?? $companies->first();
@@ -51,8 +53,9 @@ class EnsureCompanyContext
         return $next($request);
     }
 
-    private function logoutWith(Request $request, string $message): Response
+    private function logoutWith(Request $request, string $message, string $reason): Response
     {
+        app(ActivityLogger::class)->log(ActivityEvent::Logout, "Signed out automatically ({$reason}).", companyId: false);
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

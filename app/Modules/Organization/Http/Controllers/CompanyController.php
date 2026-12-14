@@ -4,9 +4,12 @@ namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Activity\Support\Notifier;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Organization\Models\CompanyUser;
 use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
 use App\Support\RoleCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +32,7 @@ class CompanyController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, ActivityLogger $logger, Notifier $notifier): RedirectResponse
     {
         abort_unless($request->user()->can('companies.update'), 403);
 
@@ -38,10 +41,21 @@ class CompanyController extends Controller
             'legal_name' => ['nullable', 'string', 'max:190'],
         ], ['name.required' => 'Please enter the company name.']);
 
-        $this->context->current()->forceFill([
+        $company = $this->context->current();
+        $company->forceFill([
             'name' => $data['name'],
             'legal_name' => filled($data['legal_name'] ?? null) ? $data['legal_name'] : null,
-        ])->save();
+        ]);
+
+        $labels = ['name' => 'name', 'legal_name' => 'legal entity name'];
+        $changes = collect($company->getDirty())->map(fn ($new, $field) => $labels[$field].' ‘'.($company->getOriginal($field) ?: '—').'’ → ‘'.($new ?: '—').'’')->values()->all();
+        $company->save();
+
+        $logger->log(ActivityEvent::CompanyUpdated, $changes === [] ? "Saved the {$company->name} profile with no changes." : 'Updated the company profile: '.implode('; ', $changes).'.');
+
+        if ($changes !== []) {
+            $notifier->administratorsOf($company->getKey(), 'Company profile updated', "{$request->user()->name} updated {$company->name}: ".implode('; ', $changes).'.', 'company', route('companies.index'));
+        }
 
         return redirect()->route('companies.index')->with('status', 'Company profile saved.');
     }
@@ -77,7 +91,7 @@ class CompanyController extends Controller
             foreach ($companies as $c) {
                 $row = $roles->get($ms->first()->user_id.':'.$c->getKey())?->first();
                 $cells[$c->getKey()] = $ms->contains('company_id', $c->getKey())
-                    ? ($row ? ($row->label ?: RoleCatalog::label($row->name)) : 'Tanpa role')
+                    ? ($row ? ($row->label ?: RoleCatalog::label($row->name)) : 'No role')
                     : null;
             }
 

@@ -4,6 +4,7 @@
         ['Dashboard', 'dashboard.view', 'dashboard', 'dashboard', 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],
         ['Companies', 'companies.view', 'companies.index', 'companies.*', 'M3 21h18M5 21V5h8v16M13 9h6v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01'],
         ['Users & Roles', 'users.view', 'users.index', ['users.*', 'roles.*'], 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4'],
+        ['Activity log', 'activity.view', 'activity.index', 'activity.*', 'M12 8v4l3 2M3.05 11a9 9 0 11.5 4M3 4v5h5'],
     ])->filter(fn ($item) => auth()->user()->can($item[1]))->values();
 @endphp
 <!DOCTYPE html>
@@ -22,6 +23,7 @@
         </button>
         <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-8 shrink-0 rounded-md object-contain">
         <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ $activeCompany->name }}</span>
+        <x-bell :unread="$unreadNotifications" />
         <span class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-700" aria-hidden="true">{{ $initials }}</span>
     </header>
 
@@ -106,6 +108,8 @@
                         <span class="text-[11px] text-muted">{{ config('group.name') }}</span>
                     </div>
                 </div>
+                <div class="flex items-center gap-1">
+                <x-bell :unread="$unreadNotifications" />
                 <div x-data="{ open: false }" @keydown.escape.window="open = false" class="relative">
                     <button type="button" @click="open = !open" :aria-expanded="open" class="flex min-h-11 items-center gap-2.5 rounded-xl px-2 text-left hover:bg-white">
                         <span class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-700">{{ $initials }}</span>
@@ -120,6 +124,7 @@
                         <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-canvas">Change password</a>
                         <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Sign out?" data-confirm-message="You'll need to sign in again to use the app." data-confirm-ok="Sign out" data-danger data-loading-text="Signing out…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm text-red-700 hover:bg-canvas">Sign out</button></form>
                     </div>
+                </div>
                 </div>
             </div>
 

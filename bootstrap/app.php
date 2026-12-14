@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ActionDialogResponse;
 use App\Http\Middleware\EnsureCompanyContext;
+use App\Http\Middleware\RecordActivity;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'company' => EnsureCompanyContext::class,
         ]);
 
-        $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class]);
+        $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class, RecordActivity::class]);
         $middleware->authenticateSessions();
 
         // Behind nginx/a load balancer: set TRUSTED_PROXIES (comma-separated IPs, or * if the proxy address isn't fixed).

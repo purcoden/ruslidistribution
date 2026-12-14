@@ -5,6 +5,8 @@ use App\Modules\Account\Http\Controllers\CompanySwitchController;
 use App\Modules\Account\Http\Controllers\LoginController;
 use App\Modules\Account\Http\Controllers\PasswordController;
 use App\Modules\Account\Http\Controllers\PasswordResetController;
+use App\Modules\Activity\Http\Controllers\ActivityLogController;
+use App\Modules\Activity\Http\Controllers\NotificationController;
 use App\Modules\Organization\Http\Controllers\CompanyController;
 use App\Modules\Organization\Http\Controllers\RoleController;
 use App\Modules\Organization\Http\Controllers\UserController;
@@ -45,4 +47,12 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
     Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
     Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+
+    Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+    Route::get('/activity/export', [ActivityLogController::class, 'export'])->middleware('throttle:10,1')->name('activity.export');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [NotificationController::class, 'feed'])->middleware('throttle:30,1')->name('notifications.feed');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
 });

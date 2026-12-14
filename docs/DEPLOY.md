@@ -66,7 +66,7 @@ The PWA (install to home screen) only works over **HTTPS**. If nginx sits behind
 
 ## 5. Queue and scheduler (required)
 
-Emails (such as password reset links) are sent through the queue. The scheduler is set up for future modules.
+Emails (such as password reset links) are sent through the queue. The scheduler prunes old activity log entries and read notifications every night (`ACTIVITY_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`).
 
 `/etc/supervisor/conf.d/rusli-worker.conf`:
 
@@ -87,7 +87,7 @@ Cron for the `www-data` user:
 30 2 * * * /var/www/rusli/scripts/backup.sh >> /var/log/rusli-backup.log 2>&1
 ```
 
-There are no scheduled tasks yet; register them in `routes/console.php` when a new module needs them.
+Scheduled tasks live in `routes/console.php`.
 
 ## 6. Email
 

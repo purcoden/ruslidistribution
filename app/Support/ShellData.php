@@ -9,11 +9,11 @@ use App\Models\User;
  */
 final class ShellData
 {
-    /** @var array{key: string, data: array<string, string>}|null */
+    /** @var array{key: string, data: array<string, mixed>}|null */
     private ?array $cache = null;
 
     /**
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     public function for(User $user): array
     {
@@ -22,7 +22,8 @@ final class ShellData
 
         if ($this->cache === null || $this->cache['key'] !== $key) {
             $this->cache = ['key' => $key, 'data' => [
-                'roleName' => $user->getRoleNames()->map(fn (string $r) => RoleCatalog::label($r))->first() ?? 'Tanpa role',
+                'roleName' => $user->getRoleNames()->map(fn (string $r) => RoleCatalog::label($r))->first() ?? 'No role',
+                'unreadNotifications' => $user->unreadNotifications()->count(),
                 'initials' => collect(preg_split('/\s+/', trim($user->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode(''),
             ]];
         }

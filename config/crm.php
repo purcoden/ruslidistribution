@@ -18,6 +18,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Activity log and notifications
+    |--------------------------------------------------------------------------
+    |
+    | How long to keep history. Pruned daily by the scheduler (model:prune and
+    | notifications:prune), so the cron entry for schedule:run is required.
+    |
+    */
+    'activity' => [
+        'retention_days' => (int) env('ACTIVITY_RETENTION_DAYS', 730),
+    ],
+
+    'notifications' => [
+        'retention_days' => (int) env('NOTIFICATION_RETENTION_DAYS', 90),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Security
     |--------------------------------------------------------------------------
     |

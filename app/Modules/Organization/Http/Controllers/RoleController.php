@@ -3,7 +3,10 @@
 namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Activity\Support\Notifier;
 use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
 use App\Support\Enums\Role;
 use App\Support\RbacDefaults;
 use App\Support\RoleCatalog;
@@ -22,7 +25,11 @@ class RoleController extends Controller
 {
     private const LOCKED = Role::Administrator->value;
 
-    public function __construct(private readonly CompanyContext $context) {}
+    public function __construct(
+        private readonly CompanyContext $context,
+        private readonly ActivityLogger $logger,
+        private readonly Notifier $notifier,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -81,8 +88,13 @@ class RoleController extends Controller
 
         $role = RoleModel::findOrCreate($name, 'web');
         $role->forceFill(['label' => $data['label'], 'is_custom' => true])->save();
-        $this->sync($role, $source ? $source->permissions()->pluck('name')->all() : []);
+        $copied = $source ? $source->permissions()->pluck('name')->all() : [];
+        $this->sync($role, $copied);
         RoleCatalog::flush();
+
+        $detail = $source ? ' with '.count($copied).' '.Str::plural('permission', count($copied)).' copied from “'.RoleCatalog::label($source->name).'”' : ' with no permissions';
+        $this->logger->log(ActivityEvent::RoleCreated, "Created role “{$data['label']}”{$detail}.", ['role' => $name, 'copied_from' => $source?->name]);
+        $this->notifier->administratorsOf($this->context->id(), 'New role created', "{$request->user()->name} created the role “{$data['label']}” in {$this->context->current()->name}.", 'role', route('roles.index'));
 
         return redirect()->route('roles.index')->with('status', 'Role “'.$data['label'].'” created. Set its permissions, then assign it to users.');
     }
@@ -93,7 +105,17 @@ class RoleController extends Controller
         $model = $this->find($role);
 
         $data = $request->validate(['permissions' => ['nullable', 'array'], 'permissions.*' => ['string']]);
-        $this->sync($model, array_values(array_intersect(array_unique($data['permissions'] ?? []), RbacDefaults::allPermissions())));
+        $before = $model->permissions()->pluck('name')->all();
+        $after = array_values(array_intersect(array_unique($data['permissions'] ?? []), RbacDefaults::allPermissions()));
+        $this->sync($model, $after);
+
+        $label = RoleCatalog::label($role);
+        $change = RbacDefaults::describeChange(array_values(array_diff($after, $before)), array_values(array_diff($before, $after)));
+        $this->logger->log(ActivityEvent::RoleUpdated, $change === '' ? "Saved permissions for “{$label}” with no changes." : "Updated permissions for “{$label}”: {$change}.", ['role' => $role]);
+
+        if ($change !== '') {
+            $this->notifier->administratorsOf($this->context->id(), 'Role permissions changed', "{$request->user()->name} updated “{$label}” in {$this->context->current()->name}: {$change}.", 'role', route('roles.index'));
+        }
 
         return back()->with('status', 'Permissions for '.RoleCatalog::label($role).' saved.');
     }
@@ -115,7 +137,10 @@ class RoleController extends Controller
         RoleCatalog::flush();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return redirect()->route('roles.index')->with('status', 'Role “'.$label.'” dihapus.');
+        $this->logger->log(ActivityEvent::RoleDeleted, "Deleted role “{$label}”.", ['role' => $role]);
+        $this->notifier->administratorsOf($this->context->id(), 'Role deleted', "{$request->user()->name} deleted the role “{$label}” in {$this->context->current()->name}.", 'role', route('roles.index'));
+
+        return redirect()->route('roles.index')->with('status', 'Role “'.$label.'” deleted.');
     }
 
     private function find(string $role): RoleModel

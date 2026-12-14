@@ -30,7 +30,7 @@ class Doctor extends Command
         ];
 
         $checks[] = $this->probe('Database connected', fn () => DB::select('select 1') !== [], 'fail', 'Check DB_*.');
-        $checks[] = $this->probe('Migrasi terbaru', fn () => ! DB::table('migrations')->doesntExist(), 'fail', 'Jalankan php artisan migrate --force.');
+        $checks[] = $this->probe('Migrations applied', fn () => ! DB::table('migrations')->doesntExist(), 'fail', 'Run php artisan migrate --force.');
         $checks[] = $this->probe('Companies seeded', fn () => Company::query()->exists(), 'warn', 'Run php artisan db:seed.');
         $checks[] = $this->probe('Private storage is writable', function (): bool {
             Storage::disk('local')->put('.doctor', 'ok');

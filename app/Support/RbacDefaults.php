@@ -37,6 +37,35 @@ final class RbacDefaults
     }
 
     /**
+     * Readable permission name, e.g. "Users & Roles: create".
+     */
+    public static function label(string $permission): string
+    {
+        [$module, $action] = array_pad(explode('.', $permission, 2), 2, '');
+
+        return (config('rbac.modules')[$module][0] ?? $module).': '.$action;
+    }
+
+    /**
+     * @param  list<string>  $added
+     * @param  list<string>  $removed
+     */
+    public static function describeChange(array $added, array $removed): string
+    {
+        $parts = [];
+
+        if ($added !== []) {
+            $parts[] = 'added '.implode(', ', array_map(self::label(...), $added));
+        }
+
+        if ($removed !== []) {
+            $parts[] = 'removed '.implode(', ', array_map(self::label(...), $removed));
+        }
+
+        return implode('; ', $parts);
+    }
+
+    /**
      * @return list<string>
      */
     public static function forRole(string $role): array

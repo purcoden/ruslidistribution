@@ -70,15 +70,45 @@
         </section>
     @endif
 
+    @if ($recentActivity !== null)
+        <section aria-labelledby="activity-title" class="flex flex-col gap-3">
+            <div class="flex items-end justify-between gap-3">
+                <h2 id="activity-title" class="text-lg font-semibold">Recent activity</h2>
+                <a href="{{ route('activity.index') }}" class="text-sm font-semibold text-brand-700 hover:underline">View all</a>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-line bg-white">
+                @forelse ($recentActivity as $log)
+                    <div class="flex gap-3 border-b border-line px-4 py-3 last:border-0">
+                        <x-avatar :name="$log->user_name ?: $log->user_email" size="sm" />
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span class="text-sm font-semibold">{{ $log->user_name ?? $log->user_email ?? 'Unknown user' }}</span>
+                                <x-event-badge :event="$log->event" />
+                            </div>
+                            <p class="mt-0.5 truncate text-sm text-muted" title="{{ $log->description }}">{{ $log->description }}</p>
+                        </div>
+                        <div class="shrink-0 text-right text-xs text-muted">
+                            <div>{{ $log->created_at->diffForHumans(short: true) }}</div>
+                            <div class="font-mono">{{ $log->ip_address }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="px-4 py-8 text-center text-sm text-muted">No activity yet.</p>
+                @endforelse
+            </div>
+        </section>
+    @endif
+
     @php($shortcuts = collect([
         ['Users', 'Add users, change roles and reset passwords.', 'users.index', 'users.view'],
         ['Roles & permissions', 'Set what each role can do in the current company.', 'roles.index', 'users.view'],
         ['Company profile', 'Trading and legal name of the current company.', 'companies.index', 'companies.view'],
+        ['Activity log', 'Every action, with user, email and IP address.', 'activity.index', 'activity.view'],
     ])->filter(fn ($s) => auth()->user()->can($s[3])))
     @if ($shortcuts->isNotEmpty())
         <section aria-labelledby="shortcut-title" class="flex flex-col gap-3">
             <h2 id="shortcut-title" class="text-lg font-semibold">Settings</h2>
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($shortcuts as [$label, $hint, $route])
                     <a href="{{ route($route) }}" class="group flex flex-col gap-1 rounded-xl border border-line bg-white p-5 hover:border-brand-600">
                         <span class="flex items-center justify-between font-semibold">{{ $label }}<span class="text-brand-600 transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></span>

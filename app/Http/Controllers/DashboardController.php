@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modules\Activity\Models\ActivityLog;
 use App\Modules\Organization\Models\CompanyUser;
 use App\Support\CompanyContext;
 use Illuminate\Http\Request;
@@ -23,6 +24,9 @@ class DashboardController extends Controller
                 'Inactive users' => CompanyUser::query()->forActiveCompany()->where('active', false)->count(),
                 'Roles' => Role::query()->where('company_id', $context->id())->count(),
             ] : [],
+            'recentActivity' => $user->can('activity.view')
+                ? ActivityLog::query()->visibleTo($context->id())->latest('id')->limit(6)->get()
+                : null,
         ]);
     }
 }

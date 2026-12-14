@@ -3,6 +3,9 @@
 namespace App\Modules\Account\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Activity\Support\Notifier;
+use App\Support\Enums\ActivityEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +19,7 @@ class PasswordController extends Controller
         return view('account.password', ['forced' => $request->user()->must_change_password]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, ActivityLogger $logger, Notifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -29,7 +32,11 @@ class PasswordController extends Controller
         ]);
 
         $user = $request->user();
+        $wasTemporary = $user->must_change_password;
         $user->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
+
+        $logger->log(ActivityEvent::PasswordChanged, $wasTemporary ? 'Replaced their temporary password.' : 'Changed their own password.');
+        $notifier->user($user, 'Your password was changed', 'Your password was changed and any other devices were signed out. If this wasn\'t you, contact your administrator straight away.', 'security');
 
         // Other devices must sign in again with the new password.
         Auth::logoutOtherDevices($data['password']);
