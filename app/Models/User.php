@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Models;
+
+use App\Modules\Organization\Models\Company;
+use App\Modules\Organization\Models\CompanyUser;
+use App\Notifications\ResetPasswordNotification;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
+
+#[Fillable(['name', 'email', 'phone', 'password', 'active'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, HasRoles, Notifiable;
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'active' => 'boolean',
+            'must_change_password' => 'boolean',
+        ];
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
+    }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(CompanyUser::class);
+    }
+
+    /**
+     * Perusahaan aktif yang boleh diakses pengguna ini, urut menurut kode.
+     */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'company_users')
+            ->withPivot(['branch_id', 'active'])
+            ->wherePivot('active', true)
+            ->where('companies.active', true)
+            ->orderBy('companies.code');
+    }
+
+    public function membershipFor(Company|int $company): ?CompanyUser
+    {
+        return $this->memberships()
+            ->where('company_id', $company instanceof Company ? $company->getKey() : $company)
+            ->where('active', true)
+            ->first();
+    }
+}

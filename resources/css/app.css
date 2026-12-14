@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Hijau Bina Group */
+    --color-brand-50: #e8f5ec;
+    --color-brand-100: #d5efdd;
+    --color-brand-500: #1e9e4c;
+    --color-brand-600: #087a30;
+    --color-brand-700: #05602a;
+    --color-brand-800: #14562d;
+    --color-brand-750: #1d5230;
+    --color-brand-mute: #a9c7b3;
+    --color-brand-text: #cfe3d5;
+    --color-brand-900: #0a3b1e;
+    --color-brand-950: #08301a;
+    --color-accent: #fcee00;
+
+    --color-ink: #101828;
+    --color-muted: #475467;
+    --color-line: #e4e7ec;
+    --color-canvas: #f4f6f8;
+}
+
+@layer base {
+    body {
+        @apply bg-canvas text-ink antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-600;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Dialog aksi bergaya iOS (konfirmasi, loading, hasil). */
+@keyframes ios-spinner { to { opacity: 0.15; } }
+
+.ios-spinner span {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 2.5px;
+    height: 9px;
+    margin-left: -1.25px;
+    border-radius: 2px;
+    background: #fff;
+    transform-origin: 50% 16px;
+    animation: ios-spinner 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ios-spinner span { animation: none; opacity: 0.6; }
+}
+
+/* Isian form berukuran sama di semua modul (lebih kecil dari teks isi). Tanpa @layer agar menang atas kelas text-base. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='color']),
+select,
+textarea {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+/* Panel merek halaman masuk: foto logistik, overlay hijau brand, lalu kisi halus di atasnya. */
+.auth-panel-overlay {
+    z-index: 1;
+    background: linear-gradient(135deg, rgba(10, 59, 30, 0.93) 0%, rgba(8, 48, 26, 0.9) 55%, rgba(8, 48, 26, 0.96) 100%);
+}
+
+.auth-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background-image: url('/images/auth-grid.svg');
+    background-size: 64px 64px;
+    mask-image: radial-gradient(80% 70% at 30% 20%, #000 0%, transparent 85%);
+}
+
+/*
+ * Cadangan tempat agar input/textarea yang di-scroll ke tampilan (tap untuk fokus, atau scrollIntoView)
+ * tidak berhenti tertutup bottom nav mengambang (tinggi ~96px + safe area). Hanya di bawah breakpoint lg,
+ * tempat bottom nav itu tampil.
+ */
+@media (max-width: 1023.98px) {
+    html {
+        scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    }
+}
