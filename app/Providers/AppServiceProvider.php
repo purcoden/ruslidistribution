@@ -5,8 +5,11 @@ namespace App\Providers;
 use App\Support\CompanyContext;
 use App\Support\ShellData;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -40,5 +43,9 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Password::defaults(fn () => Password::min(12)->mixedCase()->numbers()->uncompromised());
+
+        // Request floods per IP address, on top of the failed-attempt limits in LoginRequest.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('login|'.$request->ip()));
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor|'.$request->ip()));
     }
 }

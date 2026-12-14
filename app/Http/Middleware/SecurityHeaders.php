@@ -27,6 +27,13 @@ class SecurityHeaders
         }
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
+        // Signed-in pages hold business data: never keep them in the browser or a shared proxy cache,
+        // so the Back button after signing out (or the next person on the computer) can't show them.
+        if ($request->user() !== null || $request->routeIs('two-factor.*')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+            $response->headers->set('Pragma', 'no-cache');
+        }
+
         if (config('crm.security.csp') && ! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', $this->policy());
         }

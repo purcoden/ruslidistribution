@@ -92,7 +92,7 @@ class PasswordResetTest extends TestCase
         $token = $this->token($user);
 
         $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'New-Strong-Pass-2026', 'password_confirmation' => 'New-Strong-Pass-2026'])
-            ->assertRedirect(route('login'))->assertSessionHas('status', 'Password changed. Please sign in with your new password.');
+            ->assertRedirect(route('login'))->assertSessionHas('status', 'Please sign in with your new password.');
 
         $fresh = $user->fresh();
         $this->assertTrue(Hash::check('New-Strong-Pass-2026', $fresh->password));

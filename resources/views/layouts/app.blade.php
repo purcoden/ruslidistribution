@@ -92,7 +92,7 @@
                 <button type="button" x-show="canInstall" @click="install()" class="flex min-h-11 w-full items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Install app</button>
                 <p x-show="ios" class="px-2.5 py-2 text-xs text-brand-mute">iPhone: tap Share, then “Add to Home Screen”.</p>
             </div>
-            <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Change password</a>
+            <a href="{{ route('account.security') }}" class="flex min-h-11 items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Account security</a>
             <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Sign out?" data-confirm-message="You'll need to sign in again to use the app." data-confirm-ok="Sign out" data-danger data-loading-text="Signing out…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Sign out</button></form>
         </div>
     </aside>
@@ -121,7 +121,7 @@
                             <button type="button" x-show="canInstall" @click="install()" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm hover:bg-canvas">Install app</button>
                             <p x-show="ios" class="px-3 py-2 text-xs text-muted">iPhone: tap Share, then “Add to Home Screen”.</p>
                         </div>
-                        <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-canvas">Change password</a>
+                        <a href="{{ route('account.security') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-canvas">Account security</a>
                         <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Sign out?" data-confirm-message="You'll need to sign in again to use the app." data-confirm-ok="Sign out" data-danger data-loading-text="Signing out…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm text-red-700 hover:bg-canvas">Sign out</button></form>
                     </div>
                 </div>
@@ -137,6 +137,6 @@
         </footer>
     </div>
 </div>
-<x-action-dialog />
+<x-ios-alert />
 </body>
 </html>

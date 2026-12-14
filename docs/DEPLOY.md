@@ -117,6 +117,23 @@ tar -xzf files-YYYYMMDD-HHMMSS.tar.gz -C /var/www/rusli/storage/app
 
 ## 10. Security: what's already in place
 
-HTTPS enforced in production, secure session cookies, security headers + Content-Security-Policy, sign-in rate limiting,
-other devices signed out when a password changes, deactivated accounts signed out immediately, temporary passwords must be changed,
-per-company roles and permissions, and a locked Administrator role with at least one per company.
+HTTPS enforced in production, secure and encrypted session cookies, security headers + Content-Security-Policy,
+`Cache-Control: no-store` on signed-in pages, other devices signed out when a password changes, deactivated accounts
+signed out immediately, temporary passwords must be changed, per-company roles and permissions, and a locked
+Administrator role with at least one per company.
+
+Sign-in:
+
+- Failed attempts are limited three ways: email + IP (5 a minute), per account (`LOGIN_MAX_ATTEMPTS_PER_ACCOUNT`
+  in 15 minutes, from any address) and per IP (`LOGIN_MAX_ATTEMPTS_PER_IP` in 10 minutes, across accounts), plus
+  20 requests a minute per IP on the sign-in form. Every lockout is logged and the account owner and administrators
+  are notified. Trade-off: someone who knows an email can keep that account locked for 15 minutes at a time;
+  the owner can still reset their password by email.
+- Unknown emails, deactivated accounts and wrong passwords get the same message and take the same time.
+- Two-factor authentication (TOTP, RFC 6238). Secrets and recovery codes are encrypted with `APP_KEY`; each code
+  works once. Five wrong codes cancel the sign-in. **Turn it on for every administrator** (`crm:doctor` warns
+  until they have).
+- A sign-in ends after `SESSION_MAX_HOURS` (default 12) even while in use, and after `SESSION_LIFETIME` minutes idle.
+
+Changing `APP_KEY` makes stored two-factor secrets unreadable: users would need an administrator to reset their
+two-factor. Keep `APP_KEY` in your password manager.

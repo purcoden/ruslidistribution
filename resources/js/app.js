@@ -8,12 +8,12 @@ import '@fontsource/ibm-plex-mono/500.css';
 import Alpine from 'alpinejs';
 import pwa from './pwa';
 import notificationBell from './notifications';
-import registerDialog from './dialog';
+import registerIosAlert from './ios-alert';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
 Alpine.data('notificationBell', notificationBell);
-registerDialog(Alpine);
+registerIosAlert(Alpine);
 Alpine.start();
 
 if ('serviceWorker' in navigator && window.isSecureContext) {

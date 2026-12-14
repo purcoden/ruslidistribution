@@ -8,6 +8,13 @@ enum ActivityEvent: string
     case LoginFailed = 'auth.login_failed';
     case Lockout = 'auth.lockout';
     case Logout = 'auth.logout';
+    case TwoFactorFailed = 'auth.two_factor_failed';
+    case RecoveryCodeUsed = 'auth.recovery_code_used';
+    case SessionExpired = 'auth.session_expired';
+    case TwoFactorEnabled = 'account.two_factor_enabled';
+    case TwoFactorDisabled = 'account.two_factor_disabled';
+    case RecoveryCodesRegenerated = 'account.recovery_codes_regenerated';
+    case OtherSessionsSignedOut = 'account.other_sessions_signed_out';
     case PasswordChanged = 'account.password_changed';
     case PasswordResetRequested = 'account.password_reset_requested';
     case PasswordReset = 'account.password_reset';
@@ -17,6 +24,7 @@ enum ActivityEvent: string
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserPasswordReset = 'user.password_reset';
+    case UserTwoFactorReset = 'user.two_factor_reset';
     case RoleCreated = 'role.created';
     case RoleUpdated = 'role.updated';
     case RoleDeleted = 'role.deleted';
@@ -31,6 +39,13 @@ enum ActivityEvent: string
             self::LoginFailed => 'Failed sign-in',
             self::Lockout => 'Sign-in locked',
             self::Logout => 'Signed out',
+            self::TwoFactorFailed => 'Wrong 2FA code',
+            self::RecoveryCodeUsed => 'Recovery code used',
+            self::SessionExpired => 'Session expired',
+            self::TwoFactorEnabled => '2FA turned on',
+            self::TwoFactorDisabled => '2FA turned off',
+            self::RecoveryCodesRegenerated => 'New recovery codes',
+            self::OtherSessionsSignedOut => 'Other devices signed out',
             self::PasswordChanged => 'Password changed',
             self::PasswordResetRequested => 'Reset link requested',
             self::PasswordReset => 'Password reset by email',
@@ -40,6 +55,7 @@ enum ActivityEvent: string
             self::UserCreated => 'User added',
             self::UserUpdated => 'User updated',
             self::UserPasswordReset => 'Password reset by admin',
+            self::UserTwoFactorReset => '2FA reset by admin',
             self::RoleCreated => 'Role created',
             self::RoleUpdated => 'Role updated',
             self::RoleDeleted => 'Role deleted',
@@ -55,9 +71,9 @@ enum ActivityEvent: string
     public function tone(): string
     {
         return match ($this) {
-            self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted => 'danger',
-            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected => 'warning',
-            self::Login, self::UserCreated, self::RoleCreated => 'success',
+            self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
+            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut => 'warning',
+            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled => 'success',
             default => 'neutral',
         };
     }

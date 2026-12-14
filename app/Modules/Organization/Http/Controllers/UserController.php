@@ -237,6 +237,35 @@ class UserController extends Controller
     }
 
     /**
+     * For a user who has lost their phone and recovery codes: they sign in with their password
+     * and can set up two-factor again.
+     */
+    public function resetTwoFactor(Request $request, CompanyUser $membership): RedirectResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor->can('users.update'), 403);
+        $this->ensureInCompany($membership);
+
+        $user = $membership->user()->first();
+
+        if ($user->is($actor)) {
+            return back()->withErrors(['status' => 'To change your own two-factor settings, use Account security.']);
+        }
+
+        if (! $user->hasTwoFactor()) {
+            return back()->withErrors(['status' => "{$user->name} doesn't use two-factor authentication."]);
+        }
+
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+
+        $this->logger->log(ActivityEvent::UserTwoFactorReset, "Turned off two-factor authentication for {$user->name} ({$user->email}).", ['subject_user_id' => $user->getKey()]);
+        $this->notifier->user($user, 'Two-factor authentication was reset', "{$actor->name} turned off two-factor authentication on your account. Turn it on again in Account security.", 'security', route('account.security'));
+        $this->notifier->administratorsOf($this->context->id(), 'Two-factor reset', "{$actor->name} turned off two-factor authentication for {$user->name} ({$user->email}).", 'security', route('users.index'), $user);
+
+        return redirect()->route('users.edit', $membership)->with('status', "{$user->name} can now sign in with their password and set up two-factor again.")->with('status_title', 'Two-factor reset');
+    }
+
+    /**
      * Log a user update with a readable list of what changed, and tell the people affected.
      *
      * @param  array{name: string, phone: ?string, active: bool, permissions: list<string>}  $before

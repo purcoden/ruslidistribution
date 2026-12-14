@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use App\Modules\Organization\Models\Company;
+use App\Support\Enums\Role;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,9 +21,11 @@ class Doctor extends Command
         $checks = [
             ['APP_ENV production', $production, 'warn', 'Set APP_ENV=production on the production server.'],
             ['APP_DEBUG off', ! config('app.debug'), $production ? 'fail' : 'warn', 'Set APP_DEBUG=false; debug mode leaks data and keys.'],
-            ['APP_KEY terisi', filled(config('app.key')), 'fail', 'Jalankan php artisan key:generate.'],
+            ['APP_KEY set', filled(config('app.key')), 'fail', 'Run php artisan key:generate.'],
             ['APP_URL uses https', str_starts_with((string) config('app.url'), 'https://'), $production ? 'fail' : 'warn', 'Set APP_URL=https://your-domain.'],
             ['Secure session cookie', (bool) config('session.secure') || ! $production, 'fail', 'Set SESSION_SECURE_COOKIE=true.'],
+            ['Session data encrypted', (bool) config('session.encrypt'), 'warn', 'Set SESSION_ENCRYPT=true.'],
+            ['Sign-ins have a maximum age', config('crm.security.session_max_hours') > 0 && config('crm.security.session_max_hours') <= 24, 'warn', 'Set SESSION_MAX_HOURS between 1 and 24.'],
             ['Sessions not stored in cookie/array', in_array(config('session.driver'), ['database', 'redis', 'file'], true), 'fail', 'Use SESSION_DRIVER=database or redis.'],
             ['CSP enabled', (bool) config('crm.security.csp'), $production ? 'fail' : 'warn', 'Set CSP_ENABLED=true (on automatically in production).'],
             ['Queue is not sync', config('queue.default') !== 'sync', $production ? 'fail' : 'warn', 'Set QUEUE_CONNECTION=database and run queue:work.'],
@@ -32,6 +36,16 @@ class Doctor extends Command
         $checks[] = $this->probe('Database connected', fn () => DB::select('select 1') !== [], 'fail', 'Check DB_*.');
         $checks[] = $this->probe('Migrations applied', fn () => ! DB::table('migrations')->doesntExist(), 'fail', 'Run php artisan migrate --force.');
         $checks[] = $this->probe('Companies seeded', fn () => Company::query()->exists(), 'warn', 'Run php artisan db:seed.');
+        $checks[] = $this->probe('Administrators use two-factor', fn () => ! User::query()
+            ->where('active', true)
+            ->whereNull('two_factor_confirmed_at')
+            // Across every company: the roles relation would only look at the current team.
+            ->whereExists(fn ($q) => $q->from('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->whereColumn('model_has_roles.model_id', 'users.id')
+                ->where('model_has_roles.model_type', (new User)->getMorphClass())
+                ->where('roles.name', Role::Administrator->value))
+            ->exists(), 'warn', 'Ask every administrator to turn on two-factor in Account security.');
         $checks[] = $this->probe('Private storage is writable', function (): bool {
             Storage::disk('local')->put('.doctor', 'ok');
 

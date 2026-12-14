@@ -42,6 +42,6 @@ class PasswordController extends Controller
         Auth::logoutOtherDevices($data['password']);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('status', 'Password changed.');
+        return redirect()->route('dashboard')->with('status', 'Your new password is active. Other devices have been signed out.')->with('status_title', 'Password changed');
     }
 }

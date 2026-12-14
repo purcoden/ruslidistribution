@@ -40,9 +40,20 @@ return [
     |
     | csp: send a Content-Security-Policy header. On automatically in production; turn it
     | off when using the Vite dev server (CSP_ENABLED=false).
+    | session_max_hours: a sign-in ends after this long even while in use (idle sessions end
+    | sooner, after SESSION_LIFETIME minutes). This also caps "Remember me".
+    | login: failed attempts allowed before sign-in pauses, per account and per IP address.
     |
     */
     'security' => [
         'csp' => (bool) env('CSP_ENABLED', env('APP_ENV') === 'production'),
+        'session_max_hours' => (int) env('SESSION_MAX_HOURS', 12),
+        'two_factor_issuer' => env('TWO_FACTOR_ISSUER') ?: 'Rusli Distributions',
+        'login' => [
+            'per_account' => (int) env('LOGIN_MAX_ATTEMPTS_PER_ACCOUNT', 10),
+            'per_account_minutes' => 15,
+            'per_ip' => (int) env('LOGIN_MAX_ATTEMPTS_PER_IP', 30),
+            'per_ip_minutes' => 10,
+        ],
     ],
 ];

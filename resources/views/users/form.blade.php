@@ -77,5 +77,27 @@
         @endif
         <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">{{ $editing ? 'Save' : 'Add user' }}</button></div>
     </form>
+
+    @if ($editing)
+        @php($subject = $membership->user)
+        <section class="flex flex-col gap-3 rounded-xl border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="font-semibold">Two-factor authentication</h2>
+                <p class="mt-0.5 text-sm text-muted">
+                    @if ($subject->hasTwoFactor())
+                        On since {{ $subject->two_factor_confirmed_at->format('j M Y') }}. Reset it only if {{ strtok($subject->name, ' ') }} has lost their phone and recovery codes.
+                    @else
+                        Off. {{ strtok($subject->name, ' ') }} can turn it on in Account security.
+                    @endif
+                </p>
+            </div>
+            @if ($subject->hasTwoFactor() && ! $subject->is(auth()->user()))
+                <form method="POST" action="{{ route('users.two-factor.destroy', $membership) }}" data-confirm-title="Reset two-factor for {{ e($subject->name) }}?" data-confirm-message="They will sign in with their password only until they set it up again." data-confirm-ok="Reset" data-danger data-loading-text="Resetting…">
+                    @csrf @method('DELETE')
+                    <button class="min-h-11 shrink-0 rounded-lg border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50">Reset two-factor</button>
+                </form>
+            @endif
+        </section>
+    @endif
 </div>
 @endsection

@@ -92,7 +92,7 @@ class PasswordResetController extends Controller
         }
 
         return $status === PasswordBroker::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'Password changed. Please sign in with your new password.')
+            ? redirect()->route('login')->with('status', 'Please sign in with your new password.')->with('status_title', 'Password changed')
             : $invalid();
     }
 }

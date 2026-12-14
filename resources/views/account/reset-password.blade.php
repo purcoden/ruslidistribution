@@ -3,7 +3,7 @@
 @section('title', 'Reset password')
 
 @section('content')
-<form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-4">
+<form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-4" data-no-confirm data-loading-text="Saving password…" data-error-title="Password not reset">
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
     <h2 class="text-2xl font-bold tracking-tight">Set a new password</h2>

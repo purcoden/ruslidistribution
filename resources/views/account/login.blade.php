@@ -18,9 +18,9 @@
                 <p class="mt-1.5 text-sm text-muted">Use the email address registered by your administrator.</p>
             </div>
 
-            @if (session('status'))<div role="status" class="mb-4 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700">{{ session('status') }}</div>@endif
+            <x-flash />
 
-            <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-4">
+            <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-4" data-no-confirm data-quiet-success data-loading-text="Signing in…" data-error-title="Sign-in failed" data-success-timer="900">
                 @csrf
 
                 <div class="flex flex-col gap-1.5">
@@ -59,5 +59,6 @@
         </div>
     </main>
 </div>
+<x-ios-alert />
 </body>
 </html>

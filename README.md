@@ -7,7 +7,12 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 
 ## What's included
 
-- Sign in, forgot password, mandatory change of temporary passwords, sign-in rate limiting.
+- Sign in, forgot password, mandatory change of temporary passwords.
+- Account security: two-factor authentication (authenticator app + single-use recovery codes), list of
+  signed-in devices with "sign out other devices", sign-in limits per account and per IP address, and a hard
+  maximum sign-in age (`SESSION_MAX_HOURS`). Administrators can reset a user's two-factor if they lose their phone.
+- iOS-style alerts for every action (loading, success, failure, confirm). Available in scripts as
+  `showLoadingIos()`, `hideLoadingIos()`, `showSuccessIos()`, `showErrorIos()`, `confirmIos()` and `IosAlert.run()`.
 - Companies: profile (trading and legal name) and a company switcher. No branches.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission) and custom

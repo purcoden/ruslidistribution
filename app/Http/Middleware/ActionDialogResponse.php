@@ -31,17 +31,20 @@ class ActionDialogResponse
         $lines = $bag instanceof ViewErrorBag ? array_values(array_unique($bag->getBag('default')->all())) : [];
         $target = $response->getTargetUrl();
 
-        if (parse_url($target, PHP_URL_PATH) === '/login') {
+        // A signed-in action that bounces to /login means the session ran out. Guest forms (sign-in,
+        // password reset) legitimately go back to /login, so they are answered normally.
+        if (parse_url($target, PHP_URL_PATH) === '/login' && ! $request->routeIs('login.store', 'password.*', 'two-factor.*')) {
             return response()->json(['ok' => false, 'message' => 'Your session has expired. Please sign in again to continue.', 'errors' => [], 'redirect' => $target]);
         }
 
         $ok = $lines === [];
-        $message = (string) $session->get('status', '');
+        $message = (string) $session->get($ok ? 'status' : 'error_message', '');
+        $title = $session->get($ok ? 'status_title' : 'error_title');
 
-        if ($ok) {
-            $session->forget('status');
-        }
+        // The dialog has shown the outcome; the next page must not show it again as an alert.
+        $session->forget(['status', 'status_title']);
+        $session->flash('alert_shown', true);
 
-        return response()->json(['ok' => $ok, 'message' => $message, 'errors' => $lines, 'redirect' => $target]);
+        return response()->json(['ok' => $ok, 'title' => $title, 'message' => $message, 'errors' => $lines, 'redirect' => $target]);
     }
 }
