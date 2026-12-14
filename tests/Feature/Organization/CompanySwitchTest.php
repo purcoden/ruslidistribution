@@ -35,7 +35,7 @@ class CompanySwitchTest extends TestCase
             ->assertRedirect('/dashboard')
             ->assertSessionHas('company_id', $this->company('FOOD')->id);
 
-        $this->get('/companies')->assertOk()->assertSee('Profil ANA Food');
+        $this->get('/companies')->assertOk()->assertSee('ANA Food profile');
     }
 
     public function test_cannot_switch_to_a_company_without_membership(): void
@@ -77,6 +77,6 @@ class CompanySwitchTest extends TestCase
         $this->post('/company', ['company_id' => $this->company('FOOD')->id]);
 
         $this->get('/users')->assertForbidden();
-        $this->get('/dashboard')->assertOk()->assertSee('Staff')->assertDontSee('Pengguna aktif');
+        $this->get('/dashboard')->assertOk()->assertSee('Staff')->assertDontSee('Active users');
     }
 }

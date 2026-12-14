@@ -1,7 +1,7 @@
 /* Service worker Rusli Distributions.
- * Menyimpan aset statis hasil build dan halaman offline. Halaman aplikasi tidak pernah di-cache karena isinya
- * per perusahaan dan per pengguna. Naikkan VERSION bila daftar PRECACHE berubah. */
-const VERSION = 'v4';
+ * Caches built static assets and the offline page. App pages are never cached because their content
+ * is per company and per user. Bump VERSION whenever PRECACHE or the offline page changes. */
+const VERSION = 'v5';
 const STATIC = `app-static-${VERSION}`;
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/images/pwa/icon-192.png', '/images/pwa/icon-512.png'];
@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-    // Hapus semua cache lain, termasuk cache halaman lapangan dari versi lama aplikasi.
+    // Delete every other cache, including page caches from older app versions.
     event.waitUntil(
         caches.keys()
             .then((keys) => Promise.all(keys.filter((k) => k !== STATIC).map((k) => caches.delete(k))))
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
 
-    // Aset berversi hasil build dan gambar: cache dulu, jaringan bila belum ada.
+    // Versioned build assets and images: cache first, network if missing.
     if (url.pathname.startsWith('/build/') || url.pathname.startsWith('/images/')) {
         event.respondWith(
             caches.match(request).then((hit) => hit || fetch(request).then((res) => {
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Navigasi: selalu jaringan; saat offline tampilkan halaman offline.
+    // Navigation: always network; show the offline page when offline.
     if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
     }

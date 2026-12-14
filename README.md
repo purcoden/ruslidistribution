@@ -1,27 +1,29 @@
 # Rusli Distributions
 
-Sistem internal **Rusli Distributions Pty Ltd** (Imports / Exports) untuk tiga unit usaha:
-ANA Shop, ANA Food, dan ANA Furniture.
+Internal system for **Rusli Distributions Pty Ltd** (Imports / Exports) and its three businesses:
+ANA Shop, ANA Food and ANA Furniture.
 
-Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 atau 8.4.
+Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 
-## Isi saat ini
+## What's included
 
-- Login, lupa kata sandi, kata sandi sementara wajib diganti, batas percobaan login.
-- Perusahaan: profil (nama, badan hukum) dan pemilih perusahaan aktif. Tidak ada cabang.
-- Pengguna: tambah ke satu atau beberapa perusahaan, ubah role, nonaktifkan, reset kata sandi.
-- Role & izin per perusahaan: role **Administrator** bawaan (terkunci, semua izin) dan role kustom
-  dengan matriks izin, plus izin tambahan per pengguna.
-- Dashboard, PWA (bisa dipasang di layar utama), header keamanan dan Content-Security-Policy.
+- Sign in, forgot password, mandatory change of temporary passwords, sign-in rate limiting.
+- Companies: profile (trading and legal name) and a company switcher. No branches.
+- Users: add to one or more companies, change role, deactivate, reset password.
+- Roles & permissions per company: a built-in **Administrator** role (locked, every permission) and custom
+  roles with a permission matrix, plus extra per-user permissions.
+- Dashboard, PWA (installable to the home screen), security headers and Content-Security-Policy.
 
-Identitas grup (nama, tagline, logo) ada di `config/group.php`. Modul dan izin ada di `config/rbac.php`;
-modul baru cukup ditambahkan ke `modules`, lalu jalankan `php artisan db:seed --class=RolePermissionSeeder`.
+Group identity (name, tagline, logo) lives in `config/group.php`. Modules and permissions live in `config/rbac.php`;
+to add a module, add it to `modules` and run `php artisan db:seed --class=RolePermissionSeeder`.
 
-## Menjalankan di lokal (Laragon)
+All interface text is in Australian English (`APP_LOCALE=en_AU`).
 
-1. Salin `.env.example` ke `.env`, isi `DB_*`, lalu isi akun administrator awal:
-   `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD`. Kata sandi jangan di-commit.
-2. Pasang dependensi dan buat database dari nol:
+## Running locally (Laragon)
+
+1. Copy `.env.example` to `.env`, fill in `DB_*`, then set the initial administrator account:
+   `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Never commit the password.
+2. Install dependencies and build the database from scratch:
 
    ```bash
    composer install
@@ -31,16 +33,16 @@ modul baru cukup ditambahkan ke `modules`, lalu jalankan `php artisan db:seed --
    php artisan migrate:fresh --seed
    ```
 
-3. Buka `APP_URL`, masuk dengan akun administrator. Kosongkan lagi `SEED_ADMIN_PASSWORD` setelah seeding.
+3. Open `APP_URL` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
 
-## Pengujian
+## Tests
 
 ```bash
 php artisan test
 ```
 
-Pengujian memakai SQLite di memori (lihat `phpunit.xml`).
+Tests use in-memory SQLite (see `phpunit.xml`).
 
-## Deploy
+## Deployment
 
-Lihat `docs/DEPLOY.md`.
+See `docs/DEPLOY.md`.

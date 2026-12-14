@@ -43,7 +43,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Perusahaan aktif yang boleh diakses pengguna ini, urut menurut kode.
+     * Active companies this user can access, ordered by id.
      */
     public function companies(): BelongsToMany
     {

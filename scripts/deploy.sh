@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy sederhana di VPS: tarik kode, pasang dependensi, migrasi, cache, muat ulang proses.
-# Jalankan sebagai user aplikasi (bukan root) dari folder aplikasi. Aman diulang.
+# Simple VPS deploy: pull code, install dependencies, migrate, cache, reload processes.
+# Run as the app user (not root) from the app folder. Safe to re-run.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -20,4 +20,4 @@ php artisan view:cache
 php artisan event:cache
 
 php artisan queue:restart
-php artisan crm:doctor || { echo "crm:doctor menemukan masalah wajib, periksa sebelum membuka akses."; exit 1; }
+php artisan crm:doctor || { echo "crm:doctor found required issues. Fix them before opening access."; exit 1; }

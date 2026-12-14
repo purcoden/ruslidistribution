@@ -6,8 +6,8 @@
 @php($hour = now()->hour)
 <div class="mx-auto flex max-w-6xl flex-col gap-6">
     <header>
-        <p class="text-sm text-muted">{{ now()->translatedFormat('l, j F Y') }}</p>
-        <h1 class="mt-0.5 text-2xl font-bold tracking-tight">Selamat {{ $hour < 11 ? 'pagi' : ($hour < 15 ? 'siang' : ($hour < 18 ? 'sore' : 'malam')) }}, {{ $firstName }}</h1>
+        <p class="text-sm text-muted">{{ now()->format('l j F Y') }}</p>
+        <h1 class="mt-0.5 text-2xl font-bold tracking-tight">Good {{ $hour < 12 ? 'morning' : ($hour < 18 ? 'afternoon' : 'evening') }}, {{ $firstName }}</h1>
     </header>
 
     <section class="relative overflow-hidden rounded-2xl bg-brand-900 p-6 text-white sm:p-8" aria-labelledby="group-title">
@@ -20,9 +20,9 @@
                 </div>
             </div>
             <div class="text-sm text-brand-text sm:text-right">
-                <p>Anda sedang bekerja di</p>
+                <p>You're working in</p>
                 <p class="text-base font-semibold text-white">{{ $activeCompany->name }}</p>
-                <p>sebagai {{ $roleName }}</p>
+                <p>as {{ $roleName }}</p>
             </div>
         </div>
     </section>
@@ -30,8 +30,8 @@
     <section aria-labelledby="companies-title" class="flex flex-col gap-3">
         <div class="flex items-end justify-between gap-3">
             <div>
-                <h2 id="companies-title" class="text-lg font-semibold">Unit usaha</h2>
-                <p class="text-sm text-muted">Perusahaan di bawah {{ config('group.short_name') }} yang bisa Anda akses.</p>
+                <h2 id="companies-title" class="text-lg font-semibold">Our businesses</h2>
+                <p class="text-sm text-muted">{{ config('group.short_name') }} companies you have access to.</p>
             </div>
         </div>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,12 +42,12 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-2">
                         <h3 class="font-semibold leading-tight">{{ $company->name }}</h3>
                         @if ($active)
-                            <span class="self-start rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">Sedang aktif</span>
+                            <span class="self-start rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">Current</span>
                         @else
-                            <form method="POST" action="{{ route('company.switch') }}" data-confirm-title="Ganti ke {{ $company->name }}?" data-confirm-message="Role dan izin akan mengikuti perusahaan ini." data-confirm-ok="Ganti" data-loading-text="Mengganti perusahaan…">
+                            <form method="POST" action="{{ route('company.switch') }}" data-confirm-title="Switch to {{ $company->name }}?" data-confirm-message="Your role and permissions will follow this company." data-confirm-ok="Switch" data-loading-text="Switching company…">
                                 @csrf
                                 <input type="hidden" name="company_id" value="{{ $company->id }}">
-                                <button type="submit" class="min-h-9 rounded-lg border border-line px-3 text-xs font-medium hover:bg-canvas">Buka perusahaan ini</button>
+                                <button type="submit" class="min-h-9 rounded-lg border border-line px-3 text-xs font-medium hover:bg-canvas">Switch to this company</button>
                             </form>
                         @endif
                     </div>
@@ -58,12 +58,12 @@
 
     @if ($canView && $stats !== [])
         <section aria-labelledby="stats-title" class="flex flex-col gap-3">
-            <h2 id="stats-title" class="text-lg font-semibold">Ringkasan {{ $activeCompany->name }}</h2>
+            <h2 id="stats-title" class="text-lg font-semibold">{{ $activeCompany->name }} at a glance</h2>
             <dl class="grid grid-cols-3 gap-3 sm:gap-4">
                 @foreach ($stats as $label => $value)
                     <div class="rounded-xl border border-line bg-white p-3 sm:p-5">
                         <dt class="text-xs text-muted sm:text-sm">{{ $label }}</dt>
-                        <dd class="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">{{ number_format($value, 0, ',', '.') }}</dd>
+                        <dd class="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">{{ number_format($value) }}</dd>
                     </div>
                 @endforeach
             </dl>
@@ -71,13 +71,13 @@
     @endif
 
     @php($shortcuts = collect([
-        ['Pengguna', 'Tambah pengguna, ubah role, dan reset kata sandi.', 'users.index', 'users.view'],
-        ['Role & izin', 'Atur izin tiap role di perusahaan aktif.', 'roles.index', 'users.view'],
-        ['Profil perusahaan', 'Nama dan badan hukum perusahaan aktif.', 'companies.index', 'companies.view'],
+        ['Users', 'Add users, change roles and reset passwords.', 'users.index', 'users.view'],
+        ['Roles & permissions', 'Set what each role can do in the current company.', 'roles.index', 'users.view'],
+        ['Company profile', 'Trading and legal name of the current company.', 'companies.index', 'companies.view'],
     ])->filter(fn ($s) => auth()->user()->can($s[3])))
     @if ($shortcuts->isNotEmpty())
         <section aria-labelledby="shortcut-title" class="flex flex-col gap-3">
-            <h2 id="shortcut-title" class="text-lg font-semibold">Pengaturan</h2>
+            <h2 id="shortcut-title" class="text-lg font-semibold">Settings</h2>
             <div class="grid gap-4 sm:grid-cols-3">
                 @foreach ($shortcuts as [$label, $hint, $route])
                     <a href="{{ route($route) }}" class="group flex flex-col gap-1 rounded-xl border border-line bg-white p-5 hover:border-brand-600">

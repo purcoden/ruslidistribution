@@ -36,18 +36,18 @@ class CompanyController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'legal_name' => ['nullable', 'string', 'max:190'],
-        ], ['name.required' => 'Nama perusahaan wajib diisi.']);
+        ], ['name.required' => 'Please enter the company name.']);
 
         $this->context->current()->forceFill([
             'name' => $data['name'],
             'legal_name' => filled($data['legal_name'] ?? null) ? $data['legal_name'] : null,
         ])->save();
 
-        return redirect()->route('companies.index')->with('status', 'Profil perusahaan disimpan.');
+        return redirect()->route('companies.index')->with('status', 'Company profile saved.');
     }
 
     /**
-     * Role tiap pengguna per perusahaan, hanya untuk perusahaan yang pengguna ini boleh melihat daftar penggunanya.
+     * Each user's role per company, limited to companies whose user list this user may view.
      *
      * @return array{companies: Collection<int, Company>, rows: list<array{user: User, roles: array<int, ?string>}>}
      */

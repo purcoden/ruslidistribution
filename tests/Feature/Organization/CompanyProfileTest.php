@@ -30,7 +30,7 @@ class CompanyProfileTest extends TestCase
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator, 'FOOD' => Role::Administrator]);
 
-        $this->actingAs($admin)->get('/companies')->assertOk()->assertSee('Profil ANA Shop')->assertSee('ANA Food');
+        $this->actingAs($admin)->get('/companies')->assertOk()->assertSee('ANA Shop profile')->assertSee('ANA Food');
 
         $this->put(route('companies.update'), ['name' => 'ANA Shop Hornsby', 'legal_name' => ''])
             ->assertRedirect(route('companies.index'))
@@ -48,7 +48,7 @@ class CompanyProfileTest extends TestCase
         $this->customRole('SHOP', 'Viewer', ['companies.view']);
         $viewer = $this->userWith(['SHOP' => 'custom_viewer']);
 
-        $this->actingAs($viewer)->get('/companies')->assertOk()->assertDontSee('Simpan profil');
+        $this->actingAs($viewer)->get('/companies')->assertOk()->assertDontSee('Save profile');
         $this->put(route('companies.update'), ['name' => 'Diretas'])->assertForbidden();
         $this->assertSame('ANA Shop', $this->company('SHOP')->name);
     }
@@ -56,12 +56,12 @@ class CompanyProfileTest extends TestCase
     public function test_access_matrix_lists_roles_per_company(): void
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator, 'FOOD' => Role::Administrator]);
-        $this->customRole('FOOD', 'Kasir', ['dashboard.view']);
-        $this->userWith(['SHOP' => Role::Administrator, 'FOOD' => 'custom_kasir'], ['name' => 'Rina Dua Perusahaan']);
+        $this->customRole('FOOD', 'Cashier', ['dashboard.view']);
+        $this->userWith(['SHOP' => Role::Administrator, 'FOOD' => 'custom_cashier'], ['name' => 'Rina Two Companies']);
 
         $this->actingAs($admin)->get('/companies')
-            ->assertSee('Rina Dua Perusahaan')
-            ->assertSee('Kasir')
+            ->assertSee('Rina Two Companies')
+            ->assertSee('Cashier')
             ->assertDontSee('<th class="py-2 pr-3">ANA Furniture</th>', false);
     }
 }

@@ -14,7 +14,7 @@
         <div class="my-auto w-full max-w-sm self-center px-5 py-10 sm:px-0">
             @if (session('status'))<div role="status" class="mb-4 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700">{{ session('status') }}</div>@endif
             @yield('content')
-            <p class="mt-8 text-center text-sm"><a href="{{ route('login') }}" class="font-medium text-brand-700 hover:underline">Kembali ke halaman masuk</a></p>
+            <p class="mt-8 text-center text-sm"><a href="{{ route('login') }}" class="font-medium text-brand-700 hover:underline">Back to sign in</a></p>
             <x-copyright class="mt-10" />
         </div>
     </main>

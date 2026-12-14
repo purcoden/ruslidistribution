@@ -5,7 +5,7 @@ namespace App\Support\Enums;
 use App\Support\RoleCatalog;
 
 /**
- * Role bawaan (config/rbac.php). Role lain dibuat per perusahaan lewat layar Role & Permission.
+ * Built-in roles (config/rbac.php). Other roles are created per company on the Roles & permissions screen.
  */
 enum Role: string
 {
@@ -19,7 +19,7 @@ enum Role: string
     }
 
     /**
-     * Label untuk nama role di database, dipakai di tampilan.
+     * Display label for a role name stored in the database.
      */
     public static function labelFor(string $value): string
     {

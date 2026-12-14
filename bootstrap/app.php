@@ -23,16 +23,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class]);
         $middleware->authenticateSessions();
 
-        // Di belakang nginx/load balancer: isi TRUSTED_PROXIES (daftar IP dipisah koma, atau * bila proxy tidak bisa dipastikan).
+        // Behind nginx/a load balancer: set TRUSTED_PROXIES (comma-separated IPs, or * if the proxy address isn't fixed).
         if ($proxies = env('TRUSTED_PROXIES')) {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
 
-        // Perusahaan aktif harus sudah terpasang sebelum route model binding berjalan.
-        // Tanpa ini, binding berjalan lebih dulu dan setiap model milik perusahaan 404.
+        // The current company must be set before route model binding runs.
+        // Otherwise binding runs first and every company-owned model 404s.
         $middleware->appendToPriorityList(after: AuthenticatesRequests::class, append: EnsureCompanyContext::class);
 
-        // Harus membungkus auth: sesi kedaluwarsa (redirect ke login) juga perlu dijawab sebagai JSON ke dialog.
+        // Must wrap auth: an expired session (redirect to login) also needs a JSON answer for the dialog.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ActionDialogResponse::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

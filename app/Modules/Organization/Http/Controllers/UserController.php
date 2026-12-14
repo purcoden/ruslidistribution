@@ -21,7 +21,7 @@ use Spatie\Permission\Models\Role as RoleModel;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Pengguna di perusahaan aktif: tambah (ke satu atau beberapa perusahaan), ubah role, nonaktifkan, reset kata sandi.
+ * Users of the current company: add (to one or more companies), change role, deactivate, reset password.
  */
 class UserController extends Controller
 {
@@ -72,7 +72,7 @@ class UserController extends Controller
         $targets = $companies->reject(fn (Company $c) => in_array($c->getKey(), $already, true))->values();
 
         if ($targets->isEmpty()) {
-            return back()->withInput()->withErrors(['email' => 'Email ini sudah terdaftar di perusahaan yang dipilih.']);
+            return back()->withInput()->withErrors(['email' => 'This email is already registered with the selected company.']);
         }
 
         $temp = null;
@@ -95,12 +95,12 @@ class UserController extends Controller
         });
 
         $actor->unsetRelation('roles')->unsetRelation('permissions');
-        $names = $targets->pluck('name')->join(', ', ' dan ');
+        $names = $targets->pluck('name')->join(', ', ' and ');
         $redirect = redirect()->route('users.index');
 
         return $temp !== null
-            ? $redirect->with('status', "Pengguna {$user->email} ditambahkan ke {$names}.")->with('temp_password', ['email' => $user->email, 'password' => $temp])
-            : $redirect->with('status', "{$user->email} sudah terdaftar dan kini ditambahkan ke {$names}.");
+            ? $redirect->with('status', "{$user->email} added to {$names}.")->with('temp_password', ['email' => $user->email, 'password' => $temp])
+            : $redirect->with('status', "{$user->email} was already registered and has now been added to {$names}.");
     }
 
     public function edit(Request $request, CompanyUser $membership): View
@@ -132,13 +132,13 @@ class UserController extends Controller
         $currentRole = $user->roles()->pluck('name')->first();
 
         if ($user->is($actor) && (! $active || $newRole !== $currentRole)) {
-            return back()->withInput()->withErrors(['role' => 'Anda tidak bisa menonaktifkan atau mengubah role akun sendiri.']);
+            return back()->withInput()->withErrors(['role' => 'You can\'t deactivate your own account or change your own role.']);
         }
 
         $losesAdmin = $currentRole === Role::Administrator->value && $membership->active && (! $active || $newRole !== Role::Administrator->value);
 
         if ($losesAdmin && ! $this->hasOtherActiveAdmin($user)) {
-            return back()->withInput()->withErrors(['role' => 'Perusahaan ini harus punya minimal satu Administrator aktif.']);
+            return back()->withInput()->withErrors(['role' => 'This company must keep at least one active Administrator.']);
         }
 
         $addIds = collect($data['add_companies'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
@@ -174,23 +174,23 @@ class UserController extends Controller
         $user = $membership->user()->first();
 
         if ($user->is($actor)) {
-            return back()->withErrors(['status' => 'Ganti kata sandi sendiri lewat menu Ganti kata sandi.']);
+            return back()->withErrors(['status' => 'To change your own password, use Change password.']);
         }
 
         $temp = Str::password(16, symbols: false);
         $user->forceFill(['password' => $temp, 'must_change_password' => true, 'remember_token' => Str::random(60)])->save();
 
-        // Sesi lama pengguna tidak boleh bertahan setelah kata sandinya direset.
+        // The user's existing sessions must not survive a password reset.
         if (config('session.driver') === 'database') {
             DB::table(config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
         }
 
-        return redirect()->route('users.index')->with('status', "Kata sandi {$user->email} direset.")->with('temp_password', ['email' => $user->email, 'password' => $temp]);
+        return redirect()->route('users.index')->with('status', "Password reset for {$user->email}.")->with('temp_password', ['email' => $user->email, 'password' => $temp]);
     }
 
     /**
-     * Perusahaan aktif tempat pengguna ini boleh menambah pengguna: perusahaan aktif, plus perusahaan lain
-     * yang juga memberinya users.create.
+     * Companies this user may add users to: the current company, plus any other company
+     * that also grants them users.create.
      *
      * @return Collection<int, Company>
      */
@@ -210,8 +210,8 @@ class UserController extends Controller
     }
 
     /**
-     * Izin khusus: tambahan di luar role. Yang sudah ikut role tidak disimpan ganda, dan
-     * penyetel tidak bisa memberi izin yang tidak ia miliki sendiri.
+     * Extra permissions on top of the role. Those already granted by the role aren't stored twice, and
+     * the actor can't grant permissions they don't hold themselves.
      *
      * @param  list<string>  $requested
      */
@@ -221,7 +221,7 @@ class UserController extends Controller
         $fromRole = RoleModel::query()->where('name', $role)->where('company_id', $this->context->id())->first()?->permissions()->pluck('name')->all() ?? [];
         $before = $user->getDirectPermissions()->pluck('name')->sort()->values()->all();
 
-        // Izin yang tidak bisa diberikan penyetel (ia sendiri tidak punya) dibiarkan apa adanya.
+        // Permissions the actor can't grant (because they lack them) are left untouched.
         $locked = array_values(array_filter($before, fn (string $p) => ! $actor->can($p)));
         $wanted = array_values(array_unique(array_merge(
             array_diff(array_filter(array_unique($requested), fn (string $p) => $actor->can($p)), $fromRole),
@@ -263,7 +263,7 @@ class UserController extends Controller
     {
         return [
             'role' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
-                RoleCatalog::exists((string) $value) || $fail('Role tidak dikenal.');
+                RoleCatalog::exists((string) $value) || $fail('Unknown role.');
             }],
             'extra_permissions' => ['nullable', 'array'],
             'extra_permissions.*' => ['string', Rule::in(RbacDefaults::allPermissions())],
@@ -276,12 +276,12 @@ class UserController extends Controller
     private function messages(): array
     {
         return [
-            'name.required' => 'Nama wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'companies.required' => 'Pilih minimal satu perusahaan.',
-            'companies.min' => 'Pilih minimal satu perusahaan.',
-            'role.required' => 'Pilih role.',
+            'name.required' => 'Please enter a name.',
+            'email.required' => 'Please enter an email address.',
+            'email.email' => 'Please enter a valid email address.',
+            'companies.required' => 'Select at least one company.',
+            'companies.min' => 'Select at least one company.',
+            'role.required' => 'Select a role.',
         ];
     }
 

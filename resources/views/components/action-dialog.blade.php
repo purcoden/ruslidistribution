@@ -1,10 +1,10 @@
-{{-- Dialog bergaya iOS: konfirmasi -> loading -> berhasil/gagal. Dikendalikan oleh resources/js/dialog.js. --}}
+{{-- iOS-style dialog: confirm -> loading -> success/failure. Driven by resources/js/dialog.js. --}}
 <div data-crm-dialog x-data x-cloak
      x-show="$store.dialog.kind" x-transition.opacity.duration.150ms
      class="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
      style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif">
 
-    {{-- Konfirmasi --}}
+    {{-- Confirm --}}
     <div x-show="$store.dialog.kind === 'confirm'" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-message"
          x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="scale-110 opacity-0" x-transition:enter-end="scale-100 opacity-100"
          class="w-[270px] overflow-hidden rounded-[14px] bg-[rgba(249,249,249,0.94)] text-center shadow-2xl backdrop-blur-xl">
@@ -30,7 +30,7 @@
         <p class="text-center text-[13px] leading-[18px]" x-text="$store.dialog.title"></p>
     </div>
 
-    {{-- Hasil --}}
+    {{-- Result --}}
     <div x-show="$store.dialog.kind === 'result'" role="alertdialog" aria-modal="true" aria-labelledby="dlg-result-title" aria-describedby="dlg-result-message"
          x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="scale-110 opacity-0" x-transition:enter-end="scale-100 opacity-100"
          class="w-[270px] overflow-hidden rounded-[14px] bg-[rgba(249,249,249,0.94)] text-center shadow-2xl backdrop-blur-xl">

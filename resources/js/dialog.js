@@ -1,17 +1,17 @@
 /**
- * Dialog aksi bergaya iOS: konfirmasi -> loading -> berhasil/gagal.
- * Semua formulir non-GET di halaman aplikasi melewati alur ini; aksi berbasis JS memakai window.CrmDialog.run().
+ * iOS-style action dialog: confirm -> loading -> success/failure.
+ * Every non-GET form in the app goes through this flow; JS-driven actions use window.CrmDialog.run().
  */
 const MIN_LOADING_MS = 450;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const HTTP_MESSAGES = {
-    403: 'Anda tidak punya izin untuk tindakan ini.',
-    404: 'Data tidak ditemukan atau sudah dihapus.',
-    413: 'Berkas terlalu besar.',
-    419: 'Sesi halaman sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.',
-    422: 'Isian belum lengkap atau tidak valid.',
-    429: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
+    403: "You don't have permission to do this.",
+    404: 'Not found, or it has already been deleted.',
+    413: 'The file is too large.',
+    419: 'This page has expired. Reload it and try again.',
+    422: 'Some fields are missing or invalid.',
+    429: 'Too many requests. Please wait a moment and try again.',
 };
 
 export function dialogStore() {
@@ -21,8 +21,8 @@ export function dialogStore() {
         message: '',
         lines: [],
         ok: true,
-        confirmText: 'Lanjutkan',
-        cancelText: 'Batal',
+        confirmText: 'Continue',
+        cancelText: 'Cancel',
         destructive: false,
         _resolve: null,
 
@@ -38,7 +38,7 @@ export function dialogStore() {
         confirm(opts) {
             return new Promise((resolve) => {
                 this._resolve = resolve;
-                this._open('confirm', { confirmText: 'Lanjutkan', cancelText: 'Batal', ...opts });
+                this._open('confirm', { confirmText: 'Continue', cancelText: 'Cancel', ...opts });
             });
         },
 
@@ -84,10 +84,10 @@ export function dialogStore() {
 }
 
 /**
- * Jalankan satu aksi: konfirmasi (bila ada) -> loading -> hasil.
+ * Run one action: confirm (if any) -> loading -> result.
  *
  * @param {{confirm?: object, loadingText?: string, task: () => Promise<{ok: boolean, title?: string, message?: string, lines?: string[]}>}} options
- * @returns {Promise<{ok: boolean}|null>} null bila dibatalkan
+ * @returns {Promise<{ok: boolean}|null>} null if cancelled
  */
 export async function run({ confirm, loadingText, task }) {
     const store = window.Alpine.store('dialog');
@@ -101,14 +101,14 @@ export async function run({ confirm, loadingText, task }) {
     try {
         outcome = await task();
     } catch {
-        outcome = { ok: false, message: 'Tidak ada koneksi ke server. Periksa sinyal Anda lalu coba lagi.' };
+        outcome = { ok: false, message: "Can't reach the server. Check your connection and try again." };
     }
 
     await sleep(Math.max(0, MIN_LOADING_MS - (Date.now() - started)));
     await store.result({
         ok: outcome.ok,
-        title: outcome.title || (outcome.ok ? 'Berhasil' : 'Gagal'),
-        message: outcome.message || (outcome.ok ? 'Tindakan berhasil dijalankan.' : 'Tindakan tidak dapat diselesaikan.'),
+        title: outcome.title || (outcome.ok ? 'Done' : 'Something went wrong'),
+        message: outcome.message || (outcome.ok ? 'The action was completed.' : "The action couldn't be completed."),
         lines: outcome.lines || [],
     });
 
@@ -119,13 +119,13 @@ function describe(form, submitter) {
     const data = (key) => submitter?.dataset[key] ?? form.dataset[key];
     const label = (submitter?.textContent || '').replace(/\s+/g, ' ').trim();
     const override = form.querySelector('input[name="_method"]')?.value?.toUpperCase();
-    const destructive = data('danger') !== undefined || override === 'DELETE' || /^(Tolak|Batalkan|Hapus|Nonaktifkan|Keluar|Kembalikan ke bawaan)/i.test(label);
+    const destructive = data('danger') !== undefined || override === 'DELETE' || /^(Reject|Cancel|Delete|Remove|Deactivate|Sign out|Reset)/i.test(label);
     const short = label && label.length <= 22;
 
     return {
-        title: data('confirmTitle') || (short ? `${label}?` : 'Lanjutkan tindakan ini?'),
-        message: data('confirmMessage') || (destructive ? 'Tindakan ini tidak dapat dibatalkan.' : 'Tindakan akan dijalankan sekarang.'),
-        confirmText: data('confirmOk') || (label && label.length <= 16 ? label : destructive ? 'Hapus' : 'Lanjutkan'),
+        title: data('confirmTitle') || (short ? `${label}?` : 'Continue with this action?'),
+        message: data('confirmMessage') || (destructive ? "This can't be undone." : 'This will run straight away.'),
+        confirmText: data('confirmOk') || (label && label.length <= 16 ? label : destructive ? 'Delete' : 'Continue'),
         destructive,
         loadingText: data('loadingText') || 'Memproses…',
     };
@@ -143,7 +143,7 @@ async function submitViaFetch(form, submitter) {
         const body = await response.json();
         return {
             ok: Boolean(body.ok),
-            message: body.ok ? body.message : (body.errors?.length ? 'Periksa kembali isian Anda:' : body.message),
+            message: body.ok ? body.message : (body.errors?.length ? 'Please check the following:' : body.message),
             lines: body.ok ? [] : body.errors || [],
             redirect: body.redirect,
         };
@@ -151,7 +151,7 @@ async function submitViaFetch(form, submitter) {
 
     if (response.ok) return { ok: true, message: '', redirect: null };
 
-    return { ok: false, message: HTTP_MESSAGES[response.status] || 'Terjadi kesalahan di server. Coba lagi beberapa saat.' };
+    return { ok: false, message: HTTP_MESSAGES[response.status] || 'Something went wrong on the server. Please try again shortly.' };
 }
 
 function intercept(event) {
@@ -166,7 +166,7 @@ function intercept(event) {
     const info = describe(form, submitter);
     const confirm = { title: info.title, message: info.message, confirmText: info.confirmText, destructive: info.destructive };
 
-    // Keluar dll.: cukup konfirmasi, lalu kirim biasa (halaman berganti total).
+    // Sign out etc.: confirm only, then submit normally (full page change).
     if (form.dataset.dialog === 'confirm') {
         window.Alpine.store('dialog').confirm(confirm).then((yes) => {
             if (!yes) return;

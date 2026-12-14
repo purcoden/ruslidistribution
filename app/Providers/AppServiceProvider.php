@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Scoped: satu instance per request atau job, sehingga aman untuk Octane dan queue worker.
+        // Scoped: one instance per request or job, so it's safe under Octane and queue workers.
         $this->app->scoped(CompanyContext::class);
         $this->app->scoped(ShellData::class);
     }
@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // Data kerangka halaman dihitung sekali per permintaan, hanya saat layout benar-benar dirender.
+        // Page shell data is computed once per request, only when the layout is actually rendered.
         View::composer(['layouts.app', 'dashboard'], function ($view): void {
             if (auth()->check() && app(CompanyContext::class)->id() !== null) {
                 $view->with(app(ShellData::class)->for(auth()->user()));
@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
 
         Date::use(CarbonImmutable::class);
 
-        // Menangkap lazy loading, atribut yang hilang, dan mass assignment liar saat pengembangan.
+        // Catch lazy loading, missing attributes and stray mass assignment during development.
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Password::defaults(fn () => Password::min(12)->mixedCase()->numbers()->uncompromised());

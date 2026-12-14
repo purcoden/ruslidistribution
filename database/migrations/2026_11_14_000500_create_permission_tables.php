@@ -43,7 +43,7 @@ return new class extends Migration
             }
             $table->string('name');
             $table->string('guard_name');
-            // Role kustom per perusahaan: nama tampilan bebas, dibedakan dari role bawaan config/rbac.php.
+            // Per-company custom roles: free display name, distinct from the built-in roles in config/rbac.php.
             $table->string('label', 80)->nullable();
             $table->boolean('is_custom')->default(false);
             $table->timestamps();

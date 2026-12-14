@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Role as RoleModel;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Matriks izin per role untuk perusahaan aktif. Administrator terkunci penuh agar tidak ada yang bisa mengunci diri.
+ * Permission matrix per role for the current company. Administrator is fully locked so nobody can lock themselves out.
  */
 class RoleController extends Controller
 {
@@ -56,27 +56,27 @@ class RoleController extends Controller
         $data = $request->validate([
             'label' => ['required', 'string', 'min:3', 'max:60'],
             'copy_from' => ['nullable', 'string'],
-        ], ['label.required' => 'Beri nama role.', 'label.min' => 'Nama role minimal 3 karakter.']);
+        ], ['label.required' => 'Please give the role a name.', 'label.min' => 'The role name must be at least 3 characters.']);
 
         $slug = Str::slug($data['label'], '_');
         $name = RoleCatalog::PREFIX.$slug;
 
         if ($slug === '' || strlen($name) > 80) {
-            return back()->withInput()->withErrors(['label' => 'Nama role tidak valid.']);
+            return back()->withInput()->withErrors(['label' => 'That role name isn\'t valid.']);
         }
 
         $taken = RoleModel::query()->where('company_id', $this->context->id())->where(fn ($q) => $q->where('name', $name)->orWhere('label', $data['label']))->exists()
             || collect(Role::cases())->contains(fn (Role $r) => mb_strtolower($r->label()) === mb_strtolower($data['label']));
 
         if ($taken) {
-            return back()->withInput()->withErrors(['label' => 'Nama role ini sudah dipakai.']);
+            return back()->withInput()->withErrors(['label' => 'That role name is already in use.']);
         }
 
         $copy = $data['copy_from'] ?? null;
         $source = $copy ? RoleModel::query()->where('company_id', $this->context->id())->where('name', $copy)->first() : null;
 
         if ($copy && ($source === null || $copy === self::LOCKED)) {
-            return back()->withInput()->withErrors(['copy_from' => 'Role sumber tidak bisa disalin.']);
+            return back()->withInput()->withErrors(['copy_from' => 'That role can\'t be copied.']);
         }
 
         $role = RoleModel::findOrCreate($name, 'web');
@@ -84,7 +84,7 @@ class RoleController extends Controller
         $this->sync($role, $source ? $source->permissions()->pluck('name')->all() : []);
         RoleCatalog::flush();
 
-        return redirect()->route('roles.index')->with('status', 'Role “'.$data['label'].'” dibuat. Atur izinnya lalu pasang ke pengguna.');
+        return redirect()->route('roles.index')->with('status', 'Role “'.$data['label'].'” created. Set its permissions, then assign it to users.');
     }
 
     public function update(Request $request, string $role): RedirectResponse
@@ -95,19 +95,19 @@ class RoleController extends Controller
         $data = $request->validate(['permissions' => ['nullable', 'array'], 'permissions.*' => ['string']]);
         $this->sync($model, array_values(array_intersect(array_unique($data['permissions'] ?? []), RbacDefaults::allPermissions())));
 
-        return back()->with('status', 'Izin role '.RoleCatalog::label($role).' disimpan.');
+        return back()->with('status', 'Permissions for '.RoleCatalog::label($role).' saved.');
     }
 
     public function destroy(Request $request, string $role): RedirectResponse
     {
         abort_unless($request->user()->can('users.update'), 403);
         $model = $this->find($role);
-        abort_unless($model->is_custom, 403, 'Role bawaan tidak bisa dihapus.');
+        abort_unless($model->is_custom, 403, 'Built-in roles can\'t be deleted.');
 
         $inUse = DB::table(config('permission.table_names.model_has_roles'))->where('role_id', $model->getKey())->where('company_id', $this->context->id())->count();
 
         if ($inUse > 0) {
-            return back()->withErrors(['role' => 'Role masih dipakai '.$inUse.' pengguna. Pindahkan dulu penggunanya.']);
+            return back()->withErrors(['role' => 'This role is still assigned to '.$inUse.' '.Str::plural('user', $inUse).'. Move them to another role first.']);
         }
 
         $label = $model->label;
@@ -120,7 +120,7 @@ class RoleController extends Controller
 
     private function find(string $role): RoleModel
     {
-        abort_if($role === self::LOCKED || ! RoleCatalog::exists($role), 403, 'Role ini tidak bisa diubah.');
+        abort_if($role === self::LOCKED || ! RoleCatalog::exists($role), 403, 'This role can\'t be changed.');
 
         return RoleModel::query()->where('name', $role)->where('company_id', $this->context->id())->firstOrFail();
     }

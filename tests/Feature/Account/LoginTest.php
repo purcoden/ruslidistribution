@@ -27,7 +27,7 @@ class LoginTest extends TestCase
 
     public function test_login_page_renders(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Masuk ke akun Anda');
+        $this->get('/login')->assertOk()->assertSee('Sign in to your account');
     }
 
     public function test_user_can_log_in_and_reach_the_dashboard(): void
@@ -84,7 +84,7 @@ class LoginTest extends TestCase
         $this->post('/login', ['email' => 'sales@example.com', 'password' => 'password'])
             ->assertSessionHasErrors('email');
 
-        $this->assertStringContainsString('Terlalu banyak', session('errors')->first('email'));
+        $this->assertStringContainsString('Too many sign-in attempts', session('errors')->first('email'));
         $this->assertGuest();
     }
 

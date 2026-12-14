@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "purcoden/ruslidistribution",
     "type": "project",
-    "description": "Sistem internal Rusli Distributions Pty Ltd: pengguna, role, dan izin per perusahaan.",
+    "description": "Internal system for Rusli Distributions Pty Ltd: users, roles and per-company permissions.",
     "keywords": [
         "laravel",
         "framework"

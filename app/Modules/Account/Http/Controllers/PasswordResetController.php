@@ -14,8 +14,8 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Lupa kata sandi lewat email. Tanggapan selalu sama agar alamat yang terdaftar tidak bisa ditebak;
- * hanya akun aktif dengan akses ke minimal satu perusahaan yang benar-benar dikirimi tautan.
+ * Password reset by email. The response is always the same so registered addresses can't be guessed;
+ * only active accounts with access to at least one company are actually sent a link.
  */
 class PasswordResetController extends Controller
 {
@@ -26,7 +26,7 @@ class PasswordResetController extends Controller
 
     public function email(Request $request): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:255']], ['email.required' => 'Isi email Anda.', 'email.email' => 'Format email tidak valid.']);
+        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:255']], ['email.required' => 'Please enter your email address.', 'email.email' => 'Please enter a valid email address.']);
 
         $user = User::query()->where('email', mb_strtolower($data['email']))->where('active', true)->first();
 
@@ -34,7 +34,7 @@ class PasswordResetController extends Controller
             PasswordBroker::sendResetLink(['email' => $user->email]);
         }
 
-        return back()->with('status', 'Jika email terdaftar, tautan atur ulang kata sandi sudah dikirim. Periksa kotak masuk dan folder spam.');
+        return back()->with('status', 'If that email is registered, we\'ve sent a password reset link. Check your inbox and spam folder.');
     }
 
     public function show(Request $request, string $token): View
@@ -48,9 +48,9 @@ class PasswordResetController extends Controller
             'token' => ['required', 'string'],
             'email' => ['required', 'email:rfc'],
             'password' => ['required', 'confirmed', Password::defaults()],
-        ], ['password.confirmed' => 'Konfirmasi kata sandi tidak cocok.']);
+        ], ['password.confirmed' => 'The password confirmation doesn\'t match.']);
 
-        $invalid = fn () => back()->withInput($request->only('email'))->withErrors(['email' => 'Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru.']);
+        $invalid = fn () => back()->withInput($request->only('email'))->withErrors(['email' => 'This link is invalid or has expired. Please request a new one.']);
 
         $user = User::query()->where('email', mb_strtolower($data['email']))->where('active', true)->first();
 
@@ -63,7 +63,7 @@ class PasswordResetController extends Controller
             function (User $user, string $password): void {
                 $user->forceFill(['password' => $password, 'must_change_password' => false, 'remember_token' => Str::random(60)])->save();
 
-                // Semua sesi lama (termasuk milik pihak yang mencuri kata sandi lama) berakhir.
+                // End every old session, including any held by someone who stole the old password.
                 if (config('session.driver') === 'database') {
                     DB::table(config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
                 }
@@ -73,7 +73,7 @@ class PasswordResetController extends Controller
         );
 
         return $status === PasswordBroker::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'Kata sandi diganti. Silakan masuk dengan kata sandi baru.')
+            ? redirect()->route('login')->with('status', 'Password changed. Please sign in with your new password.')
             : $invalid();
     }
 }

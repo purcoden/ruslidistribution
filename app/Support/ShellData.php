@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\User;
 
 /**
- * Data kerangka halaman (kartu pengguna di sidebar dan bar atas) untuk pengguna dan perusahaan aktif.
+ * Page shell data (user card in the sidebar and top bar) for the current user and company.
  */
 final class ShellData
 {
@@ -17,7 +17,7 @@ final class ShellData
      */
     public function for(User $user): array
     {
-        // Kunci pengguna + perusahaan: konteks bisa berganti di antara dua render dalam proses yang sama (tes, Octane).
+        // Keyed by user + company: the context can change between two renders in the same process (tests, Octane).
         $key = $user->getKey().':'.app(CompanyContext::class)->id();
 
         if ($this->cache === null || $this->cache['key'] !== $key) {

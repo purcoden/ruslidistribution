@@ -12,7 +12,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Aset Vite tidak dibangun saat pengujian.
+        // Vite assets aren't built during tests.
         $this->withoutVite();
         RoleCatalog::flush();
     }

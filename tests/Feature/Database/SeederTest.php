@@ -17,7 +17,7 @@ class SeederTest extends TestCase
 
     public function test_seeds_three_companies_and_a_single_administrator_in_all_of_them(): void
     {
-        config(['crm.seed_admin' => ['name' => 'Administrator', 'email' => 'Admin@Contoh.test', 'password' => 'Rahasia-Uji-12345']]);
+        config(['crm.seed_admin' => ['name' => 'Administrator', 'email' => 'Admin@Example.test', 'password' => 'Secret-Test-12345']]);
 
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class); // aman dijalankan ulang
@@ -26,8 +26,8 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::query()->count());
 
         $admin = User::query()->firstOrFail();
-        $this->assertSame('admin@contoh.test', $admin->email);
-        $this->assertTrue(Hash::check('Rahasia-Uji-12345', $admin->password));
+        $this->assertSame('admin@example.test', $admin->email);
+        $this->assertTrue(Hash::check('Secret-Test-12345', $admin->password));
         $this->assertFalse((bool) $admin->must_change_password);
 
         foreach (['SHOP', 'FOOD', 'FURN'] as $code) {

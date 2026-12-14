@@ -2,8 +2,8 @@
   "id": "/dashboard",
   "name": "Rusli Distributions",
   "short_name": "Rusli",
-  "description": "Sistem internal Rusli Distributions Pty Ltd dan unit usaha ANA Shop, ANA Food, ANA Furniture.",
-  "lang": "id",
+  "description": "Internal system for Rusli Distributions Pty Ltd and its businesses ANA Shop, ANA Food and ANA Furniture.",
+  "lang": "en-AU",
   "dir": "ltr",
   "start_url": "/dashboard?source=pwa",
   "scope": "/",
@@ -20,7 +20,7 @@
     { "src": "/images/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Pengguna", "short_name": "Pengguna", "url": "/users?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Role & izin", "short_name": "Role", "url": "/roles?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Users", "short_name": "Users", "url": "/users?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Roles & permissions", "short_name": "Roles", "url": "/roles?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] }
   ]
 }

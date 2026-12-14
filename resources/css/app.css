@@ -7,7 +7,7 @@
     --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    /* Biru navy Rusli Distributions */
+    /* Rusli Distributions navy blue */
     --color-brand-50: #eaf1fd;
     --color-brand-100: #d6e4fb;
     --color-brand-500: #2f74e0;
@@ -41,7 +41,7 @@
     display: none !important;
 }
 
-/* Dialog aksi bergaya iOS (konfirmasi, loading, hasil). */
+/* iOS-style action dialog (confirm, loading, result). */
 @keyframes ios-spinner { to { opacity: 0.15; } }
 
 .ios-spinner span {
@@ -61,7 +61,7 @@
     .ios-spinner span { animation: none; opacity: 0.6; }
 }
 
-/* Isian form berukuran sama di semua modul (lebih kecil dari teks isi). Tanpa @layer agar menang atas kelas text-base. */
+/* Form inputs share one size across modules (smaller than body text). Outside @layer so it beats text-base. */
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='color']),
 select,
 textarea {
@@ -69,7 +69,7 @@ textarea {
     line-height: 1.25rem;
 }
 
-/* Panel merek halaman masuk: foto logistik, overlay biru brand, lalu kisi halus di atasnya. */
+/* Sign-in brand panel: logistics photo, brand blue overlay, then a subtle grid on top. */
 .auth-panel-overlay {
     z-index: 1;
     background: linear-gradient(135deg, rgba(11, 37, 89, 0.92) 0%, rgba(8, 28, 69, 0.88) 55%, rgba(8, 28, 69, 0.95) 100%);

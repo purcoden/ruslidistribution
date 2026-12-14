@@ -1,4 +1,4 @@
-{{-- Meta bersama semua halaman: identitas aplikasi, PWA, dan aset. --}}
+{{-- Meta shared by every page: app identity, PWA and assets. --}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">

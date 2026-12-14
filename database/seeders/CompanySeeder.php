@@ -6,7 +6,7 @@ use App\Modules\Organization\Models\Company;
 use Illuminate\Database\Seeder;
 
 /**
- * Unit usaha di bawah perusahaan induk (config/group.php).
+ * Businesses under the parent company (config/group.php).
  */
 class CompanySeeder extends Seeder
 {

@@ -13,15 +13,15 @@ class SecurityHeaders
         $response = $next($request);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        // Respons yang sengaja memasang kebijakan sendiri (pratinjau email, pratinjau dokumen) tidak ditimpa.
+        // Responses that deliberately set their own policy are left alone.
         if (! $response->headers->has('X-Frame-Options')) {
             $response->headers->set('X-Frame-Options', 'DENY');
         }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        // Belum ada fitur yang memakai kamera, lokasi, atau mikrofon. Buka per fitur bila dibutuhkan.
+        // No feature uses the camera, location or microphone yet. Open them per feature when needed.
         $response->headers->set('Permissions-Policy', 'camera=(), geolocation=(), microphone=()');
 
-        // Browser mengabaikan header ini (dan mencatat peringatan di konsol) pada http:// selain localhost.
+        // Browsers ignore this header (and log a console warning) on http:// other than localhost.
         if ($request->isSecure() || in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true)) {
             $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         }
@@ -39,8 +39,8 @@ class SecurityHeaders
     }
 
     /**
-     * Semua aset dilayani dari origin sendiri. 'unsafe-eval' diperlukan Alpine.js (ekspresi x-data);
-     * tidak ada skrip atau handler inline di tampilan, dan form hanya boleh dikirim ke origin sendiri.
+     * Every asset is served from our own origin. 'unsafe-eval' is required by Alpine.js (x-data expressions);
+     * views have no inline scripts or handlers, and forms may only post to our own origin.
      */
     private function policy(): string
     {

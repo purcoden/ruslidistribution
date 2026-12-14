@@ -1,9 +1,9 @@
 @php
-    // [label, izin, rute, pola rute aktif, ikon]
+    // [label, permission, route, active route pattern, icon]
     $menu = collect([
         ['Dashboard', 'dashboard.view', 'dashboard', 'dashboard', 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],
-        ['Perusahaan', 'companies.view', 'companies.index', 'companies.*', 'M3 21h18M5 21V5h8v16M13 9h6v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01'],
-        ['Pengguna & Role', 'users.view', 'users.index', ['users.*', 'roles.*'], 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4'],
+        ['Companies', 'companies.view', 'companies.index', 'companies.*', 'M3 21h18M5 21V5h8v16M13 9h6v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01'],
+        ['Users & Roles', 'users.view', 'users.index', ['users.*', 'roles.*'], 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4'],
     ])->filter(fn ($item) => auth()->user()->can($item[1]))->values();
 @endphp
 <!DOCTYPE html>
@@ -15,9 +15,9 @@
 <body class="min-h-screen">
 <div x-data="{ menu: false }" class="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
 
-    {{-- Bar atas layar kecil --}}
+    {{-- Small-screen top bar --}}
     <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white px-3 pt-[env(safe-area-inset-top)] lg:hidden">
-        <button type="button" class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-canvas" @click="menu = true" aria-label="Buka menu">
+        <button type="button" class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-canvas" @click="menu = true" aria-label="Open menu">
             <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-8 shrink-0 rounded-md object-contain">
@@ -30,7 +30,7 @@
     <aside
         class="fixed inset-y-0 left-0 z-50 flex w-[240px] -translate-x-full flex-col gap-4 overflow-y-auto bg-brand-900 px-4 py-5 text-brand-text transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
         :class="{ 'translate-x-0': menu }"
-        aria-label="Navigasi utama">
+        aria-label="Main navigation">
 
         <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-1">
             <img src="{{ asset(config('group.logo')) }}" alt="" class="size-10 shrink-0 rounded-[10px] bg-white object-contain p-[3px]">
@@ -40,13 +40,13 @@
             </span>
         </a>
 
-        {{-- Pemilih perusahaan --}}
+        {{-- Company switcher --}}
         <div x-data="{ open: false }" class="relative">
-            <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Ganti perusahaan"
+            <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Switch company"
                     class="flex min-h-[56px] w-full items-center gap-2.5 rounded-[10px] border border-brand-750 bg-brand-800 px-2.5 py-1.5 text-left text-white">
                 <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-9 shrink-0 rounded-md bg-white object-contain">
                 <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="text-[11px] text-brand-mute">Perusahaan aktif</span>
+                    <span class="text-[11px] text-brand-mute">Current company</span>
                     <span class="truncate text-[13px] font-semibold leading-tight">{{ $activeCompany->name }}</span>
                 </span>
                 @if ($userCompanies->count() > 1)
@@ -57,7 +57,7 @@
             @if ($userCompanies->count() > 1)
                 <div x-show="open" x-cloak @click.outside="open = false" class="absolute inset-x-0 top-full z-10 mt-1 rounded-[10px] bg-white p-1 text-ink shadow-lg">
                     @foreach ($userCompanies as $company)
-                        <form method="POST" action="{{ route('company.switch') }}" data-confirm-title="Ganti ke {{ $company->name }}?" data-confirm-message="Role dan izin akan mengikuti perusahaan ini." data-confirm-ok="Ganti" data-loading-text="Mengganti perusahaan…">
+                        <form method="POST" action="{{ route('company.switch') }}" data-confirm-title="Switch to {{ $company->name }}?" data-confirm-message="Your role and permissions will follow this company." data-confirm-ok="Switch" data-loading-text="Switching company…">
                             @csrf
                             <input type="hidden" name="company_id" value="{{ $company->id }}">
                             <button type="submit" class="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] hover:bg-brand-50 {{ $company->is($activeCompany) ? 'bg-brand-50 font-semibold' : '' }}">
@@ -83,21 +83,21 @@
             @endforeach
         </nav>
 
-        {{-- Akun, hanya di drawer layar kecil (di desktop ada di kartu pengguna) --}}
+        {{-- Account links, small-screen drawer only (desktop has them in the user card) --}}
         <div class="mt-auto flex flex-col gap-1 border-t border-brand-750 pt-3 lg:hidden">
             <div class="px-2.5 text-[12px] text-brand-mute">{{ auth()->user()->name }} · {{ $roleName }}</div>
             <div x-data="pwaInstall" x-show="canInstall || ios" x-cloak>
-                <button type="button" x-show="canInstall" @click="install()" class="flex min-h-11 w-full items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Pasang aplikasi</button>
-                <p x-show="ios" class="px-2.5 py-2 text-xs text-brand-mute">iPhone: ketuk Bagikan, lalu “Tambah ke Layar Utama”.</p>
+                <button type="button" x-show="canInstall" @click="install()" class="flex min-h-11 w-full items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Install app</button>
+                <p x-show="ios" class="px-2.5 py-2 text-xs text-brand-mute">iPhone: tap Share, then “Add to Home Screen”.</p>
             </div>
-            <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Ganti kata sandi</a>
-            <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Keluar dari akun?" data-confirm-message="Anda perlu masuk lagi untuk memakai aplikasi." data-confirm-ok="Keluar" data-danger data-loading-text="Keluar…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Keluar</button></form>
+            <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Change password</a>
+            <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Sign out?" data-confirm-message="You'll need to sign in again to use the app." data-confirm-ok="Sign out" data-danger data-loading-text="Signing out…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-2.5 text-[13px] font-medium text-brand-text hover:bg-white/10">Sign out</button></form>
         </div>
     </aside>
 
     <div class="flex min-h-screen min-w-0 flex-col">
         <main class="flex-1 px-4 pb-10 pt-5 sm:px-8">
-            {{-- Baris atas desktop: perusahaan aktif di kiri, kartu pengguna di kanan --}}
+            {{-- Desktop top row: current company on the left, user card on the right --}}
             <div class="mb-4 hidden items-center justify-between gap-2 lg:flex">
                 <div class="flex items-center gap-2.5">
                     <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-10 rounded-lg border border-line bg-white object-contain">
@@ -114,11 +114,11 @@
                     <div x-show="open" x-cloak @click.outside="open = false" class="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-line bg-white p-1 shadow-lg">
                         <div class="px-3 py-2 text-xs text-muted">{{ auth()->user()->email }}</div>
                         <div x-data="pwaInstall" x-show="canInstall || ios" x-cloak>
-                            <button type="button" x-show="canInstall" @click="install()" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm hover:bg-canvas">Pasang aplikasi</button>
-                            <p x-show="ios" class="px-3 py-2 text-xs text-muted">iPhone: ketuk Bagikan, lalu “Tambah ke Layar Utama”.</p>
+                            <button type="button" x-show="canInstall" @click="install()" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm hover:bg-canvas">Install app</button>
+                            <p x-show="ios" class="px-3 py-2 text-xs text-muted">iPhone: tap Share, then “Add to Home Screen”.</p>
                         </div>
-                        <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-canvas">Ganti kata sandi</a>
-                        <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Keluar dari akun?" data-confirm-message="Anda perlu masuk lagi untuk memakai aplikasi." data-confirm-ok="Keluar" data-danger data-loading-text="Keluar…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm text-red-700 hover:bg-canvas">Keluar</button></form>
+                        <a href="{{ route('account.password.edit') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-canvas">Change password</a>
+                        <form method="POST" action="{{ route('logout') }}" data-dialog="confirm" data-confirm-title="Sign out?" data-confirm-message="You'll need to sign in again to use the app." data-confirm-ok="Sign out" data-danger data-loading-text="Signing out…">@csrf<button type="submit" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm text-red-700 hover:bg-canvas">Sign out</button></form>
                     </div>
                 </div>
             </div>

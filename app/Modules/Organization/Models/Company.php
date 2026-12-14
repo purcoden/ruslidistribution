@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Perusahaan di bawah perusahaan induk (config/group.php). Role dan izin pengguna berlaku per perusahaan.
+ * A company under the parent company (config/group.php). User roles and permissions apply per company.
  */
 #[Fillable(['code', 'name', 'legal_name', 'logo_path', 'active'])]
 class Company extends Model
@@ -34,7 +34,7 @@ class Company extends Model
     }
 
     /**
-     * Tambah atau aktifkan kembali anggota perusahaan beserta role-nya di perusahaan ini.
+     * Add or reactivate a member of this company, with their role here.
      */
     public function addMember(User $user, Role|string $role): CompanyUser
     {

@@ -32,15 +32,15 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'password.required' => 'Kata sandi wajib diisi.',
+            'email.required' => 'Please enter your email address.',
+            'email.email' => 'Please enter a valid email address.',
+            'password.required' => 'Please enter your password.',
         ];
     }
 
     /**
-     * Masuk dengan batas percobaan per email dan alamat IP. Akun nonaktif ditolak
-     * dengan pesan yang sama seperti kata sandi salah.
+     * Sign in, rate limited per email and IP address. Inactive accounts are rejected
+     * with the same message as a wrong password.
      *
      * @throws ValidationException
      */
@@ -58,7 +58,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey(), 60);
 
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi salah.',
+                'email' => 'Incorrect email or password.',
             ]);
         }
 
@@ -76,7 +76,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+            'email' => "Too many sign-in attempts. Please try again in {$seconds} seconds.",
         ]);
     }
 

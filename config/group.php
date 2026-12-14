@@ -2,11 +2,11 @@
 
 /*
 |--------------------------------------------------------------------------
-| Perusahaan induk
+| Parent company
 |--------------------------------------------------------------------------
 |
-| Identitas grup yang menaungi semua perusahaan di tabel companies. Dipakai
-| halaman masuk, kerangka aplikasi, dashboard, PWA, dan baris hak cipta.
+| Identity of the group that owns every company in the companies table. Used
+| by the sign-in page, app shell, dashboard, PWA and copyright line.
 |
 */
 

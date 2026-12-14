@@ -3,11 +3,11 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Akun admin awal
+    | Initial admin account
     |--------------------------------------------------------------------------
     |
-    | Dipakai InitialAdminSeeder. Bila email kosong, seeder tidak membuat akun.
-    | Bila kata sandi kosong, kata sandi acak dibuat dan ditampilkan sekali.
+    | Used by InitialAdminSeeder. If the email is empty, no account is created.
+    | If the password is empty, a random one is generated and shown once.
     |
     */
     'seed_admin' => [
@@ -18,11 +18,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Keamanan
+    | Security
     |--------------------------------------------------------------------------
     |
-    | csp: kirim Content-Security-Policy. Aktif otomatis di produksi; matikan saat memakai
-    | server dev Vite (CSP_ENABLED=false).
+    | csp: send a Content-Security-Policy header. On automatically in production; turn it
+    | off when using the Vite dev server (CSP_ENABLED=false).
     |
     */
     'security' => [

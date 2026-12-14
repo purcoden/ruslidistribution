@@ -9,12 +9,12 @@ use Illuminate\Support\ViewErrorBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Formulir aksi dikirim lewat fetch oleh dialog konfirmasi (header X-Action-Dialog). Alih-alih membiarkan
- * browser mengikuti redirect, hasilnya diringkas jadi JSON agar dialog bisa menampilkan berhasil/gagal;
- * halaman tujuan baru dibuka setelah pengguna menutup dialog hasil.
+ * Action forms are submitted via fetch by the confirm dialog (X-Action-Dialog header). Instead of letting
+ * the browser follow the redirect, the outcome is summarised as JSON so the dialog can show success or failure;
+ * the target page opens once the user closes the result dialog.
  *
- * Flash "status" dibuang pada keberhasilan (sudah diumumkan dialog). Pada kegagalan, flash error dan
- * input lama dibiarkan agar halaman tujuan menampilkan galat di samping isian.
+ * The "status" flash is dropped on success (the dialog has already shown it). On failure, flashed errors and
+ * old input are kept so the target page shows them next to the fields.
  */
 class ActionDialogResponse
 {
@@ -32,7 +32,7 @@ class ActionDialogResponse
         $target = $response->getTargetUrl();
 
         if (parse_url($target, PHP_URL_PATH) === '/login') {
-            return response()->json(['ok' => false, 'message' => 'Sesi Anda berakhir. Masuk kembali untuk melanjutkan.', 'errors' => [], 'redirect' => $target]);
+            return response()->json(['ok' => false, 'message' => 'Your session has expired. Please sign in again to continue.', 'errors' => [], 'redirect' => $target]);
         }
 
         $ok = $lines === [];

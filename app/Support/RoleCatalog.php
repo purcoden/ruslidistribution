@@ -7,13 +7,13 @@ use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Role as RoleModel;
 
 /**
- * Role bawaan (enum Role) digabung dengan role kustom per perusahaan (tabel roles, is_custom).
+ * Built-in roles (Role enum) combined with per-company custom roles (roles table, is_custom).
  */
 final class RoleCatalog
 {
     public const PREFIX = 'custom_';
 
-    /** @var array<string, ?string> label role kustom per "perusahaan:nama" */
+    /** @var array<string, ?string> custom role labels keyed by "company:name" */
     private static array $cache = [];
 
     public static function flush(): void
@@ -37,7 +37,7 @@ final class RoleCatalog
     }
 
     /**
-     * Semua role yang bisa dipilih di perusahaan aktif: bawaan dulu, lalu kustom.
+     * Every role selectable in the current company: built-in first, then custom.
      *
      * @return list<array{value: string, label: string, builtin: bool}>
      */

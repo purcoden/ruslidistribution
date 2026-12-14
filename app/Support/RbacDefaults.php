@@ -3,12 +3,12 @@
 namespace App\Support;
 
 /**
- * Izin bawaan role dari config/rbac.php, dan daftar izin yang sah.
+ * Default role permissions from config/rbac.php, and the list of valid permissions.
  */
 final class RbacDefaults
 {
     /**
-     * @return list<string> semua izin sah, bentuk "modul.aksi"
+     * @return list<string> every valid permission, as "module.action"
      */
     public static function allPermissions(): array
     {
@@ -25,9 +25,9 @@ final class RbacDefaults
     }
 
     /**
-     * Aksi yang dipakai minimal satu modul, untuk kolom matriks izin.
+     * Actions used by at least one module, for the permission matrix columns.
      *
-     * @return array<string, string> singkatan => nama aksi
+     * @return array<string, string> letter => action name
      */
     public static function actionsInUse(): array
     {

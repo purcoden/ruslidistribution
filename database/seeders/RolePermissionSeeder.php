@@ -12,11 +12,11 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Membuat izin (global) dan role bawaan (per perusahaan) dari config/rbac.php.
+ * Creates permissions (global) and built-in roles (per company) from config/rbac.php.
  *
- * Role bawaan yang sudah ada tidak ditimpa, sehingga perubahan lewat layar Role & izin aman dari
- * seeding ulang. Pengecualian: Administrator terkunci dan selalu memegang semua izin, termasuk izin
- * modul yang baru ditambahkan.
+ * Existing built-in roles aren't overwritten, so changes made on the Roles & permissions screen survive
+ * re-seeding. The exception is Administrator, which is locked and always holds every permission,
+ * including those of newly added modules.
  */
 class RolePermissionSeeder extends Seeder
 {

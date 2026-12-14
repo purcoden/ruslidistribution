@@ -19,9 +19,9 @@ class DashboardController extends Controller
             'firstName' => strtok($user->name, ' '),
             'canView' => $user->can('dashboard.view'),
             'stats' => $canSeeUsers ? [
-                'Pengguna aktif' => CompanyUser::query()->forActiveCompany()->where('active', true)->count(),
-                'Pengguna nonaktif' => CompanyUser::query()->forActiveCompany()->where('active', false)->count(),
-                'Role' => Role::query()->where('company_id', $context->id())->count(),
+                'Active users' => CompanyUser::query()->forActiveCompany()->where('active', true)->count(),
+                'Inactive users' => CompanyUser::query()->forActiveCompany()->where('active', false)->count(),
+                'Roles' => Role::query()->where('company_id', $context->id())->count(),
             ] : [],
         ]);
     }

@@ -35,29 +35,29 @@ class RoleManagementTest extends TestCase
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($admin)->get('/roles')->assertOk()->assertSee('Terkunci')->assertDontSee('Cakupan data');
+        $this->actingAs($admin)->get('/roles')->assertOk()->assertSee('Locked')->assertDontSee('Data scope');
 
-        $this->post('/roles', ['label' => 'Staff Gudang'])->assertRedirect('/roles');
-        $role = $this->inCompany('SHOP', fn () => RoleModel::findByName('custom_staff_gudang'));
+        $this->post('/roles', ['label' => 'Warehouse Staff'])->assertRedirect('/roles');
+        $role = $this->inCompany('SHOP', fn () => RoleModel::findByName('custom_warehouse_staff'));
         $this->assertTrue((bool) $role->is_custom);
-        $this->assertSame('Staff Gudang', $role->label);
+        $this->assertSame('Warehouse Staff', $role->label);
 
-        $this->post('/roles', ['label' => 'staff gudang'])->assertSessionHasErrors('label');
+        $this->post('/roles', ['label' => 'warehouse staff'])->assertSessionHasErrors('label');
         $this->post('/roles', ['label' => 'Administrator'])->assertSessionHasErrors('label');
 
-        $this->put(route('roles.update', 'custom_staff_gudang'), ['permissions' => ['dashboard.view', 'users.view', 'bogus.view']])->assertSessionHasNoErrors();
+        $this->put(route('roles.update', 'custom_warehouse_staff'), ['permissions' => ['dashboard.view', 'users.view', 'bogus.view']])->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing(['dashboard.view', 'users.view'], $this->inCompany('SHOP', fn () => $role->fresh()->permissions->pluck('name')->all()));
 
-        // Role kustom hanya milik perusahaan tempat ia dibuat.
-        $this->assertFalse($this->inCompany('FOOD', fn () => RoleModel::query()->where('company_id', $this->company('FOOD')->id)->where('name', 'custom_staff_gudang')->exists()));
+        // A custom role belongs only to the company it was created in.
+        $this->assertFalse($this->inCompany('FOOD', fn () => RoleModel::query()->where('company_id', $this->company('FOOD')->id)->where('name', 'custom_warehouse_staff')->exists()));
 
-        $member = $this->userWith(['SHOP' => 'custom_staff_gudang']);
-        $this->delete(route('roles.destroy', 'custom_staff_gudang'))->assertSessionHasErrors('role');
+        $member = $this->userWith(['SHOP' => 'custom_warehouse_staff']);
+        $this->delete(route('roles.destroy', 'custom_warehouse_staff'))->assertSessionHasErrors('role');
 
         $member->memberships()->delete();
         $this->inCompany('SHOP', fn () => $member->syncRoles([]));
-        $this->delete(route('roles.destroy', 'custom_staff_gudang'))->assertRedirect('/roles');
-        $this->assertNull(RoleModel::query()->where('name', 'custom_staff_gudang')->first());
+        $this->delete(route('roles.destroy', 'custom_warehouse_staff'))->assertRedirect('/roles');
+        $this->assertNull(RoleModel::query()->where('name', 'custom_warehouse_staff')->first());
     }
 
     public function test_users_without_permission_cannot_manage_roles(): void
@@ -65,8 +65,8 @@ class RoleManagementTest extends TestCase
         $this->customRole('SHOP', 'Pembaca', ['users.view']);
         $reader = $this->userWith(['SHOP' => 'custom_pembaca']);
 
-        $this->actingAs($reader)->get('/roles')->assertOk()->assertDontSee('Buat role');
-        $this->post('/roles', ['label' => 'Baru'])->assertForbidden();
+        $this->actingAs($reader)->get('/roles')->assertOk()->assertDontSee('Create role');
+        $this->post('/roles', ['label' => 'New Role'])->assertForbidden();
         $this->put(route('roles.update', 'custom_pembaca'), ['permissions' => ['users.update']])->assertForbidden();
     }
 }

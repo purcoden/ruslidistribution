@@ -7,10 +7,10 @@ use Closure;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Perusahaan yang sedang aktif untuk request atau job ini.
+ * The current company for this request or job.
  *
- * Role dan izin (spatie/laravel-permission, mode teams) dibaca menurut konteks ini.
- * Didaftarkan sebagai scoped binding, sehingga aman untuk Octane dan queue worker.
+ * Roles and permissions (spatie/laravel-permission, teams mode) are resolved against this context.
+ * Registered as a scoped binding, so it's safe under Octane and queue workers.
  */
 final class CompanyContext
 {
@@ -23,7 +23,7 @@ final class CompanyContext
 
     public function current(): Company
     {
-        abort_if($this->companyId === null, 403, 'Tidak ada perusahaan aktif.');
+        abort_if($this->companyId === null, 403, 'No company selected.');
 
         return Company::query()->findOrFail($this->companyId);
     }
@@ -40,7 +40,7 @@ final class CompanyContext
     }
 
     /**
-     * Jalankan callback dengan perusahaan tertentu, lalu kembalikan konteks sebelumnya.
+     * Run the callback as the given company, then restore the previous context.
      *
      * @template T
      *

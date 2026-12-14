@@ -28,20 +28,20 @@ class UserManagementTest extends TestCase
     public function test_admin_creates_a_user_in_several_companies_with_a_temporary_password(): void
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator, 'FOOD' => Role::Administrator]);
-        $this->customRole('SHOP', 'Kasir', ['dashboard.view']);
-        $this->customRole('FOOD', 'Kasir', ['dashboard.view']);
+        $this->customRole('SHOP', 'Cashier', ['dashboard.view']);
+        $this->customRole('FOOD', 'Cashier', ['dashboard.view']);
 
-        $this->actingAs($admin)->get('/users/create')->assertOk()->assertSee('ANA Food')->assertDontSee('Cabang');
+        $this->actingAs($admin)->get('/users/create')->assertOk()->assertSee('ANA Food')->assertDontSee('Branch');
 
         $this->post('/users', [
-            'name' => 'Budi', 'email' => 'Budi@Contoh.test', 'role' => 'custom_kasir',
+            'name' => 'Budi', 'email' => 'Budi@Example.test', 'role' => 'custom_cashier',
             'companies' => [$this->company('SHOP')->id, $this->company('FOOD')->id],
         ])->assertRedirect('/users')->assertSessionHas('temp_password');
 
-        $budi = User::query()->where('email', 'budi@contoh.test')->firstOrFail();
+        $budi = User::query()->where('email', 'budi@example.test')->firstOrFail();
         $this->assertTrue($budi->must_change_password);
         $this->assertSame(2, $budi->memberships()->count());
-        $this->assertSame(['custom_kasir'], $this->inCompany('FOOD', fn () => $budi->getRoleNames()->all()));
+        $this->assertSame(['custom_cashier'], $this->inCompany('FOOD', fn () => $budi->getRoleNames()->all()));
     }
 
     public function test_user_cannot_be_added_to_a_company_the_actor_does_not_manage(): void
@@ -49,29 +49,29 @@ class UserManagementTest extends TestCase
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
         $this->actingAs($admin)->post('/users', [
-            'name' => 'Budi', 'email' => 'budi@contoh.test', 'role' => Role::Administrator->value,
+            'name' => 'Budi', 'email' => 'budi@example.test', 'role' => Role::Administrator->value,
             'companies' => [$this->company('FURN')->id],
         ])->assertForbidden();
 
-        $this->assertDatabaseMissing('users', ['email' => 'budi@contoh.test']);
+        $this->assertDatabaseMissing('users', ['email' => 'budi@example.test']);
     }
 
     public function test_unknown_role_and_missing_company_are_rejected(): void
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($admin)->post('/users', ['name' => 'X', 'email' => 'x@contoh.test', 'role' => 'sales', 'companies' => [$this->company('SHOP')->id]])
+        $this->actingAs($admin)->post('/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => 'sales', 'companies' => [$this->company('SHOP')->id]])
             ->assertSessionHasErrors('role');
-        $this->post('/users', ['name' => 'X', 'email' => 'x@contoh.test', 'role' => Role::Administrator->value])
+        $this->post('/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => Role::Administrator->value])
             ->assertSessionHasErrors('companies');
     }
 
     public function test_admin_cannot_demote_or_deactivate_themselves(): void
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
-        $this->customRole('SHOP', 'Kasir', ['dashboard.view']);
+        $this->customRole('SHOP', 'Cashier', ['dashboard.view']);
 
-        $this->actingAs($admin)->put(route('users.update', $this->membership($admin, 'SHOP')), ['name' => $admin->name, 'role' => 'custom_kasir', 'active' => '1'])
+        $this->actingAs($admin)->put(route('users.update', $this->membership($admin, 'SHOP')), ['name' => $admin->name, 'role' => 'custom_cashier', 'active' => '1'])
             ->assertSessionHasErrors('role');
         $this->put(route('users.update', $this->membership($admin, 'SHOP')), ['name' => $admin->name, 'role' => Role::Administrator->value])
             ->assertSessionHasErrors('role');
@@ -81,13 +81,13 @@ class UserManagementTest extends TestCase
     {
         $first = $this->userWith(['SHOP' => Role::Administrator]);
         $second = $this->userWith(['SHOP' => Role::Administrator]);
-        $this->customRole('SHOP', 'Kasir', ['dashboard.view']);
+        $this->customRole('SHOP', 'Cashier', ['dashboard.view']);
 
-        $this->actingAs($first)->put(route('users.update', $this->membership($second, 'SHOP')), ['name' => $second->name, 'role' => 'custom_kasir', 'active' => '1'])
+        $this->actingAs($first)->put(route('users.update', $this->membership($second, 'SHOP')), ['name' => $second->name, 'role' => 'custom_cashier', 'active' => '1'])
             ->assertSessionHasNoErrors();
 
-        // Kini $first satu-satunya admin; admin lain tidak ada yang bisa menurunkannya, dan ia tidak bisa menurunkan diri sendiri.
-        $this->put(route('users.update', $this->membership($first, 'SHOP')), ['name' => $first->name, 'role' => 'custom_kasir', 'active' => '1'])
+        // $first is now the only admin: nobody else can demote them, and they can't demote themselves.
+        $this->put(route('users.update', $this->membership($first, 'SHOP')), ['name' => $first->name, 'role' => 'custom_cashier', 'active' => '1'])
             ->assertSessionHasErrors('role');
     }
 
@@ -106,9 +106,9 @@ class UserManagementTest extends TestCase
     public function test_memberships_of_other_companies_are_not_reachable(): void
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
-        $other = $this->userWith(['FOOD' => Role::Administrator], ['name' => 'Orang Food']);
+        $other = $this->userWith(['FOOD' => Role::Administrator], ['name' => 'Food Person']);
 
-        $this->actingAs($admin)->get('/users')->assertOk()->assertDontSee('Orang Food');
+        $this->actingAs($admin)->get('/users')->assertOk()->assertDontSee('Food Person');
         $this->get(route('users.edit', $this->membership($other, 'FOOD')))->assertNotFound();
         $this->post(route('users.reset-password', $this->membership($other, 'FOOD')))->assertNotFound();
     }
@@ -116,12 +116,12 @@ class UserManagementTest extends TestCase
     public function test_extra_permissions_cannot_exceed_what_the_actor_holds(): void
     {
         $this->customRole('SHOP', 'Pengelola', ['users.view', 'users.create', 'users.update']);
-        $this->customRole('SHOP', 'Kasir', []);
+        $this->customRole('SHOP', 'Cashier', []);
         $manager = $this->userWith(['SHOP' => 'custom_pengelola']);
-        $staff = $this->userWith(['SHOP' => 'custom_kasir']);
+        $staff = $this->userWith(['SHOP' => 'custom_cashier']);
 
         $this->actingAs($manager)->put(route('users.update', $this->membership($staff, 'SHOP')), [
-            'name' => $staff->name, 'role' => 'custom_kasir', 'active' => '1',
+            'name' => $staff->name, 'role' => 'custom_cashier', 'active' => '1',
             'extra_permissions' => ['users.view', 'companies.update'],
         ])->assertSessionHasNoErrors();
 

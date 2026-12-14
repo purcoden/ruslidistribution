@@ -1,3 +1,3 @@
 <?php
 
-// Tugas terjadwal didaftarkan di sini (Schedule::command(...)) saat modul yang membutuhkannya ditambahkan.
+// Register scheduled tasks here (Schedule::command(...)) when a module needs them.

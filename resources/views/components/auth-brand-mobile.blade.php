@@ -1,4 +1,4 @@
-@props(['lead' => 'Masuk untuk mengelola seluruh unit usaha grup.'])
+@props(['lead' => 'Sign in to manage every business in the group.'])
 <div class="auth-panel relative overflow-hidden bg-brand-900 px-5 pb-7 pt-10 text-white lg:hidden">
     <div class="relative flex items-center gap-3">
         <img src="{{ asset(config('group.logo')) }}" alt="" class="size-12 shrink-0 rounded-xl bg-white object-contain p-1">

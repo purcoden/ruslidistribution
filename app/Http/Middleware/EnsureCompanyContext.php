@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Menentukan perusahaan aktif untuk pengguna yang sudah masuk dan memasangnya
- * ke CompanyContext. Pengguna tanpa keanggotaan aktif dikeluarkan.
+ * Resolves the current company for a signed-in user and sets it on
+ * CompanyContext. Users without an active membership are signed out.
  */
 class EnsureCompanyContext
 {
@@ -21,15 +21,15 @@ class EnsureCompanyContext
     {
         $user = $request->user();
 
-        // Akun yang dinonaktifkan kehilangan akses seketika, termasuk sesi yang sedang berjalan.
+        // Deactivated accounts lose access immediately, including sessions already in progress.
         if (! $user->active) {
-            return $this->logoutWith($request, 'Akun Anda dinonaktifkan. Hubungi administrator.');
+            return $this->logoutWith($request, 'Your account has been deactivated. Please contact your administrator.');
         }
 
         $companies = $user->companies()->get();
 
         if ($companies->isEmpty()) {
-            return $this->logoutWith($request, 'Akun Anda belum punya akses ke perusahaan mana pun. Hubungi administrator.');
+            return $this->logoutWith($request, 'Your account doesn\'t have access to any company yet. Please contact your administrator.');
         }
 
         $active = $companies->firstWhere('id', $request->session()->get('company_id')) ?? $companies->first();
@@ -37,13 +37,13 @@ class EnsureCompanyContext
         $request->session()->put('company_id', $active->getKey());
         $this->context->set($active);
 
-        // Role dan izin bergantung pada perusahaan aktif: buang cache relasi dari konteks sebelumnya.
+        // Roles and permissions depend on the current company: drop relations cached under a previous context.
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
         View::share('activeCompany', $active);
         View::share('userCompanies', $companies);
 
-        // Kata sandi sementara (akun baru / direset admin) wajib diganti sebelum memakai sistem.
+        // A temporary password (new account or admin reset) must be changed before using the system.
         if ($user->must_change_password && ! $request->routeIs('account.password.*', 'logout')) {
             return redirect()->route('account.password.edit');
         }

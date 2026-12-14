@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Role as RoleModel;
 trait BuildsTenants
 {
     /**
-     * Isi perusahaan (SHOP, FOOD, FURN) dan role bawaan.
+     * Seed the companies (SHOP, FOOD, FURN) and built-in roles.
      */
     protected function seedTenants(): void
     {
@@ -25,9 +25,9 @@ trait BuildsTenants
     }
 
     /**
-     * Buat pengguna dengan role berbeda di tiap perusahaan.
+     * Create a user with a (possibly different) role in each company.
      *
-     * @param  array<string, Role|string>  $roles  kode perusahaan => role
+     * @param  array<string, Role|string>  $roles  company code => role
      * @param  array<string, mixed>  $attributes
      */
     protected function userWith(array $roles, array $attributes = []): User
@@ -42,7 +42,7 @@ trait BuildsTenants
     }
 
     /**
-     * Role kustom di perusahaan tertentu dengan izin yang diberikan.
+     * A custom role in the given company with the given permissions.
      *
      * @param  list<string>  $permissions
      */
@@ -58,7 +58,7 @@ trait BuildsTenants
     }
 
     /**
-     * Jalankan callback dalam konteks perusahaan tertentu.
+     * Run the callback in the given company's context.
      *
      * @template T
      *

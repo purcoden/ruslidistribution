@@ -7,8 +7,8 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 
-#[Signature('crm:mail-test {to : Alamat email tujuan}')]
-#[Description('Kirim email uji untuk memeriksa pengaturan SMTP di .env')]
+#[Signature('crm:mail-test {to : Recipient email address}')]
+#[Description('Send a test email to check the SMTP settings in .env')]
 class MailTest extends Command
 {
     public function handle(): int
@@ -16,24 +16,24 @@ class MailTest extends Command
         $to = (string) $this->argument('to');
 
         if (! filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            $this->error('Alamat email tidak valid.');
+            $this->error('Invalid email address.');
 
             return self::FAILURE;
         }
 
-        $this->line('Mailer: '.config('mail.default').' · Host: '.(config('mail.mailers.'.config('mail.default').'.host') ?? '—').' · Dari: '.config('mail.from.address'));
+        $this->line('Mailer: '.config('mail.default').' · Host: '.(config('mail.mailers.'.config('mail.default').'.host') ?? '—').' · From: '.config('mail.from.address'));
 
         try {
-            Mail::raw('Ini email uji dari '.config('group.short_name').'. Jika Anda menerimanya, pengaturan SMTP sudah benar.', function ($m) use ($to): void {
+            Mail::raw('This is a test email from '.config('group.short_name').'. If you received it, your SMTP settings are correct.', function ($m) use ($to): void {
                 $m->to($to)->subject('Tes SMTP '.config('group.short_name'));
             });
         } catch (\Throwable $e) {
-            $this->error('Gagal: '.$e->getMessage());
+            $this->error('Failed: '.$e->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->info('Terkirim ke '.$to.'. Periksa kotak masuk (dan spam).');
+        $this->info('Sent to '.$to.'. Check the inbox (and spam folder).');
 
         return self::SUCCESS;
     }

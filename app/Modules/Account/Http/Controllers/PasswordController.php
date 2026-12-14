@@ -22,19 +22,19 @@ class PasswordController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::defaults(), 'different:current_password'],
         ], [
-            'current_password.required' => 'Isi kata sandi saat ini.',
-            'current_password.current_password' => 'Kata sandi saat ini salah.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-            'password.different' => 'Kata sandi baru harus berbeda dari yang lama.',
+            'current_password.required' => 'Please enter your current password.',
+            'current_password.current_password' => 'Your current password is incorrect.',
+            'password.confirmed' => 'The password confirmation doesn\'t match.',
+            'password.different' => 'Your new password must be different from the old one.',
         ]);
 
         $user = $request->user();
         $user->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
 
-        // Perangkat lain harus masuk ulang dengan kata sandi baru.
+        // Other devices must sign in again with the new password.
         Auth::logoutOtherDevices($data['password']);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('status', 'Kata sandi diganti.');
+        return redirect()->route('dashboard')->with('status', 'Password changed.');
     }
 }
