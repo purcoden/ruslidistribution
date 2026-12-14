@@ -17,6 +17,11 @@ Rusli Distributions Pty Ltd hanya induk: branding dan landing page, tidak bertra
 - Online shop dan kasir dibangun sendiri.
 - Pembayaran: bank transfer (dikonfirmasi admin) dan Square (kartu). Square bisa satu akun dengan lokasi per perusahaan, atau akun terpisah per perusahaan; sistem mendukung keduanya. Mulai dengan akun sandbox.
 - Satu gudang bersama dengan WMS sederhana. Stok tetap tercatat milik perusahaan masing-masing.
+- Lokasi fisik: Gudang Bersama, satu toko ANA Shop, satu showroom ANA Furniture. Toko dan showroom punya stok sendiri yang diisi dari gudang.
+- Batch & tanggal kedaluwarsa dilacak untuk ANA Food dan ANA Shop.
+- Pembelian fleksibel: lokal (AUD) atau impor (mata uang asing, kurs, biaya impor masuk HPP).
+- Label barcode dengan integrasi printer label: cetak PDF (printer apa saja) atau langsung (ZPL) termasuk cetak dari HP lewat print station. Printer belum dibeli; rekomendasi ada di Fase 1.
+- Belum ada data produk, supplier, atau pelanggan: input dibuat cepat, plus template Excel/CSV dan stock opname awal.
 - Tidak ada transaksi antar perusahaan.
 - GST fleksibel: on/off per perusahaan, kode pajak per produk (GST 10% / GST-free), harga bisa diinput termasuk atau belum termasuk GST.
 - Pengiriman: kurir sendiri dan ambil di toko.
