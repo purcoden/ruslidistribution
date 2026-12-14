@@ -40,7 +40,7 @@ class PasswordResetTest extends TestCase
 
     public function test_login_page_links_to_the_flow_and_forms_render(): void
     {
-        $this->get('/login')->assertSee('Forgot password?')->assertSee(route('password.request'), false);
+        $this->get('/admin-panel/login')->assertSee('Forgot password?')->assertSee(route('password.request'), false);
         $this->get(route('password.request'))->assertOk()->assertSee('Send reset link');
         $this->get(route('password.reset', ['token' => 'abc', 'email' => 'rina@example.test']))->assertOk()->assertSee('Set a new password')->assertSee('rina@example.test');
     }

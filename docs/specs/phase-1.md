@@ -241,7 +241,7 @@ Semua aksi tercatat di Activity log (user, email, IP, keterangan), termasuk peru
 
 Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda coba sebelum lanjut ke tahap berikutnya. Pengaturan ditambahkan bersama fitur yang memakainya, supaya tidak ada pengaturan yang belum berfungsi.
 
-1. `/admin-panel` dan landing page; pengaturan perusahaan (ABN, alamat, kontak) & GST; kode pajak; standar `renderMobileCard` (termasuk halaman lama).
+1. `/admin-panel` dan landing page; pengaturan perusahaan (ABN, alamat, kontak) & GST; kode pajak; standar `renderMobileCard` (termasuk halaman lama). **Selesai.**
 2. Produk (kategori, merek, varian, satuan, barcode, foto), supplier, pelanggan. Pengaturan: lacak kedaluwarsa untuk produk baru.
 3. Lokasi & rak, mutasi stok, transfer, penyesuaian, stock opname (termasuk stok awal). Pengaturan: penomoran dokumen, batas persetujuan penyesuaian.
 4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur. Pengaturan: batas persetujuan PO.

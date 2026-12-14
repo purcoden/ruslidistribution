@@ -7,13 +7,18 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 
 ## What's included
 
+- Public landing page at `/` introducing the three businesses. The staff back office lives under `/admin-panel`
+  (sign in at `/admin-panel/login`); old addresses such as `/login` and `/dashboard` redirect there.
 - Sign in, forgot password, mandatory change of temporary passwords.
 - Account security: two-factor authentication (authenticator app + single-use recovery codes), list of
   signed-in devices with "sign out other devices", sign-in limits per account and per IP address, and a hard
   maximum sign-in age (`SESSION_MAX_HOURS`). Administrators can reset a user's two-factor if they lose their phone.
 - iOS-style alerts for every action (loading, success, failure, confirm). Available in scripts as
   `showLoadingIos()`, `hideLoadingIos()`, `showSuccessIos()`, `showErrorIos()`, `confirmIos()` and `IosAlert.run()`.
-- Companies: profile (trading and legal name) and a company switcher. No branches.
+- Companies: company switcher and user access per company. No branches.
+- Settings per company: business details (trading and legal name, ABN with check-digit validation, address,
+  phone, email), GST (registered or not, prices including or excluding GST) and tax codes (GST 10% and
+  GST-free to start; codes are deactivated, never deleted).
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission) and custom
   roles with a permission matrix, plus extra per-user permissions.
@@ -23,7 +28,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Notifications: bell in the header with unread count, plus a notifications page. Administrators hear about
   changes to users, roles and the company; users hear about their own role changes, password changes,
   sign-ins from a new IP and blocked sign-in attempts.
-- Dashboard, PWA (installable to the home screen), security headers and Content-Security-Policy.
+- Dashboard, PWA for staff (installable to the home screen, scope `/admin-panel/`), security headers and
+  Content-Security-Policy. Back-office pages send `X-Robots-Tag: noindex`.
 
 Group identity (name, tagline, logo) lives in `config/group.php`. Modules and permissions live in `config/rbac.php`;
 to add a module, add it to `modules` and run `php artisan db:seed --class=RolePermissionSeeder`.
@@ -44,7 +50,7 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    php artisan migrate:fresh --seed
    ```
 
-3. Open `APP_URL` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
+3. Open `APP_URL/admin-panel` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
 
 ## Tests
 

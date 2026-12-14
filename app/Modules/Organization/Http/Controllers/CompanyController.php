@@ -4,14 +4,10 @@ namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Activity\Support\ActivityLogger;
-use App\Modules\Activity\Support\Notifier;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Organization\Models\CompanyUser;
 use App\Support\CompanyContext;
-use App\Support\Enums\ActivityEvent;
 use App\Support\RoleCatalog;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -27,37 +23,8 @@ class CompanyController extends Controller
         abort_unless($user->can('companies.view'), 403);
 
         return view('organization.companies.index', [
-            'canUpdate' => $user->can('companies.update'),
             'access' => $this->accessMatrix($user),
         ]);
-    }
-
-    public function update(Request $request, ActivityLogger $logger, Notifier $notifier): RedirectResponse
-    {
-        abort_unless($request->user()->can('companies.update'), 403);
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'legal_name' => ['nullable', 'string', 'max:190'],
-        ], ['name.required' => 'Please enter the company name.']);
-
-        $company = $this->context->current();
-        $company->forceFill([
-            'name' => $data['name'],
-            'legal_name' => filled($data['legal_name'] ?? null) ? $data['legal_name'] : null,
-        ]);
-
-        $labels = ['name' => 'name', 'legal_name' => 'legal entity name'];
-        $changes = collect($company->getDirty())->map(fn ($new, $field) => $labels[$field].' ‘'.($company->getOriginal($field) ?: '—').'’ → ‘'.($new ?: '—').'’')->values()->all();
-        $company->save();
-
-        $logger->log(ActivityEvent::CompanyUpdated, $changes === [] ? "Saved the {$company->name} profile with no changes." : 'Updated the company profile: '.implode('; ', $changes).'.');
-
-        if ($changes !== []) {
-            $notifier->administratorsOf($company->getKey(), 'Company profile updated', "{$request->user()->name} updated {$company->name}: ".implode('; ', $changes).'.', 'company', route('companies.index'));
-        }
-
-        return redirect()->route('companies.index')->with('status', 'Company profile saved.');
     }
 
     /**

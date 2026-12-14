@@ -1,21 +1,28 @@
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-
 import Alpine from 'alpinejs';
 import pwa from './pwa';
 import notificationBell from './notifications';
 import registerIosAlert from './ios-alert';
+import sheet from './sheet';
+import cardList from './card-list';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
 Alpine.data('notificationBell', notificationBell);
+Alpine.data('sheet', sheet);
+Alpine.data('cardList', cardList);
 registerIosAlert(Alpine);
 Alpine.start();
 
+// The app lives under /admin-panel/. Workers registered for the whole site before the move are removed,
+// so public pages are never controlled by the backoffice app.
 if ('serviceWorker' in navigator && window.isSecureContext) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    window.addEventListener('load', async () => {
+        try {
+            const old = (await navigator.serviceWorker.getRegistrations()).filter((r) => r.scope === `${window.location.origin}/`);
+            await Promise.all(old.map((r) => r.unregister()));
+            await navigator.serviceWorker.register('/sw.js', { scope: '/admin-panel/' });
+        } catch {
+            // No offline support in this browser; the app still works online.
+        }
+    });
 }

@@ -10,17 +10,24 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            Route::middleware('public')->group(base_path('routes/public.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'company' => EnsureCompanyContext::class,
         ]);
+
+        // Public pages (routes/public.php): security headers only, no session.
+        $middleware->group('public', [SecurityHeaders::class]);
 
         $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class, EnforceSessionAge::class, RecordActivity::class]);
         $middleware->authenticateSessions();

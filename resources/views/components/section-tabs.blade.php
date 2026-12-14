@@ -2,6 +2,7 @@
 @php
     $groups = [
         'access' => [['Users', 'users.index', 'users.view'], ['Roles & permissions', 'roles.index', 'users.view']],
+        'settings' => [['Company & GST', 'settings.company', 'companies.view'], ['Tax codes', 'settings.tax-codes.index', 'companies.view']],
     ];
     $items = collect($groups[$group] ?? [])->filter(fn ($i) => auth()->user()->can($i[2]));
 @endphp

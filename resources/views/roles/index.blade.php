@@ -31,24 +31,20 @@
                 <div class="flex items-center justify-between gap-3 border-b border-line p-4">
                     <h2 class="font-semibold">{{ $role['label'] }} @if ($role['locked'])<span class="ml-1 rounded bg-canvas px-2 py-0.5 text-xs font-normal text-muted">Locked</span>@endif @if ($role['custom'])<span class="ml-1 rounded bg-brand-50 px-2 py-0.5 text-xs font-normal text-brand-700">Custom · {{ $role['members'] }} {{ Str::plural('user', $role['members']) }}</span>@endif</h2>
                 </div>
-                <div class="overflow-x-auto"><table class="w-full text-left text-sm">
-                    <thead class="text-xs text-muted"><tr><th class="p-3">Module</th>@foreach ($actions as $letter => $name)<th class="p-2 text-center" title="{{ $name }}">{{ ucfirst($name) }}</th>@endforeach</tr></thead>
-                    <tbody>
-                        @foreach ($modules as $module => [$label, $available])
-                            <tr class="border-t border-line">
-                                <td class="p-3">{{ $label }}</td>
+                <div class="divide-y divide-line">
+                    @foreach ($modules as $module => [$label, $available])
+                        <fieldset class="px-4 py-3">
+                            <legend class="sr-only">{{ $label }}</legend>
+                            <p class="mb-2 text-sm font-medium" aria-hidden="true">{{ $label }}</p>
+                            <div class="flex flex-wrap gap-2">
                                 @foreach ($actions as $letter => $name)
-                                    <td class="p-2 text-center">
-                                        @if (str_contains($available, $letter))
-                                            <input type="checkbox" name="permissions[]" value="{{ $module }}.{{ $name }}" @checked(in_array("$module.$name", $role['has'])) @disabled($role['locked'] || ! $canEdit)
-                                                   class="size-5 rounded border-line text-brand-600" aria-label="{{ $label }}: {{ $name }}">
-                                        @endif
-                                    </td>
+                                    @continue(! str_contains($available, $letter))
+                                    <x-permission-chip :value="$module.'.'.$name" :label="$name" :module="$label" :checked="in_array($module.'.'.$name, $role['has'], true)" :disabled="$role['locked'] || ! $canEdit" />
                                 @endforeach
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table></div>
+                            </div>
+                        </fieldset>
+                    @endforeach
+                </div>
                 @if ($canEdit && ! $role['locked'])
                     <div class="flex gap-2 border-t border-line p-4">
                         <button class="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Save permissions</button>

@@ -27,9 +27,9 @@ class NotificationsTest extends TestCase
         $other = $this->userWith(['SHOP' => Role::Administrator]);
         $outsider = $this->userWith(['FOOD' => Role::Administrator]);
 
-        $this->actingAs($actor)->post('/users', [
+        $this->actingAs($actor)->post('/admin-panel/users', [
             'name' => 'Budi', 'email' => 'budi@example.test', 'role' => Role::Administrator->value, 'companies' => [$this->company('SHOP')->id],
-        ])->assertRedirect('/users');
+        ])->assertRedirect('/admin-panel/users');
 
         $budi = User::query()->where('email', 'budi@example.test')->firstOrFail();
 
@@ -58,9 +58,9 @@ class NotificationsTest extends TestCase
         $user->notify(new SystemNotification('First', 'Body one', 'user', route('users.index'), $this->company('FOOD')->id));
         $user->notify(new SystemNotification('Second', 'Body two', 'security'));
 
-        $this->actingAs($user)->get('/dashboard')->assertSee('data-unread="2"', false);
+        $this->actingAs($user)->get('/admin-panel/dashboard')->assertSee('data-unread="2"', false);
 
-        $feed = $this->getJson('/notifications/feed')->assertOk()->assertJsonPath('unread', 2)->json('items');
+        $feed = $this->getJson('/admin-panel/notifications/feed')->assertOk()->assertJsonPath('unread', 2)->json('items');
         $first = collect($feed)->firstWhere('title', 'First');
         $this->assertSame('ANA Food', $first['company']);
 
@@ -69,9 +69,9 @@ class NotificationsTest extends TestCase
         $this->assertSame($this->company('FOOD')->id, session('company_id'));
         $this->assertSame(1, $user->unreadNotifications()->count());
 
-        $this->postJson('/notifications/read-all')->assertOk()->assertJsonPath('unread', 0);
+        $this->postJson('/admin-panel/notifications/read-all')->assertOk()->assertJsonPath('unread', 0);
         $this->assertSame(0, $user->unreadNotifications()->count());
-        $this->get('/notifications')->assertOk()->assertSee('Second');
+        $this->get('/admin-panel/notifications')->assertOk()->assertSee('Second');
     }
 
     public function test_users_cannot_open_someone_elses_notification(): void

@@ -1,12 +1,12 @@
 {
-  "id": "/dashboard",
+  "id": "/admin-panel/",
   "name": "Rusli Distributions",
   "short_name": "Rusli",
   "description": "Internal system for Rusli Distributions Pty Ltd and its businesses ANA Shop, ANA Food and ANA Furniture.",
   "lang": "en-AU",
   "dir": "ltr",
-  "start_url": "/dashboard?source=pwa",
-  "scope": "/",
+  "start_url": "/admin-panel/dashboard?source=pwa",
+  "scope": "/admin-panel/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
@@ -20,7 +20,7 @@
     { "src": "/images/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Users", "short_name": "Users", "url": "/users?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Roles & permissions", "short_name": "Roles", "url": "/roles?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Users", "short_name": "Users", "url": "/admin-panel/users?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Roles & permissions", "short_name": "Roles", "url": "/admin-panel/roles?source=shortcut", "icons": [{ "src": "/images/pwa/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -15,8 +15,9 @@ class PwaTest extends TestCase
 
         $this->assertSame('standalone', $manifest['display']);
         $this->assertNotEmpty($manifest['icons']);
-        $this->assertSame('/dashboard', $manifest['id']);
-        $this->assertStringStartsWith('/dashboard', $manifest['start_url']);
+        $this->assertSame('/admin-panel/', $manifest['id']);
+        $this->assertSame('/admin-panel/', $manifest['scope']);
+        $this->assertStringStartsWith('/admin-panel/dashboard', $manifest['start_url']);
         $this->assertContains('maskable', array_column($manifest['icons'], 'purpose'));
         $this->assertContains('any', array_column($manifest['icons'], 'purpose'));
         $this->assertGreaterThanOrEqual(2, count($manifest['shortcuts']));
@@ -44,7 +45,7 @@ class PwaTest extends TestCase
 
     public function test_layout_links_the_manifest(): void
     {
-        $this->get('/login')->assertOk();
+        $this->get('/admin-panel/login')->assertOk();
         foreach (['layouts/app', 'layouts/guest', 'account/login'] as $view) {
             $this->assertStringContainsString("@include('partials.head'", file_get_contents(resource_path("views/{$view}.blade.php")), $view);
         }

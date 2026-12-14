@@ -36,6 +36,7 @@ class Doctor extends Command
         $checks[] = $this->probe('Database connected', fn () => DB::select('select 1') !== [], 'fail', 'Check DB_*.');
         $checks[] = $this->probe('Migrations applied', fn () => ! DB::table('migrations')->doesntExist(), 'fail', 'Run php artisan migrate --force.');
         $checks[] = $this->probe('Companies seeded', fn () => Company::query()->exists(), 'warn', 'Run php artisan db:seed.');
+        $checks[] = $this->probe('GST-registered companies have an ABN', fn () => ! Company::query()->where('active', true)->where('gst_registered', true)->whereNull('abn')->exists(), 'warn', 'Add the ABN in Settings, under Company & GST.');
         $checks[] = $this->probe('Administrators use two-factor', fn () => ! User::query()
             ->where('active', true)
             ->whereNull('two_factor_confirmed_at')

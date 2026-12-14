@@ -44,30 +44,21 @@
     </dl>
 
     <section class="overflow-hidden rounded-xl border border-line bg-white" aria-label="User list">
-        <form method="GET" class="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:items-center">
-            <label for="q" class="sr-only">Search users</label>
-            <div class="relative flex-1">
-                <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                <input id="q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Search by name, email or phone" class="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 focus:border-brand-600 focus:ring-0">
-            </div>
-            <div class="grid grid-cols-2 gap-2 sm:flex">
-                <label for="role" class="sr-only">Role</label>
-                <select id="role" name="role" class="h-10 rounded-lg border border-line bg-white px-3 focus:border-brand-600 focus:ring-0">
-                    <option value="">All roles</option>
-                    @foreach ($roleOptions as $value => $label)<option value="{{ $value }}" @selected($filters['role'] === $value)>{{ $label }}</option>@endforeach
-                </select>
-                <label for="status" class="sr-only">Status</label>
-                <select id="status" name="status" class="h-10 rounded-lg border border-line bg-white px-3 focus:border-brand-600 focus:ring-0">
-                    <option value="">Any status</option>
-                    <option value="active" @selected($filters['status'] === 'active')>Active</option>
-                    <option value="inactive" @selected($filters['status'] === 'inactive')>Inactive</option>
-                </select>
-            </div>
-            <div class="flex gap-2">
-                <button class="h-10 flex-1 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas sm:flex-none">Filter</button>
-                @if ($filtered)<a href="{{ route('users.index') }}" class="flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted hover:bg-canvas">Clear</a>@endif
-            </div>
-        </form>
+        @php($chips = array_filter([
+            'role' => $filters['role'] ? ($roleOptions[$filters['role']] ?? $filters['role']) : null,
+            'status' => $filters['status'] ? ucfirst($filters['status']) : null,
+        ]))
+        <x-filter-sheet :clear-url="route('users.index')" :chips="$chips" :searching="filled($filters['q'])" class="border-b border-line p-3 lg:grid-cols-[1fr_12rem_10rem_auto]">
+            <x-slot:search>
+                <label for="q" class="mb-1.5 block text-sm font-medium max-lg:sr-only">Search</label>
+                <div class="relative">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input id="q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Name, email or phone" class="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 focus:border-brand-600 focus:ring-0">
+                </div>
+            </x-slot:search>
+            <x-select name="role" label="Role" placeholder="All roles" :options="$roleOptions" :value="$filters['role']" />
+            <x-select name="status" label="Status" placeholder="Any status" :options="['active' => 'Active', 'inactive' => 'Inactive']" :value="$filters['status']" />
+        </x-filter-sheet>
 
         @if ($memberships->isEmpty())
             <div class="flex flex-col items-center gap-2 px-6 py-16 text-center">
@@ -76,8 +67,8 @@
                 <p class="text-sm text-muted">{{ $filtered ? 'Try a different search, role or status.' : 'Add the first person who needs access to '.$activeCompany->name.'.' }}</p>
             </div>
         @else
-            {{-- Wide screens: table --}}
-            <div class="hidden overflow-x-auto md:block">
+            {{-- 1024px and up: table --}}
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-canvas/60 text-xs uppercase tracking-wide text-muted">
                         <tr>
@@ -155,40 +146,27 @@
                 </table>
             </div>
 
-            {{-- Small screens: cards --}}
-            <ul class="divide-y divide-line md:hidden">
+            {{-- Smaller screens: cards --}}
+            <x-card-list id="user-cards" label="Users">
                 @foreach ($memberships as $m)
                     @php($u = $m->user)
-                    <li class="flex gap-3 p-4">
-                        <x-avatar :name="$u->name" />
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0 leading-tight">
-                                    <div class="truncate font-semibold">{{ $u->name }}@if ($u->is(auth()->user()))<span class="ml-1 text-xs font-normal text-muted">(you)</span>@endif</div>
-                                    <div class="truncate text-xs text-muted">{{ $u->email }}</div>
-                                </div>
-                                <span @class(['inline-flex shrink-0 items-center gap-1 text-xs font-semibold', 'text-emerald-700' => $m->active, 'text-muted' => ! $m->active])><span @class(['size-2 rounded-full', 'bg-emerald-500' => $m->active, 'bg-ink/30' => ! $m->active])></span>{{ $m->active ? 'Active' : 'Inactive' }}</span>
-                            </div>
-                            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                @foreach ($u->roles as $r)<span class="rounded-md bg-brand-50 px-2 py-0.5 font-semibold text-brand-700">{{ \App\Support\Enums\Role::labelFor($r->name) }}</span>@endforeach
-                                <span class="text-muted">{{ $u->companies->pluck('name')->join(', ') }}</span>
-                            </div>
-                            <p class="mt-1 text-xs text-muted">Last sign-in: {{ $u->last_login_at?->diffForHumans() ?? 'never' }}</p>
-                            @if ($canUpdate)
-                                <div class="mt-3 flex gap-2">
-                                    <a href="{{ route('users.edit', $m) }}" class="flex h-9 items-center rounded-lg border border-line px-3 text-xs font-semibold">Edit</a>
-                                    @unless ($u->is(auth()->user()))
-                                        <form method="POST" action="{{ route('users.reset-password', $m) }}" data-confirm-title="Reset password for {{ e($u->email) }}?" data-confirm-message="They will be signed out everywhere and get a temporary password." data-confirm-ok="Reset" data-danger>@csrf
-                                            <button class="h-9 rounded-lg border border-line px-3 text-xs font-semibold">Reset password</button>
-                                        </form>
-                                    @endunless
-                                    @if ($canSeeActivity)<a href="{{ route('activity.index', ['user_id' => $u->id]) }}" class="flex h-9 items-center rounded-lg px-3 text-xs font-semibold text-brand-700">Activity</a>@endif
-                                </div>
-                            @endif
-                        </div>
-                    </li>
+                    <x-mobile-card :href="$canUpdate ? route('users.edit', $m) : null" :title="$u->name.($u->is(auth()->user()) ? ' (you)' : '')" :subtitle="$u->email"
+                                   :status="$m->active ? 'Active' : 'Inactive'" :tone="$m->active ? 'success' : 'neutral'"
+                                   :meta="[$u->roles->map(fn ($r) => \App\Support\Enums\Role::labelFor($r->name))->join(', ') ?: 'No role', $u->companies->pluck('name')->join(', '), 'Last sign-in '.($u->last_login_at?->diffForHumans() ?? 'never')]">
+                        <x-slot:media><x-avatar :name="$u->name" /></x-slot:media>
+                        @if (($canUpdate && ! $u->is(auth()->user())) || $canSeeActivity)
+                            <x-slot:more>
+                                @if ($canSeeActivity)<x-action-sheet.item :href="route('activity.index', ['user_id' => $u->id])">View activity</x-action-sheet.item>@endif
+                                @if ($canUpdate && ! $u->is(auth()->user()))
+                                    <form method="POST" action="{{ route('users.reset-password', $m) }}" data-confirm-title="Reset password for {{ e($u->email) }}?" data-confirm-message="They will be signed out everywhere and get a temporary password." data-confirm-ok="Reset" data-danger>@csrf
+                                        <x-action-sheet.item danger>Reset password</x-action-sheet.item>
+                                    </form>
+                                @endif
+                            </x-slot:more>
+                        @endif
+                    </x-mobile-card>
                 @endforeach
-            </ul>
+            </x-card-list>
         @endif
 
         <div class="border-t border-line px-4 py-2.5 text-xs text-muted">Showing {{ $memberships->count() }} of {{ $stats[0][1] }} {{ Str::plural('user', $stats[0][1]) }}</div>

@@ -3,6 +3,8 @@
 namespace App\Modules\Organization\Models;
 
 use App\Models\User;
+use App\Modules\Settings\Models\TaxCode;
+use App\Support\Abn;
 use App\Support\CompanyContext;
 use App\Support\Enums\Role;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,14 +15,46 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A company under the parent company (config/group.php). User roles and permissions apply per company.
  */
-#[Fillable(['code', 'name', 'legal_name', 'logo_path', 'active'])]
+#[Fillable([
+    'code', 'name', 'legal_name', 'logo_path', 'active',
+    'abn', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'gst_registered', 'prices_include_gst',
+])]
 class Company extends Model
 {
+    protected static function booted(): void
+    {
+        static::created(fn (self $company) => $company->taxCodes()->createMany(TaxCode::DEFAULTS));
+    }
+
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
+            'gst_registered' => 'boolean',
+            'prices_include_gst' => 'boolean',
         ];
+    }
+
+    public function taxCodes(): HasMany
+    {
+        return $this->hasMany(TaxCode::class);
+    }
+
+    public function formattedAbn(): ?string
+    {
+        return $this->abn ? Abn::format($this->abn) : null;
+    }
+
+    /**
+     * Address as printed on documents: street, then "Suburb STATE 2000".
+     *
+     * @return list<string>
+     */
+    public function addressLines(): array
+    {
+        $locality = trim(implode(' ', array_filter([$this->suburb, $this->state, $this->postcode])));
+
+        return array_values(array_filter([$this->address_line, $locality]));
     }
 
     public function memberships(): HasMany

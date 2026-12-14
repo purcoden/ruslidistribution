@@ -27,9 +27,14 @@ class SecurityHeaders
         }
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
+        // The backoffice should never show up in search results.
+        if ($request->is('admin-panel', 'admin-panel/*')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         // Signed-in pages hold business data: never keep them in the browser or a shared proxy cache,
         // so the Back button after signing out (or the next person on the computer) can't show them.
-        if ($request->user() !== null || $request->routeIs('two-factor.*')) {
+        if (($request->hasSession() && $request->user() !== null) || $request->routeIs('two-factor.*')) {
             $response->headers->set('Cache-Control', 'no-store, private');
             $response->headers->set('Pragma', 'no-cache');
         }

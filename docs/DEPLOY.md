@@ -1,6 +1,6 @@
 # Deploying to a VPS (Ubuntu + nginx + PHP-FPM + MySQL)
 
-Single-server guide. Replace `app.example.com.au` and the paths to suit your server.
+Single-server guide. Replace `example.com.au` and the paths to suit your server.
 
 ## 1. Packages
 
@@ -26,7 +26,7 @@ GRANT ALL ON rusli.* TO 'rusli'@'localhost';
 sudo mkdir -p /var/www/rusli && sudo chown deploy:www-data /var/www/rusli
 git clone https://github.com/purcoden/ruslidistribution.git /var/www/rusli && cd /var/www/rusli
 cp .env.example .env && php artisan key:generate
-# Fill in .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://app.example.com.au, DB_*, MAIL_*,
+# Fill in .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://example.com.au, DB_*, MAIL_*,
 # SESSION_SECURE_COOKIE=true, SEED_ADMIN_EMAIL (+ SEED_ADMIN_PASSWORD, or leave it empty for a random one)
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
@@ -42,12 +42,12 @@ Clear `SEED_ADMIN_PASSWORD` in `.env` after seeding. The initial admin signs in 
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name app.example.com.au;
+    server_name example.com.au;
     root /var/www/rusli/public;
     index index.php;
 
-    ssl_certificate     /etc/letsencrypt/live/app.example.com.au/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/app.example.com.au/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/example.com.au/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com.au/privkey.pem;
 
     client_max_body_size 12M;
 
@@ -59,10 +59,11 @@ server {
     location ~ /\.(?!well-known).* { deny all; }
     location ~* \.(?:js|css|woff2|png|jpg|svg|ico)$ { expires 30d; access_log off; }
 }
-server { listen 80; server_name app.example.com.au; return 301 https://$host$request_uri; }
+server { listen 80; server_name example.com.au; return 301 https://$host$request_uri; }
 ```
 
-The PWA (install to home screen) only works over **HTTPS**. If nginx sits behind a load balancer, set `TRUSTED_PROXIES` in `.env`.
+One domain serves everything: the public site at `/` and the staff back office at `/admin-panel`.
+The staff PWA (install to home screen, scope `/admin-panel/`) only works over **HTTPS**. If nginx sits behind a load balancer, set `TRUSTED_PROXIES` in `.env`.
 
 ## 5. Queue and scheduler (required)
 

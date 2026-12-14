@@ -75,13 +75,13 @@ class ActivityLogTest extends TestCase
         $this->customRole('SHOP', 'Viewer', ['dashboard.view']);
         $viewer = $this->userWith(['SHOP' => 'custom_viewer']);
 
-        $this->actingAs($admin)->post('/roles', ['label' => 'Administrator'])->assertSessionHasErrors('label');
+        $this->actingAs($admin)->post('/admin-panel/roles', ['label' => 'Administrator'])->assertSessionHasErrors('label');
         $this->assertStringContainsString('Tried to create a role but it was rejected', $this->last(ActivityEvent::Rejected)->description);
 
-        $this->actingAs($viewer)->get('/users')->assertForbidden();
+        $this->actingAs($viewer)->get('/admin-panel/users')->assertForbidden();
         $denied = $this->last(ActivityEvent::AccessDenied);
         $this->assertSame($viewer->id, $denied->user_id);
-        $this->assertSame('/users', $denied->url);
+        $this->assertSame('/admin-panel/users', $denied->url);
     }
 
     public function test_the_log_page_shows_only_this_company_and_needs_permission(): void
@@ -93,11 +93,11 @@ class ActivityLogTest extends TestCase
         ActivityLog::query()->create(['company_id' => $this->company('SHOP')->id, 'event' => ActivityEvent::CompanyUpdated, 'description' => 'Shop change', 'user_email' => 'a@example.test']);
         ActivityLog::query()->create(['company_id' => $this->company('FOOD')->id, 'event' => ActivityEvent::CompanyUpdated, 'description' => 'Food change', 'user_email' => 'a@example.test']);
 
-        $this->actingAs($admin)->get('/activity')->assertOk()->assertSee('Shop change')->assertDontSee('Food change');
-        $this->get('/activity?q=nothing-matches')->assertOk()->assertSee('No activity found');
-        $this->get('/activity/export')->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->actingAs($admin)->get('/admin-panel/activity')->assertOk()->assertSee('Shop change')->assertDontSee('Food change');
+        $this->get('/admin-panel/activity?q=nothing-matches')->assertOk()->assertSee('No activity found');
+        $this->get('/admin-panel/activity/export')->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
-        $this->actingAs($viewer)->get('/activity')->assertForbidden();
+        $this->actingAs($viewer)->get('/admin-panel/activity')->assertForbidden();
     }
 
     public function test_entries_cannot_be_edited(): void

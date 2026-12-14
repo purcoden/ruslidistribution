@@ -31,30 +31,34 @@
     </nav>
 
     <section class="overflow-hidden rounded-xl border border-line bg-white">
-        @forelse ($notifications as $n)
-            @php($kind = $n->data['kind'] ?? 'user')
-            <a href="{{ route('notifications.open', $n->id) }}" @class(['flex gap-4 border-b border-line px-5 py-4 last:border-0 hover:bg-canvas', 'bg-brand-50/50' => $n->read_at === null])>
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full {{ $tones[$kind] ?? $tones['user'] }}">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$kind] ?? $icons['user'] }}"/></svg>
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span class="flex items-start justify-between gap-3">
-                        <span @class(['text-[15px] leading-snug', 'font-semibold' => $n->read_at === null, 'font-medium' => $n->read_at !== null])>{{ $n->data['title'] ?? 'Notification' }}</span>
-                        <span class="shrink-0 text-xs text-muted" title="{{ $n->created_at->format('j M Y, g:i a') }}">{{ $n->created_at->diffForHumans() }}</span>
-                    </span>
-                    <span class="mt-1 block text-sm text-muted">{{ $n->data['body'] ?? '' }}</span>
-                    @if ($company = $companies[$n->data['company_id'] ?? 0] ?? null)<span class="mt-1.5 inline-block rounded bg-canvas px-2 py-0.5 text-xs text-muted">{{ $company }}</span>@endif
-                </span>
-                @if ($n->read_at === null)<span class="mt-2 size-2 shrink-0 rounded-full bg-brand-600" aria-label="Unread"></span>@endif
-            </a>
-        @empty
+        @if ($notifications->isEmpty())
             <div class="flex flex-col items-center gap-2 px-6 py-16 text-center">
                 <svg class="size-10 text-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>
                 <p class="font-semibold">{{ $unreadOnly ? 'No unread notifications' : 'No notifications yet' }}</p>
                 <p class="text-sm text-muted">Changes to users, roles and your account will show up here.</p>
             </div>
-        @endforelse
-        @if ($notifications->hasPages())<div class="border-t border-line px-4 py-3">{{ $notifications->links() }}</div>@endif
+        @else
+            <x-card-list id="notification-cards" :paginator="$notifications" label="Notifications" everywhere>
+                @foreach ($notifications as $n)
+                    @php($kind = $n->data['kind'] ?? 'user')
+                    <li><a href="{{ route('notifications.open', $n->id) }}" @class(['flex gap-4 px-4 py-4 hover:bg-canvas sm:px-5', 'bg-brand-50/50' => $n->read_at === null])>
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-full {{ $tones[$kind] ?? $tones['user'] }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$kind] ?? $icons['user'] }}"/></svg>
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-start justify-between gap-3">
+                                <span @class(['text-[15px] leading-snug', 'font-semibold' => $n->read_at === null, 'font-medium' => $n->read_at !== null])>{{ $n->data['title'] ?? 'Notification' }}</span>
+                                <span class="shrink-0 text-xs text-muted" title="{{ $n->created_at->format('j M Y, g:i a') }}">{{ $n->created_at->diffForHumans() }}</span>
+                            </span>
+                            <span class="mt-1 block text-sm text-muted">{{ $n->data['body'] ?? '' }}</span>
+                            @if ($company = $companies[$n->data['company_id'] ?? 0] ?? null)<span class="mt-1.5 inline-block rounded bg-canvas px-2 py-0.5 text-xs text-muted">{{ $company }}</span>@endif
+                        </span>
+                        @if ($n->read_at === null)<span class="mt-2 size-2 shrink-0 rounded-full bg-brand-600" aria-label="Unread"></span>@endif
+                    </a></li>
+                @endforeach
+            </x-card-list>
+            @if ($notifications->hasPages())<div class="hidden border-t border-line px-4 py-3 lg:block">{{ $notifications->links() }}</div>@endif
+        @endif
     </section>
 </div>
 @endsection

@@ -42,11 +42,11 @@ class SecurityTest extends TestCase
 
         foreach (range(1, 10) as $i) {
             $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
-                ->post('/login', ['email' => 'target@example.com', 'password' => 'wrong']);
+                ->post('/admin-panel/login', ['email' => 'target@example.com', 'password' => 'wrong']);
         }
 
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
-            ->post('/login', ['email' => 'target@example.com', 'password' => 'password'])
+            ->post('/admin-panel/login', ['email' => 'target@example.com', 'password' => 'password'])
             ->assertSessionHasErrors('email');
 
         $this->assertStringContainsString('Too many sign-in attempts', session('errors')->first('email'));
@@ -60,10 +60,10 @@ class SecurityTest extends TestCase
         $this->userWith(['SHOP' => Role::Administrator], ['email' => 'real@example.com']);
 
         foreach (range(1, 3) as $i) {
-            $this->post('/login', ['email' => "guess{$i}@example.com", 'password' => 'wrong']);
+            $this->post('/admin-panel/login', ['email' => "guess{$i}@example.com", 'password' => 'wrong']);
         }
 
-        $this->post('/login', ['email' => 'real@example.com', 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->post('/admin-panel/login', ['email' => 'real@example.com', 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 
@@ -72,15 +72,15 @@ class SecurityTest extends TestCase
         $user = $this->userWith(['SHOP' => Role::Administrator], ['email' => 'tfa@example.com']);
         $secret = $this->withTwoFactor($user);
 
-        $this->post('/login', ['email' => 'tfa@example.com', 'password' => 'password'])->assertRedirect(route('two-factor.challenge'));
+        $this->post('/admin-panel/login', ['email' => 'tfa@example.com', 'password' => 'password'])->assertRedirect(route('two-factor.challenge'));
         $this->assertGuest();
-        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/admin-panel/dashboard')->assertRedirect('/admin-panel/login');
 
         $this->get(route('two-factor.challenge'))->assertOk()->assertSee('Enter your code');
         $this->post(route('two-factor.verify'), ['code' => '000000'])->assertSessionHasErrors('code');
         $this->assertGuest();
 
-        $this->post(route('two-factor.verify'), ['code' => $this->code($secret)])->assertRedirect('/dashboard');
+        $this->post(route('two-factor.verify'), ['code' => $this->code($secret)])->assertRedirect('/admin-panel/dashboard');
         $this->assertAuthenticatedAs($user);
         $this->assertDatabaseHas('activity_logs', ['event' => ActivityEvent::Login->value, 'user_id' => $user->id]);
         $this->assertDatabaseHas('activity_logs', ['event' => ActivityEvent::TwoFactorFailed->value, 'user_id' => $user->id]);
@@ -92,11 +92,11 @@ class SecurityTest extends TestCase
         $secret = $this->withTwoFactor($user);
         $code = $this->code($secret);
 
-        $this->post('/login', ['email' => 'tfa@example.com', 'password' => 'password']);
-        $this->post(route('two-factor.verify'), ['code' => $code])->assertRedirect('/dashboard');
-        $this->post('/logout');
+        $this->post('/admin-panel/login', ['email' => 'tfa@example.com', 'password' => 'password']);
+        $this->post(route('two-factor.verify'), ['code' => $code])->assertRedirect('/admin-panel/dashboard');
+        $this->post('/admin-panel/logout');
 
-        $this->post('/login', ['email' => 'tfa@example.com', 'password' => 'password']);
+        $this->post('/admin-panel/login', ['email' => 'tfa@example.com', 'password' => 'password']);
         $this->post(route('two-factor.verify'), ['code' => $code])->assertSessionHasErrors('code');
         $this->assertGuest();
     }
@@ -106,13 +106,13 @@ class SecurityTest extends TestCase
         $user = $this->userWith(['SHOP' => Role::Administrator], ['email' => 'tfa@example.com']);
         $this->withTwoFactor($user);
 
-        $this->post('/login', ['email' => 'tfa@example.com', 'password' => 'password']);
-        $this->post(route('two-factor.verify'), ['recovery_code' => 'AAAAA-11111'])->assertRedirect('/dashboard');
+        $this->post('/admin-panel/login', ['email' => 'tfa@example.com', 'password' => 'password']);
+        $this->post(route('two-factor.verify'), ['recovery_code' => 'AAAAA-11111'])->assertRedirect('/admin-panel/dashboard');
         $this->assertAuthenticatedAs($user);
         $this->assertSame(['bbbbb-22222'], $user->fresh()->two_factor_recovery_codes);
-        $this->post('/logout');
+        $this->post('/admin-panel/logout');
 
-        $this->post('/login', ['email' => 'tfa@example.com', 'password' => 'password']);
+        $this->post('/admin-panel/login', ['email' => 'tfa@example.com', 'password' => 'password']);
         $this->post(route('two-factor.verify'), ['recovery_code' => 'aaaaa-11111'])->assertSessionHasErrors('recovery_code');
         $this->assertGuest();
     }
@@ -122,20 +122,20 @@ class SecurityTest extends TestCase
         $user = $this->userWith(['SHOP' => Role::Administrator], ['email' => 'tfa@example.com']);
         $secret = $this->withTwoFactor($user);
 
-        $this->post('/login', ['email' => 'tfa@example.com', 'password' => 'password']);
+        $this->post('/admin-panel/login', ['email' => 'tfa@example.com', 'password' => 'password']);
 
         foreach (range(1, 5) as $ignored) {
             $this->post(route('two-factor.verify'), ['code' => '000000']);
         }
 
-        $this->post(route('two-factor.verify'), ['code' => $this->code($secret)])->assertRedirect('/login');
+        $this->post(route('two-factor.verify'), ['code' => $this->code($secret)])->assertRedirect('/admin-panel/login');
         $this->assertGuest();
     }
 
     public function test_the_challenge_needs_a_password_first(): void
     {
-        $this->get(route('two-factor.challenge'))->assertRedirect('/login');
-        $this->post(route('two-factor.verify'), ['code' => '123456'])->assertRedirect('/login');
+        $this->get(route('two-factor.challenge'))->assertRedirect('/admin-panel/login');
+        $this->post(route('two-factor.verify'), ['code' => '123456'])->assertRedirect('/admin-panel/login');
     }
 
     public function test_user_can_turn_two_factor_on_and_off(): void
@@ -182,8 +182,8 @@ class SecurityTest extends TestCase
 
         $this->actingAs($user)
             ->withSession([SignIn::STARTED_AT_KEY => now()->subHours(13)->getTimestamp()])
-            ->get('/dashboard')
-            ->assertRedirect('/login');
+            ->get('/admin-panel/dashboard')
+            ->assertRedirect('/admin-panel/login');
 
         $this->assertGuest();
         $this->assertSame(1, ActivityLog::query()->where('event', ActivityEvent::SessionExpired)->count());
@@ -193,7 +193,7 @@ class SecurityTest extends TestCase
     {
         $user = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($user)->get('/dashboard')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($user)->get('/admin-panel/dashboard')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
     }
 
     public function test_signing_out_other_devices_needs_the_password(): void

@@ -31,12 +31,12 @@ class UserManagementTest extends TestCase
         $this->customRole('SHOP', 'Cashier', ['dashboard.view']);
         $this->customRole('FOOD', 'Cashier', ['dashboard.view']);
 
-        $this->actingAs($admin)->get('/users/create')->assertOk()->assertSee('ANA Food')->assertDontSee('Branch');
+        $this->actingAs($admin)->get('/admin-panel/users/create')->assertOk()->assertSee('ANA Food')->assertDontSee('Branch');
 
-        $this->post('/users', [
+        $this->post('/admin-panel/users', [
             'name' => 'Budi', 'email' => 'Budi@Example.test', 'role' => 'custom_cashier',
             'companies' => [$this->company('SHOP')->id, $this->company('FOOD')->id],
-        ])->assertRedirect('/users')->assertSessionHas('temp_password');
+        ])->assertRedirect('/admin-panel/users')->assertSessionHas('temp_password');
 
         $budi = User::query()->where('email', 'budi@example.test')->firstOrFail();
         $this->assertTrue($budi->must_change_password);
@@ -48,7 +48,7 @@ class UserManagementTest extends TestCase
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($admin)->post('/users', [
+        $this->actingAs($admin)->post('/admin-panel/users', [
             'name' => 'Budi', 'email' => 'budi@example.test', 'role' => Role::Administrator->value,
             'companies' => [$this->company('FURN')->id],
         ])->assertForbidden();
@@ -60,9 +60,9 @@ class UserManagementTest extends TestCase
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($admin)->post('/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => 'sales', 'companies' => [$this->company('SHOP')->id]])
+        $this->actingAs($admin)->post('/admin-panel/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => 'sales', 'companies' => [$this->company('SHOP')->id]])
             ->assertSessionHasErrors('role');
-        $this->post('/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => Role::Administrator->value])
+        $this->post('/admin-panel/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => Role::Administrator->value])
             ->assertSessionHasErrors('companies');
     }
 
@@ -97,7 +97,7 @@ class UserManagementTest extends TestCase
         $staff = $this->userWith(['SHOP' => Role::Administrator]);
 
         $this->actingAs($admin)->post(route('users.reset-password', $this->membership($staff, 'SHOP')))
-            ->assertRedirect('/users')->assertSessionHas('temp_password');
+            ->assertRedirect('/admin-panel/users')->assertSessionHas('temp_password');
         $this->assertTrue($staff->fresh()->must_change_password);
 
         $this->post(route('users.reset-password', $this->membership($admin, 'SHOP')))->assertSessionHasErrors('status');
@@ -108,7 +108,7 @@ class UserManagementTest extends TestCase
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
         $other = $this->userWith(['FOOD' => Role::Administrator], ['name' => 'Food Person']);
 
-        $this->actingAs($admin)->get('/users')->assertOk()->assertDontSee('Food Person');
+        $this->actingAs($admin)->get('/admin-panel/users')->assertOk()->assertDontSee('Food Person');
         $this->get(route('users.edit', $this->membership($other, 'FOOD')))->assertNotFound();
         $this->post(route('users.reset-password', $this->membership($other, 'FOOD')))->assertNotFound();
     }

@@ -31,9 +31,9 @@ class ActionDialogResponse
         $lines = $bag instanceof ViewErrorBag ? array_values(array_unique($bag->getBag('default')->all())) : [];
         $target = $response->getTargetUrl();
 
-        // A signed-in action that bounces to /login means the session ran out. Guest forms (sign-in,
-        // password reset) legitimately go back to /login, so they are answered normally.
-        if (parse_url($target, PHP_URL_PATH) === '/login' && ! $request->routeIs('login.store', 'password.*', 'two-factor.*')) {
+        // A signed-in action that bounces to the sign-in page means the session ran out. Guest forms (sign-in,
+        // password reset) legitimately go back to the sign-in page, so they are answered normally.
+        if (parse_url($target, PHP_URL_PATH) === parse_url(route('login'), PHP_URL_PATH) && ! $request->routeIs('login.store', 'password.*', 'two-factor.*')) {
             return response()->json(['ok' => false, 'message' => 'Your session has expired. Please sign in again to continue.', 'errors' => [], 'redirect' => $target]);
         }
 

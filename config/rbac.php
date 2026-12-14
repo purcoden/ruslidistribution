@@ -28,7 +28,7 @@ return [
     'modules' => [
         'dashboard' => ['Dashboard', 'v'],
         'users' => ['Users & Roles', 'vcud'],
-        'companies' => ['Companies', 'vu'],
+        'companies' => ['Companies & settings', 'vu'],
         'activity' => ['Activity log', 've'],
     ],
 

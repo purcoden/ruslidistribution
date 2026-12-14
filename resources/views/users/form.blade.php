@@ -49,27 +49,24 @@
             <summary class="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">Extra permissions (advanced) <span class="ml-2 rounded bg-canvas px-2 py-0.5 text-xs text-muted" x-text="extra.length + ' extra'"></span></summary>
             <div class="border-t border-line p-3">
                 <p class="mb-2 text-xs text-muted">Permissions on top of the role, for this user only. Permissions already granted by the role are locked. You can only grant permissions you hold yourself.</p>
-                <div class="overflow-x-auto"><table class="w-full text-left text-sm">
-                    <thead class="text-xs text-muted"><tr><th class="py-1 pr-2">Module</th>@foreach ($actions as $name)<th class="px-1 text-center" title="{{ $name }}">{{ ucfirst($name) }}</th>@endforeach</tr></thead>
-                    <tbody>
-                        @foreach ($modules as $module => [$label, $available])
-                            <tr class="border-t border-line">
-                                <td class="py-1.5 pr-2">{{ $label }}</td>
+                <div class="divide-y divide-line">
+                    @foreach ($modules as $module => [$label, $available])
+                        <fieldset class="py-3 first:pt-0 last:pb-0">
+                            <legend class="sr-only">{{ $label }}</legend>
+                            <p class="mb-2 text-sm font-medium" aria-hidden="true">{{ $label }}</p>
+                            <div class="flex flex-wrap gap-2">
                                 @foreach ($actions as $letter => $name)
-                                    <td class="px-1 text-center">
-                                        @if (str_contains($available, $letter))
-                                            @php($perm = $module.'.'.$name)
-                                            <input type="checkbox" name="extra_permissions[]" value="{{ $perm }}" class="size-5 rounded border-line text-brand-600"
-                                                   :checked="inRole('{{ $perm }}') || extra.includes('{{ $perm }}')"
-                                                   :disabled="inRole('{{ $perm }}') || !grant.includes('{{ $perm }}')"
-                                                   @change="toggle('{{ $perm }}', $event.target.checked)" aria-label="{{ $label }}: {{ $name }}">
-                                        @endif
-                                    </td>
+                                    @continue(! str_contains($available, $letter))
+                                    @php($perm = $module.'.'.$name)
+                                    <x-permission-chip name="extra_permissions[]" :value="$perm" :label="$name" :module="$label"
+                                                       x-bind:checked="inRole('{{ $perm }}') || extra.includes('{{ $perm }}')"
+                                                       x-bind:disabled="inRole('{{ $perm }}') || !grant.includes('{{ $perm }}')"
+                                                       x-on:change="toggle('{{ $perm }}', $event.target.checked)" />
                                 @endforeach
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table></div>
+                            </div>
+                        </fieldset>
+                    @endforeach
+                </div>
             </div>
         </details>
         @if ($editing)

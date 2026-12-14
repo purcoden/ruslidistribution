@@ -70,3 +70,14 @@ Anatomi kartu:
 - Form dengan banyak baris (PO, penerimaan, transfer, opname): baris barang juga berupa kartu dengan stepper qty. Tambah barang lewat cari atau scan. Total dan tombol Save menempel di bawah layar.
 - Tombol dan area sentuh minimal 44px. Setiap aksi memberi umpan balik lewat iOS alert (sudah ada).
 - Halaman yang sudah ada (Users, Roles, Companies, Activity log) ikut distandarkan ke `renderMobileCard`.
+
+Implementasi (Blade, `resources/views/components`):
+
+| Komponen | Fungsi |
+|---|---|
+| `<x-mobile-card>` | `renderMobileCard`: judul, subjudul, status, info, angka kanan, `media`, `actions`, menu `more` (⋯) |
+| `<x-card-list>` | Wadah kartu di bawah 1024px, tombol Load more dari paginator |
+| `<x-action-sheet>` | Bottom sheet gaya iOS untuk aksi lain (⋯) |
+| `<x-filter-sheet>` | Cari + chip filter + filter lengkap di bottom sheet; satu baris filter di desktop |
+| `<x-status>` | Warna status yang sama di seluruh aplikasi |
+| `<x-permission-chip>` | Izin sebagai chip 44px (Roles, form user), pengganti tabel matriks |

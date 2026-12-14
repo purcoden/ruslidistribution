@@ -35,15 +35,15 @@ class RoleManagementTest extends TestCase
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($admin)->get('/roles')->assertOk()->assertSee('Locked')->assertDontSee('Data scope');
+        $this->actingAs($admin)->get('/admin-panel/roles')->assertOk()->assertSee('Locked')->assertDontSee('Data scope');
 
-        $this->post('/roles', ['label' => 'Warehouse Staff'])->assertRedirect('/roles');
+        $this->post('/admin-panel/roles', ['label' => 'Warehouse Staff'])->assertRedirect('/admin-panel/roles');
         $role = $this->inCompany('SHOP', fn () => RoleModel::findByName('custom_warehouse_staff'));
         $this->assertTrue((bool) $role->is_custom);
         $this->assertSame('Warehouse Staff', $role->label);
 
-        $this->post('/roles', ['label' => 'warehouse staff'])->assertSessionHasErrors('label');
-        $this->post('/roles', ['label' => 'Administrator'])->assertSessionHasErrors('label');
+        $this->post('/admin-panel/roles', ['label' => 'warehouse staff'])->assertSessionHasErrors('label');
+        $this->post('/admin-panel/roles', ['label' => 'Administrator'])->assertSessionHasErrors('label');
 
         $this->put(route('roles.update', 'custom_warehouse_staff'), ['permissions' => ['dashboard.view', 'users.view', 'bogus.view']])->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing(['dashboard.view', 'users.view'], $this->inCompany('SHOP', fn () => $role->fresh()->permissions->pluck('name')->all()));
@@ -56,7 +56,7 @@ class RoleManagementTest extends TestCase
 
         $member->memberships()->delete();
         $this->inCompany('SHOP', fn () => $member->syncRoles([]));
-        $this->delete(route('roles.destroy', 'custom_warehouse_staff'))->assertRedirect('/roles');
+        $this->delete(route('roles.destroy', 'custom_warehouse_staff'))->assertRedirect('/admin-panel/roles');
         $this->assertNull(RoleModel::query()->where('name', 'custom_warehouse_staff')->first());
     }
 
@@ -65,8 +65,8 @@ class RoleManagementTest extends TestCase
         $this->customRole('SHOP', 'Pembaca', ['users.view']);
         $reader = $this->userWith(['SHOP' => 'custom_pembaca']);
 
-        $this->actingAs($reader)->get('/roles')->assertOk()->assertDontSee('Create role');
-        $this->post('/roles', ['label' => 'New Role'])->assertForbidden();
+        $this->actingAs($reader)->get('/admin-panel/roles')->assertOk()->assertDontSee('Create role');
+        $this->post('/admin-panel/roles', ['label' => 'New Role'])->assertForbidden();
         $this->put(route('roles.update', 'custom_pembaca'), ['permissions' => ['users.update']])->assertForbidden();
     }
 }
