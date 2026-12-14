@@ -1,6 +1,6 @@
 # Fase 1: Data master, WMS sederhana, pembelian
 
-Status: **draf untuk review (revisi 2)**. Keputusan umum dan standar UI ada di [README.md](README.md).
+Status: **disetujui, dikerjakan bertahap (revisi 3)**. Keputusan umum dan standar UI ada di [README.md](README.md).
 
 ## 1. Tujuan
 
@@ -18,14 +18,14 @@ Satu sumber data produk, stok, dan pembelian untuk ANA Food, ANA Shop, dan ANA F
 6. Lokasi stok dan rak.
 7. Pembelian: PO (lokal dan impor), persetujuan, kirim PDF ke supplier, penerimaan barang, biaya impor, retur ke supplier.
 8. Stok: daftar dan kartu stok, transfer, penyesuaian, stock opname, stok minimum, kedaluwarsa.
-9. Label barcode dan integrasi printer label.
+9. Label barcode dan harga: template PDF fleksibel untuk printer biasa (kertas stiker A4) atau printer label.
 10. Input data awal: form cepat, template Excel/CSV, stock opname awal.
 11. Notifikasi dan activity log untuk semua aksi baru.
 12. Standar tampilan mobile `renderMobileCard`, termasuk halaman yang sudah ada.
 
 **Belum masuk:** level harga, kredit, salesman (Fase 2); kasir, Square, DP (Fase 3); toko online, keranjang, ongkir (Fase 4); tagihan dan pembayaran supplier, hutang, jurnal (Fase 5).
 
-**Sesi admin:** login dan cookie sesi staf dipisah dari pelanggan walaupun satu domain. Keamanan yang sudah ada (2FA, limit login, batas umur sesi) tetap berlaku.
+**Sesi admin:** di Fase 1 hanya ada login staf. Login dan cookie sesi pelanggan dibuat terpisah bersama toko online di Fase 4. Keamanan yang sudah ada (2FA, limit login, batas umur sesi) tetap berlaku di `/admin-panel`.
 
 ## 3. Data master
 
@@ -151,41 +151,42 @@ Untuk PO lokal (AUD), bagian ini tidak tampil sama sekali.
 
 Pilih supplier, SKU/batch, qty, dan alasan; stok berkurang sesuai HPP. Nota kredit dari supplier dicatat di Fase 5.
 
-## 6. Label barcode & integrasi printer
+## 6. Label barcode & harga
 
-### 6.1 Dua cara cetak
+### 6.1 Cara cetak: PDF fleksibel
 
-Diatur per printer di Settings, jadi sistem tidak terkunci ke satu merek.
+Mirip plugin label WooCommerce: pilih template kertas, isi label, jumlah, lalu sistem membuat PDF yang siap dicetak. Bisa dipakai dengan printer apa saja.
 
-| Cara | Cara kerja | Kelebihan | Kekurangan |
-|---|---|---|---|
-| PDF | Sistem membuat PDF seukuran label, lalu dicetak lewat dialog print browser | Tanpa install apa pun; bisa printer merek apa saja | Selalu ada dialog print; ukuran kertas di-set sekali di driver printer |
-| Langsung (ZPL) | Sistem mengirim perintah ZPL ke printer lewat aplikasi kecil di PC: Zebra Browser Print (gratis, khusus printer Zebra) atau QZ Tray (untuk printer lain yang mendukung ZPL) | Sekali klik, cepat untuk ratusan label, hasil presisi | Perlu install aplikasi di PC yang terhubung ke printer. QZ Tray versi gratis menampilkan dialog konfirmasi; tanpa dialog perlu lisensi berbayar |
-
-### 6.2 Print station (cetak dari HP)
-
-PC di gudang yang terhubung ke printer membuka halaman "Print station" dan dibiarkan terbuka. Label yang dicetak dari HP atau tablet (mis. setelah penerimaan barang) masuk antrean dan keluar otomatis di printer itu. Riwayat cetak tersimpan dan bisa dicetak ulang. Print station butuh cara cetak Langsung (ZPL).
-
-### 6.3 Template label
-
-Isi dan ukuran bisa diatur. Default:
-
-| Label | Ukuran | Isi |
+| Kertas | Printer | Catatan |
 |---|---|---|
-| Produk | 50 × 25 mm | Nama, varian, SKU, barcode, harga (opsional, mis. untuk ANA Shop) |
-| Batch | 50 × 25 mm | Seperti label produk + nomor batch & tanggal kedaluwarsa |
-| Rak | 100 × 50 mm | Kode rak + barcode |
-| Pengiriman (Fase 2/4) | 100 × 150 mm | Penerima, alamat, nomor order, barcode |
+| Kertas stiker A4 (mis. 24 atau 65 label per lembar) | Printer kantor biasa, laser disarankan | Ada pilihan "mulai dari label ke-N" supaya lembar yang sudah terpakai sebagian bisa dipakai lagi |
+| Roll label (satu label per halaman) | Printer label merek apa pun yang punya driver | Untuk kalau nanti membeli printer label |
 
-### 6.4 Rekomendasi printer
+- Template kertas dibuat berdasarkan ukuran: jumlah kolom & baris, ukuran label, margin, jarak antar label. Preset disesuaikan dengan kertas stiker yang Anda beli, dan bisa buat template sendiri.
+- Dari HP: PDF dibuka lalu dicetak lewat menu print HP, ke printer Wi-Fi yang mendukung AirPrint (iPhone) atau Mopria (Android).
+- Barcode dicetak sebagai vektor supaya tajam. Barang tanpa barcode pabrik memakai barcode internal (Code 128).
 
-Printer thermal desktop **lebar 4 inci** yang mendukung **ZPL** dan punya **Ethernet atau Wi-Fi**. Satu printer bisa mencetak semua label di atas, termasuk label pengiriman 100 × 150 mm, dan bisa dipakai bersama.
+**Belum dikerjakan (opsional, kalau nanti membeli printer label):** cetak langsung tanpa dialog (ZPL lewat [Zebra Browser Print](https://www.zebra.com/us/en/support-downloads/software/printer-software/browser-print.html) atau [QZ Tray](https://qz.io/)) dan print station untuk cetak dari HP ke printer gudang.
 
-- Contoh: Zebra ZD421, lebar cetak 104 mm pada 203 dpi ([spesifikasi](https://www.zebra.com/us/en/products/spec-sheets/printers/desktop/zd421-series.html)).
-- [Estimasi] Harga model direct thermal di toko Australia sekitar AUD 810–850 ([Bunnings](https://www.bunnings.com.au/zebra-zd421-desktop-direct-thermal-printer-monochrome-portable-label-receipt-print-ethernet-usb_p0835669), [Triton](https://tritonstore.com.au/zebra-zd421d-bt-usb-wifi-mod-s-desktop-printer-203-dpi/), Desember 2026). Cek SKU dan konektivitasnya saat membeli, karena tiap varian berbeda.
-- Direct thermal (tanpa ribbon) cukup untuk label produk dan pengiriman, tapi lama-lama pudar kena panas atau sinar matahari. Thermal transfer (pakai ribbon) lebih awet, cocok untuk label rak dan furniture.
+### 6.2 Jenis label
 
-Sumber alat cetak: [Zebra Browser Print](https://www.zebra.com/us/en/support-downloads/software/printer-software/browser-print.html), [QZ Tray](https://qz.io/). Lisensi dan versi terbaru dicek ulang saat implementasi.
+| Label | Isi | Harga |
+|---|---|---|
+| Label rak (ANA Shop) | Nama, ukuran/isi, harga, harga per satuan (mis. $/kg), barcode | Ya |
+| Price tag (ANA Furniture) | Nama, varian, harga, SKU, barcode | Ya |
+| Stiker barang | Nama, varian, SKU, barcode; batch & kedaluwarsa jika dilacak | Default tidak. Bisa diaktifkan per template, mis. untuk barang curah/repack tanpa barcode pabrik |
+| Label rak gudang | Kode rak + barcode | Tidak |
+| Label karton/barang ANA Food | Nama, SKU, isi karton, barcode, batch & kedaluwarsa | Tidak, karena harga B2B berbeda per pelanggan |
+
+Alasan harga utama di label rak, bukan di stiker tiap barang:
+
+- Kalau harga berubah, cukup cetak ulang label rak, tidak perlu menempel ulang semua barang.
+- Kalau terpajang lebih dari satu harga untuk barang yang sama, toko wajib menjual dengan harga terendah atau menarik barang itu sampai harganya dibetulkan ([ACCC: multiple pricing](https://www.accc.gov.au/business/selling-products-and-services/small-business-toolkit/pricing-and-unfair-selling-practices/multiple-pricing)). Stiker harga lama di barang jadi risiko rugi.
+- Harga per satuan (unit price) wajib untuk toko grocery di atas 1.000 m² dan untuk toko grocery online yang menjual kategori minimum tertentu ([ACCC: Unit Pricing Code](https://www.accc.gov.au/business/industry-codes/unit-pricing-code)). Toko online ANA Shop mungkin termasuk, jadi sistem disiapkan untuk itu. Cakupan pastinya perlu dicek ke penasihat, karena aturan ini sedang ditinjau ulang.
+
+### 6.3 Cetak ulang otomatis
+
+Setiap harga jual berubah, label yang terdampak masuk ke daftar "Labels to reprint", jadi harga di rak selalu sama dengan harga di kasir.
 
 ## 7. Data awal
 
@@ -206,7 +207,7 @@ Role default (bisa diubah per perusahaan):
 | Purchasing | Supplier, PO (buat & kirim), biaya impor, lihat stok dan HPP |
 | Warehouse | Penerimaan, transfer, usulan penyesuaian, hitung opname, cetak label; lihat produk tanpa HPP |
 
-Permission khusus: setujui PO, setujui penyesuaian & opname, lihat HPP dan harga beli, import data, kelola printer.
+Permission khusus: setujui PO, setujui penyesuaian & opname, lihat HPP dan harga beli, import data, kelola template label.
 
 ## 9. Notifikasi
 
@@ -220,7 +221,6 @@ Permission khusus: setujui PO, setujui penyesuaian & opname, lihat HPP dan harga
 | Stok di bawah minimum (ringkasan harian) | Purchasing |
 | Batch akan kedaluwarsa (ringkasan mingguan) | Warehouse & Purchasing |
 | Selisih opname menunggu persetujuan | Penyetuju |
-| Print station offline saat ada antrean | Warehouse |
 
 Semua aksi tercatat di Activity log (user, email, IP, keterangan), termasuk perubahan harga, HPP, kurs, dan kode pajak.
 
@@ -234,18 +234,18 @@ Semua aksi tercatat di Activity log (user, email, IP, keterangan), termasuk peru
 | Purchasing | PO, penerimaan barang, biaya impor, retur supplier, saran pembelian |
 | Suppliers | Daftar, detail (PO terbuka, riwayat harga), form |
 | Customers | Daftar, detail, form |
-| Labels | Cetak label, antrean & riwayat cetak, Print station |
-| Settings | Perusahaan & GST, lokasi & rak, kode pajak, printer & template label, penomoran |
+| Labels | Cetak label, label yang perlu dicetak ulang |
+| Settings | Perusahaan & GST, kode pajak, lokasi & rak, template label, penomoran |
 
 ## 11. Urutan pengerjaan
 
-Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda coba sebelum lanjut ke tahap berikutnya.
+Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda coba sebelum lanjut ke tahap berikutnya. Pengaturan ditambahkan bersama fitur yang memakainya, supaya tidak ada pengaturan yang belum berfungsi.
 
-1. `/admin-panel`, pengaturan perusahaan & GST, standar `renderMobileCard` (termasuk halaman lama).
-2. Produk (kategori, merek, varian, satuan, barcode, foto), supplier, pelanggan.
-3. Lokasi & rak, mutasi stok, transfer, penyesuaian, stock opname (termasuk stok awal).
-4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur.
-5. Label & integrasi printer, template import, notifikasi, dashboard.
+1. `/admin-panel` dan landing page; pengaturan perusahaan (ABN, alamat, kontak) & GST; kode pajak; standar `renderMobileCard` (termasuk halaman lama).
+2. Produk (kategori, merek, varian, satuan, barcode, foto), supplier, pelanggan. Pengaturan: lacak kedaluwarsa untuk produk baru.
+3. Lokasi & rak, mutasi stok, transfer, penyesuaian, stock opname (termasuk stok awal). Pengaturan: penomoran dokumen, batas persetujuan penyesuaian.
+4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur. Pengaturan: batas persetujuan PO.
+5. Label & template PDF, template import, notifikasi, dashboard.
 
 ## 12. Asumsi (bisa diubah)
 
@@ -254,5 +254,4 @@ Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda c
 
 ## 13. Pertanyaan terbuka
 
-1. Rekomendasi printer (Zebra 4 inci, ZPL, Ethernet/Wi-Fi) setuju? Pilih direct thermal atau thermal transfer?
-2. Label produk ANA Shop perlu mencantumkan harga jual?
+Tidak ada untuk saat ini.

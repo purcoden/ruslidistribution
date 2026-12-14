@@ -20,7 +20,7 @@ Rusli Distributions Pty Ltd hanya induk: branding dan landing page, tidak bertra
 - Lokasi fisik: Gudang Bersama, satu toko ANA Shop, satu showroom ANA Furniture. Toko dan showroom punya stok sendiri yang diisi dari gudang.
 - Batch & tanggal kedaluwarsa dilacak untuk ANA Food dan ANA Shop.
 - Pembelian fleksibel: lokal (AUD) atau impor (mata uang asing, kurs, biaya impor masuk HPP).
-- Label barcode dengan integrasi printer label: cetak PDF (printer apa saja) atau langsung (ZPL) termasuk cetak dari HP lewat print station. Printer belum dibeli; rekomendasi ada di Fase 1.
+- Label barcode dan harga lewat template PDF fleksibel: printer kantor biasa dengan kertas stiker A4, atau printer label apa pun. Harga utama di label rak (ANA Shop) dan price tag (ANA Furniture). Cetak langsung ke printer label (ZPL) menyusul kalau nanti membeli printer label.
 - Belum ada data produk, supplier, atau pelanggan: input dibuat cepat, plus template Excel/CSV dan stock opname awal.
 - Tidak ada transaksi antar perusahaan.
 - GST fleksibel: on/off per perusahaan, kode pajak per produk (GST 10% / GST-free), harga bisa diinput termasuk atau belum termasuk GST.
