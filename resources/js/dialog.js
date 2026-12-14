@@ -171,8 +171,7 @@ function intercept(event) {
         window.Alpine.store('dialog').confirm(confirm).then((yes) => {
             if (!yes) return;
             window.Alpine.store('dialog').loading(info.loadingText);
-            // Keluar: buang halaman yang tersimpan untuk pemakaian offline di perangkat ini.
-            Promise.resolve(window.caches?.delete('erp-pages-v1')).catch(() => {}).finally(() => HTMLFormElement.prototype.submit.call(form));
+            HTMLFormElement.prototype.submit.call(form);
         });
         return;
     }

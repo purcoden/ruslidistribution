@@ -12,7 +12,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('company_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
             $table->boolean('active')->default(true);
             $table->timestamps();
 

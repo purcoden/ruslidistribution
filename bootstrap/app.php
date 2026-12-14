@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\ActionDialogResponse;
 use App\Http\Middleware\EnsureCompanyContext;
-use App\Http\Middleware\LogActivity;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -19,7 +18,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'company' => EnsureCompanyContext::class,
-            'activity' => LogActivity::class,
         ]);
 
         $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class]);
@@ -29,9 +27,6 @@ return Application::configure(basePath: dirname(__DIR__))
         if ($proxies = env('TRUSTED_PROXIES')) {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
-
-        // Webhook Meta (bertanda tangan HMAC) dan berhenti-berlangganan satu-klik (RFC 8058) datang tanpa token CSRF.
-        $middleware->validateCsrfTokens(except: ['webhooks/*', 'u/*']);
 
         // Perusahaan aktif harus sudah terpasang sebelum route model binding berjalan.
         // Tanpa ini, binding berjalan lebih dulu dan setiap model milik perusahaan 404.

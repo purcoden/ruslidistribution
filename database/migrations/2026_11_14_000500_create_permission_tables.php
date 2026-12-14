@@ -43,6 +43,9 @@ return new class extends Migration
             }
             $table->string('name');
             $table->string('guard_name');
+            // Role kustom per perusahaan: nama tampilan bebas, dibedakan dari role bawaan config/rbac.php.
+            $table->string('label', 80)->nullable();
+            $table->boolean('is_custom')->default(false);
             $table->timestamps();
             if ($teams || config('permission.testing')) {
                 $table->unique([$columnNames['team_foreign_key'], 'name', 'guard_name']);

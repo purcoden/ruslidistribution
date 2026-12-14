@@ -4,7 +4,6 @@ namespace App\Modules\Account\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Http\Requests\LoginRequest;
-use App\Modules\Audit\Support\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,20 +16,16 @@ class LoginController extends Controller
         return view('account.login');
     }
 
-    public function store(LoginRequest $request, Activity $activity): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
         $request->session()->regenerate();
 
-        $activity->record('login', 'Masuk ke sistem', $request, $request->user(), 302, [], false);
-
         return redirect()->intended(route('dashboard'));
     }
 
-    public function destroy(Request $request, Activity $activity): RedirectResponse
+    public function destroy(Request $request): RedirectResponse
     {
-        $activity->record('logout', 'Keluar dari sistem', $request, $request->user(), 302, [], false);
-
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

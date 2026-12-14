@@ -30,7 +30,7 @@ class PasswordResetTest extends TestCase
 
     private function user(array $attrs = []): User
     {
-        return $this->userWith(['BGT' => [Role::Sales, 'JKT']], $attrs + ['email' => 'rina@contoh.test']);
+        return $this->userWith(['SHOP' => Role::Administrator], $attrs + ['email' => 'rina@contoh.test']);
     }
 
     private function token(User $user): string
@@ -78,7 +78,7 @@ class PasswordResetTest extends TestCase
         $user = $this->user();
         $mail = (new ResetPasswordNotification('tok123'))->toMail($user);
 
-        $this->assertSame('Atur ulang kata sandi ERP BINAGROUP', $mail->subject);
+        $this->assertSame('Atur ulang kata sandi Rusli Distributions', $mail->subject);
         $this->assertSame(route('password.reset', ['token' => 'tok123', 'email' => $user->email]), $mail->actionUrl);
         $this->assertStringContainsString('60 menit', implode(' ', array_map('strval', $mail->outroLines)));
     }

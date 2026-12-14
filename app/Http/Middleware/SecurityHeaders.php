@@ -18,8 +18,8 @@ class SecurityHeaders
             $response->headers->set('X-Frame-Options', 'DENY');
         }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        // Kamera dan lokasi dipakai untuk check-in kunjungan (Fase 2).
-        $response->headers->set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=()');
+        // Belum ada fitur yang memakai kamera, lokasi, atau mikrofon. Buka per fitur bila dibutuhkan.
+        $response->headers->set('Permissions-Policy', 'camera=(), geolocation=(), microphone=()');
 
         // Browser mengabaikan header ini (dan mencatat peringatan di konsol) pada http:// selain localhost.
         if ($request->isSecure() || in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true)) {
@@ -48,7 +48,7 @@ class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'unsafe-eval'",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+            "img-src 'self' data: blob:",
             "font-src 'self' data:",
             "connect-src 'self'",
             "media-src 'self' blob:",

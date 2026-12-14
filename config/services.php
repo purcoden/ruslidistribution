@@ -35,22 +35,4 @@ return [
         ],
     ],
 
-    // Gemini (Google AI). Dipakai menyusun draf laporan kunjungan; kosongkan key untuk mematikan fitur.
-    // Model bisa diganti lewat GEMINI_MODEL bila Google mengganti nama model.
-    'gemini' => [
-        'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-flash-latest'),
-        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
-        'daily_limit' => (int) env('GEMINI_DAILY_LIMIT', 30),
-    ],
-
-    // WhatsApp Business Cloud API (Meta). Driver "log" hanya mencatat pesan, tidak mengirim.
-    'whatsapp' => [
-        'driver' => env('WHATSAPP_DRIVER', 'log'),
-        'token' => env('WHATSAPP_TOKEN'),
-        'app_secret' => env('WHATSAPP_APP_SECRET'),
-        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
-        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
-    ],
-
 ];

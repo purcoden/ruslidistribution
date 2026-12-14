@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "purcoden/crm-binagroup",
+    "name": "purcoden/ruslidistribution",
     "type": "project",
-    "description": "ERP BINAGROUP: CRM forwarding dan logistik untuk tiga perusahaan.",
+    "description": "Sistem internal Rusli Distributions Pty Ltd: pengguna, role, dan izin per perusahaan.",
     "keywords": [
         "laravel",
         "framework"
@@ -10,11 +10,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "dompdf/dompdf": "^3.1",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
-        "openspout/openspout": "^5.3",
-        "smalot/pdfparser": "^2.13",
         "spatie/laravel-permission": "^8.5"
     },
     "require-dev": {

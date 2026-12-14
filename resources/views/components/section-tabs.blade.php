@@ -1,13 +1,7 @@
 @props(['group', 'active'])
 @php
     $groups = [
-        'analysis' => [['Target', 'targets.index', 'targets.view'], ['Win/Loss', 'analytics.win-loss', 'win_loss.view'], ['Retensi', 'retention.index', 'retention.view'], ['Laporan', 'reports.index', 'reports.view']],
-        'access' => [['Karyawan', 'users.index', 'users.view'], ['Jabatan & izin', 'roles.index', 'users.view']],
-        'audit' => [['Perubahan data', 'audit.index', 'audit_logs.view'], ['Aktivitas pengguna', 'activity.index', 'audit_logs.view'], ['Notifikasi', 'notifications.index', 'notifications.view']],
-        'customers' => [['Customer', 'customers.index', 'customers.view'], ['Dokumen', 'documents.index', 'documents.view']],
-        'settings' => [['Currency & kurs', 'settings.currencies', 'settings.view'], ['Satuan', 'settings.units', 'settings.view']],
-        'recruitment' => [['Lowongan', 'recruitment.jobs.index', 'recruitment.view'], ['Pelamar', 'recruitment.applications.index', 'recruitment.view'], ['Impor', 'recruitment.import', 'recruitment.create'], ['Pengaturan', 'recruitment.settings', 'recruitment.view']],
-        'whatsapp' => [['Inbox', 'wa-inbox.index', 'wa_inbox.view'], ['Nomor WhatsApp', 'wa-numbers.index', 'wa_numbers.view']],
+        'access' => [['Pengguna', 'users.index', 'users.view'], ['Role & izin', 'roles.index', 'users.view']],
     ];
     $items = collect($groups[$group] ?? [])->filter(fn ($i) => auth()->user()->can($i[2]));
 @endphp

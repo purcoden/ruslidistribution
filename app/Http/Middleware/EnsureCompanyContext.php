@@ -23,13 +23,13 @@ class EnsureCompanyContext
 
         // Akun yang dinonaktifkan kehilangan akses seketika, termasuk sesi yang sedang berjalan.
         if (! $user->active) {
-            return $this->logoutWith($request, 'Akun Anda dinonaktifkan. Hubungi Admin Group.');
+            return $this->logoutWith($request, 'Akun Anda dinonaktifkan. Hubungi administrator.');
         }
 
         $companies = $user->companies()->get();
 
         if ($companies->isEmpty()) {
-            return $this->logoutWith($request, 'Akun Anda belum punya akses ke perusahaan mana pun. Hubungi Admin Group.');
+            return $this->logoutWith($request, 'Akun Anda belum punya akses ke perusahaan mana pun. Hubungi administrator.');
         }
 
         $active = $companies->firstWhere('id', $request->session()->get('company_id')) ?? $companies->first();

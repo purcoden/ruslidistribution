@@ -24,8 +24,8 @@ class MailTest extends Command
         $this->line('Mailer: '.config('mail.default').' · Host: '.(config('mail.mailers.'.config('mail.default').'.host') ?? '—').' · Dari: '.config('mail.from.address'));
 
         try {
-            Mail::raw('Ini email uji dari ERP BINAGROUP. Jika Anda menerimanya, pengaturan SMTP sudah benar.', function ($m) use ($to): void {
-                $m->to($to)->subject('Tes SMTP ERP BINAGROUP');
+            Mail::raw('Ini email uji dari '.config('group.short_name').'. Jika Anda menerimanya, pengaturan SMTP sudah benar.', function ($m) use ($to): void {
+                $m->to($to)->subject('Tes SMTP '.config('group.short_name'));
             });
         } catch (\Throwable $e) {
             $this->error('Gagal: '.$e->getMessage());

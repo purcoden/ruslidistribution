@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Cadangan harian: dump database + folder penyimpanan privat (foto kunjungan). Jalankan lewat cron, mis. 02.30:
-#   30 2 * * * /var/www/crm/scripts/backup.sh >> /var/log/crm-backup.log 2>&1
+#   30 2 * * * /var/www/rusli/scripts/backup.sh >> /var/log/rusli-backup.log 2>&1
 # Salin hasilnya ke luar server (rclone/rsync/S3); cadangan di server yang sama bukan cadangan.
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/var/www/crm}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/crm}"
+APP_DIR="${APP_DIR:-/var/www/rusli}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/rusli}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 

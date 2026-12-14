@@ -4,22 +4,17 @@ namespace App\Support\Enums;
 
 use App\Support\RoleCatalog;
 
+/**
+ * Role bawaan (config/rbac.php). Role lain dibuat per perusahaan lewat layar Role & Permission.
+ */
 enum Role: string
 {
-    case AdminGroup = 'admin_group';
-    case Direksi = 'direksi';
-    case Manager = 'manager';
-    case Supervisor = 'supervisor';
-    case Sales = 'sales';
+    case Administrator = 'administrator';
 
     public function label(): string
     {
         return match ($this) {
-            self::AdminGroup => 'Admin Group',
-            self::Direksi => 'Direksi Group',
-            self::Manager => 'Manager Cabang',
-            self::Supervisor => 'Supervisor',
-            self::Sales => 'Sales Executive',
+            self::Administrator => 'Administrator',
         };
     }
 

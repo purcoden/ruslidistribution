@@ -28,7 +28,7 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
         $minutes = (int) config('auth.passwords.users.expire');
 
         return (new MailMessage)
-            ->subject('Atur ulang kata sandi ERP BINAGROUP')
+            ->subject('Atur ulang kata sandi '.config('group.short_name'))
             ->greeting('Halo '.$notifiable->name.',')
             ->line('Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda.')
             ->action('Atur ulang kata sandi', $url)

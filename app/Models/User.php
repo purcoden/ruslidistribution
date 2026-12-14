@@ -48,10 +48,10 @@ class User extends Authenticatable
     public function companies(): BelongsToMany
     {
         return $this->belongsToMany(Company::class, 'company_users')
-            ->withPivot(['branch_id', 'active'])
+            ->withPivot('active')
             ->wherePivot('active', true)
             ->where('companies.active', true)
-            ->orderBy('companies.code');
+            ->orderBy('companies.id');
     }
 
     public function membershipFor(Company|int $company): ?CompanyUser

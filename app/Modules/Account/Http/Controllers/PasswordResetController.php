@@ -4,7 +4,6 @@ namespace App\Modules\Account\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Audit\Support\Activity;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,12 +24,11 @@ class PasswordResetController extends Controller
         return view('account.forgot-password');
     }
 
-    public function email(Request $request, Activity $activity): RedirectResponse
+    public function email(Request $request): RedirectResponse
     {
         $data = $request->validate(['email' => ['required', 'email:rfc', 'max:255']], ['email.required' => 'Isi email Anda.', 'email.email' => 'Format email tidak valid.']);
 
         $user = User::query()->where('email', mb_strtolower($data['email']))->where('active', true)->first();
-        $activity->record('password_reset', 'Meminta tautan atur ulang kata sandi', $request, $user, 302, ['email' => mb_substr(mb_strtolower($data['email']), 0, 190)], false);
 
         if ($user !== null && $user->companies()->exists()) {
             PasswordBroker::sendResetLink(['email' => $user->email]);
@@ -44,7 +42,7 @@ class PasswordResetController extends Controller
         return view('account.reset-password', ['token' => $token, 'email' => (string) $request->query('email')]);
     }
 
-    public function update(Request $request, Activity $activity): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'token' => ['required', 'string'],
@@ -73,8 +71,6 @@ class PasswordResetController extends Controller
                 event(new PasswordReset($user));
             },
         );
-
-        $activity->record($status === PasswordBroker::PASSWORD_RESET ? 'password_reset' : 'password_reset_failed', $status === PasswordBroker::PASSWORD_RESET ? 'Kata sandi diatur ulang lewat email' : 'Atur ulang kata sandi gagal', $request, $user, 302, ['email' => mb_substr($user->email, 0, 190)], false);
 
         return $status === PasswordBroker::PASSWORD_RESET
             ? redirect()->route('login')->with('status', 'Kata sandi diganti. Silakan masuk dengan kata sandi baru.')

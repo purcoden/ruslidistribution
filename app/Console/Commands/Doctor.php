@@ -26,14 +26,12 @@ class Doctor extends Command
             ['CSP aktif', (bool) config('crm.security.csp'), $production ? 'fail' : 'warn', 'Set CSP_ENABLED=true (aktif otomatis di produksi).'],
             ['Antrean bukan sync', config('queue.default') !== 'sync', $production ? 'fail' : 'warn', 'Set QUEUE_CONNECTION=database dan jalankan queue:work.'],
             ['Email bukan log/array', ! in_array(config('mail.default'), ['log', 'array'], true), 'warn', 'Isi MAIL_* lalu uji dengan crm:mail-test.'],
-            ['WhatsApp driver', config('services.whatsapp.driver') === 'cloud' || ! $production, 'warn', 'WHATSAPP_DRIVER=log tidak mengirim pesan sungguhan.'],
-            ['WhatsApp app secret (webhook)', filled(config('services.whatsapp.app_secret')) || config('services.whatsapp.driver') !== 'cloud', 'fail', 'Isi WHATSAPP_APP_SECRET agar webhook bisa diverifikasi.'],
             ['Admin awal tidak berkata sandi lemah', ! filled(config('crm.seed_admin.password')) || strlen((string) config('crm.seed_admin.password')) >= 12, 'warn', 'Kosongkan SEED_ADMIN_PASSWORD setelah seeding.'],
         ];
 
         $checks[] = $this->probe('Database terhubung', fn () => DB::select('select 1') !== [], 'fail', 'Periksa DB_*.');
         $checks[] = $this->probe('Migrasi terbaru', fn () => ! DB::table('migrations')->doesntExist(), 'fail', 'Jalankan php artisan migrate --force.');
-        $checks[] = $this->probe('Tiga perusahaan terisi', fn () => Company::query()->count() >= 3, 'warn', 'Jalankan php artisan db:seed --class=CompanySeeder.');
+        $checks[] = $this->probe('Perusahaan terisi', fn () => Company::query()->exists(), 'warn', 'Jalankan php artisan db:seed.');
         $checks[] = $this->probe('Penyimpanan privat bisa ditulis', function (): bool {
             Storage::disk('local')->put('.doctor', 'ok');
 

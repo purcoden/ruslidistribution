@@ -1,14 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Karyawan')
+@section('title', 'Pengguna')
 
 @section('content')
 <div class="mx-auto flex max-w-5xl flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 class="text-2xl font-bold tracking-tight">Master karyawan</h1><p class="text-muted">{{ $activeCompany->name }} · hak akses mengikuti jabatan</p></div>
+        <div><h1 class="text-2xl font-bold tracking-tight">Pengguna</h1><p class="text-muted">{{ $activeCompany->name }} · hak akses mengikuti role</p></div>
         <div class="flex gap-2">
-            @can('users.view')<a href="{{ route('roles.index') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-medium">Jabatan &amp; izin</a>@endcan
-            @if ($canCreate)<a href="{{ route('users.create') }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">+ Tambah karyawan</a>@endif
+            @if ($canCreate)<a href="{{ route('users.create') }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">+ Tambah pengguna</a>@endif
         </div>
     </header>
 
@@ -23,9 +22,9 @@
     @endif
 
     <div class="overflow-x-auto rounded-xl border border-line bg-white">
-        <table class="w-full min-w-[900px] text-left text-sm">
+        <table class="w-full min-w-[820px] text-left text-sm">
             <thead class="border-b border-line text-xs uppercase tracking-wide text-muted">
-                <tr><th class="w-12 p-3">No.</th><th class="p-3">Nama</th><th class="p-3">Email</th><th class="p-3">No. telepon</th><th class="p-3">Perusahaan</th><th class="p-3">Cabang</th><th class="p-3">Jabatan</th><th class="p-3">Status</th><th class="p-3 text-right">Aksi</th></tr>
+                <tr><th class="w-12 p-3">No.</th><th class="p-3">Nama</th><th class="p-3">Email</th><th class="p-3">No. telepon</th><th class="p-3">Perusahaan</th><th class="p-3">Role</th><th class="p-3">Status</th><th class="p-3 text-right">Aksi</th></tr>
             </thead>
             <tbody>
                 @foreach ($memberships as $m)
@@ -35,13 +34,11 @@
                         <td class="p-3">{{ $m->user->email }}</td>
                         <td class="p-3">{{ $m->user->phone ?: '—' }}</td>
                         <td class="p-3">{{ $m->user->companies->pluck('code')->sort()->join(', ') }}</td>
-                        <td class="p-3">{{ $m->branch?->name ?? 'Semua cabang' }}</td>
-                        <td class="p-3">{{ $m->user->roles->map(fn ($r) => \App\Support\Enums\Role::labelFor($r->name))->join(', ') ?: 'Tanpa jabatan' }}</td>
+                        <td class="p-3">{{ $m->user->roles->map(fn ($r) => \App\Support\Enums\Role::labelFor($r->name))->join(', ') ?: 'Tanpa role' }}</td>
                         <td class="p-3"><span @class(['rounded px-2 py-0.5 text-xs font-semibold', 'bg-brand-50 text-brand-700' => $m->active, 'bg-canvas text-muted' => ! $m->active])>{{ $m->active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td class="p-3">
                             @if ($canUpdate)
                                 <div class="flex flex-wrap justify-end gap-2">
-                                    @can('audit_logs.view')<a href="{{ route('activity.index', ['user_id' => $m->user_id]) }}" class="flex min-h-9 items-center rounded-lg border border-line px-3 text-xs font-medium">Aktivitas</a>@endcan
                                     <a href="{{ route('users.edit', $m) }}" class="flex min-h-9 items-center rounded-lg border border-line px-3 text-xs font-medium">Ubah</a>
                                     @unless ($m->user->is(auth()->user()))
                                         <form method="POST" action="{{ route('users.reset-password', $m) }}" data-confirm-title="Reset kata sandi {{ e($m->user->email) }}?" data-confirm-message="Semua sesinya akan keluar." data-confirm-ok="Reset" data-danger>@csrf

@@ -7,19 +7,19 @@
     --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    /* Hijau Bina Group */
-    --color-brand-50: #e8f5ec;
-    --color-brand-100: #d5efdd;
-    --color-brand-500: #1e9e4c;
-    --color-brand-600: #087a30;
-    --color-brand-700: #05602a;
-    --color-brand-800: #14562d;
-    --color-brand-750: #1d5230;
-    --color-brand-mute: #a9c7b3;
-    --color-brand-text: #cfe3d5;
-    --color-brand-900: #0a3b1e;
-    --color-brand-950: #08301a;
-    --color-accent: #fcee00;
+    /* Biru navy Rusli Distributions */
+    --color-brand-50: #eaf1fd;
+    --color-brand-100: #d6e4fb;
+    --color-brand-500: #2f74e0;
+    --color-brand-600: #1659c7;
+    --color-brand-700: #10479f;
+    --color-brand-800: #13306c;
+    --color-brand-750: #1c3a7a;
+    --color-brand-mute: #a3b5d9;
+    --color-brand-text: #d2dcf1;
+    --color-brand-900: #0b2559;
+    --color-brand-950: #081c45;
+    --color-accent: #f2b705;
 
     --color-ink: #101828;
     --color-muted: #475467;
@@ -69,10 +69,10 @@ textarea {
     line-height: 1.25rem;
 }
 
-/* Panel merek halaman masuk: foto logistik, overlay hijau brand, lalu kisi halus di atasnya. */
+/* Panel merek halaman masuk: foto logistik, overlay biru brand, lalu kisi halus di atasnya. */
 .auth-panel-overlay {
     z-index: 1;
-    background: linear-gradient(135deg, rgba(10, 59, 30, 0.93) 0%, rgba(8, 48, 26, 0.9) 55%, rgba(8, 48, 26, 0.96) 100%);
+    background: linear-gradient(135deg, rgba(11, 37, 89, 0.92) 0%, rgba(8, 28, 69, 0.88) 55%, rgba(8, 28, 69, 0.95) 100%);
 }
 
 .auth-panel::before {
@@ -83,15 +83,4 @@ textarea {
     background-image: url('/images/auth-grid.svg');
     background-size: 64px 64px;
     mask-image: radial-gradient(80% 70% at 30% 20%, #000 0%, transparent 85%);
-}
-
-/*
- * Cadangan tempat agar input/textarea yang di-scroll ke tampilan (tap untuk fokus, atau scrollIntoView)
- * tidak berhenti tertutup bottom nav mengambang (tinggi ~96px + safe area). Hanya di bawah breakpoint lg,
- * tempat bottom nav itu tampil.
- */
-@media (max-width: 1023.98px) {
-    html {
-        scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
-    }
 }

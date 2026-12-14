@@ -8,6 +8,9 @@ use App\Support\Enums\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
+/**
+ * Akun administrator awal dari SEED_ADMIN_* di .env, terdaftar di semua perusahaan.
+ */
 class InitialAdminSeeder extends Seeder
 {
     public function run(): void
@@ -15,7 +18,7 @@ class InitialAdminSeeder extends Seeder
         $config = config('crm.seed_admin');
 
         if (blank($config['email'])) {
-            $this->command?->warn('SEED_ADMIN_EMAIL kosong: akun admin awal tidak dibuat.');
+            $this->command?->warn('SEED_ADMIN_EMAIL kosong: akun administrator tidak dibuat.');
 
             return;
         }
@@ -38,10 +41,10 @@ class InitialAdminSeeder extends Seeder
         ]);
 
         foreach (Company::query()->get() as $company) {
-            $company->addMember($user, Role::AdminGroup);
+            $company->addMember($user, Role::Administrator);
         }
 
-        $this->command?->info("Akun admin dibuat: {$email}");
+        $this->command?->info("Akun administrator dibuat: {$email}");
 
         if (blank($config['password'])) {
             $this->command?->warn("Kata sandi acak (tampil sekali, simpan sekarang): {$password}");
