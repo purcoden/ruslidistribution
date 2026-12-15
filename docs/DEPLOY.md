@@ -1,57 +1,69 @@
-# Deploy di VPS (Ubuntu + nginx + PHP-FPM + MySQL)
+# Deploying to a VPS (Ubuntu + nginx + PHP-FPM + MySQL)
 
-Panduan satu server. Ganti `crm.contoh.co.id` dan path sesuai server Anda.
+Single-server guide. Replace `example.com.au` and the paths to suit your server.
 
-## 1. Paket
+## 1. Packages
 
 ```bash
 sudo apt install nginx mysql-server supervisor git unzip \
   php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-gd php8.4-intl php8.4-bcmath
-# Composer dan Node.js 22 LTS dipasang terpisah.
+# Install Composer and Node.js 22 LTS separately.
 ```
 
-PHP 8.3 juga didukung. Naikkan batas unggah di `/etc/php/8.4/fpm/php.ini`
-(`upload_max_filesize = 12M`, `post_max_size = 14M`) lalu `systemctl reload php8.4-fpm`; bawaan 2 MB akan menolak foto dan dokumen. Ekstensi `gd` (foto kunjungan, PDF), `intl`, `mbstring`, `exif` wajib.
+PHP 8.3 is also supported. The `intl` and `mbstring` extensions are required.
+
+Product photos: the browser shrinks phone photos before upload, but allow some room. In
+`/etc/php/8.4/fpm/php.ini` set `upload_max_filesize = 10M`, `post_max_size = 40M` and `max_file_uploads = 20`,
+then `sudo systemctl reload php8.4-fpm`.
 
 ## 2. Database
 
 ```sql
-CREATE DATABASE crm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'crm'@'localhost' IDENTIFIED BY '<kata-sandi-kuat>';
-GRANT ALL ON crm.* TO 'crm'@'localhost';
+CREATE DATABASE rusli CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'rusli'@'localhost' IDENTIFIED BY '<strong-password>';
+GRANT ALL ON rusli.* TO 'rusli'@'localhost';
 ```
 
-## 3. Aplikasi
+## 3. Application
 
 ```bash
-sudo mkdir -p /var/www/crm && sudo chown deploy:www-data /var/www/crm
-git clone https://github.com/purcoden/crm-binagroup.git /var/www/crm && cd /var/www/crm
+sudo mkdir -p /var/www/rusli && sudo chown deploy:www-data /var/www/rusli
+git clone https://github.com/purcoden/ruslidistribution.git /var/www/rusli && cd /var/www/rusli
 cp .env.example .env && php artisan key:generate
-# Isi .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://crm.contoh.co.id, DB_*, MAIL_*,
-# SESSION_SECURE_COOKIE=true, SEED_ADMIN_EMAIL (+ SEED_ADMIN_PASSWORD atau biarkan acak)
+# Fill in .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://example.com.au, DB_*, MAIL_*,
+# SESSION_SECURE_COOKIE=true, SEED_ADMIN_EMAIL (+ SEED_ADMIN_PASSWORD, or leave it empty for a random one)
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
-php artisan migrate --force --seed        # perusahaan, role, admin awal
-php artisan storage:link                  # tidak dipakai foto (privat), aman dilewati
+php artisan migrate --force --seed        # companies, roles, initial admin
+php artisan storage:link                  # product photos are served from public/storage
 chmod -R ug+rwX storage bootstrap/cache
 php artisan crm:doctor
 ```
 
-Kosongkan `SEED_ADMIN_PASSWORD` di `.env` setelah seeding. Admin awal login lalu mengganti kata sandi dari menu **Ganti kata sandi**.
+The migrations also create the three stock locations (Shared warehouse, ANA Shop store, ANA Furniture showroom);
+rename them or add bins under **Settings → Locations**.
+
+Barcode scanning with the phone camera only works over **https** (browsers block the camera on plain http, except
+on `localhost`). The `Permissions-Policy` header allows the camera for this site only.
+
+Purchase orders are emailed to suppliers with the `MAIL_*` settings in `.env`. Without them, use "Mark as sent"
+and send the PDF yourself.
+
+Clear `SEED_ADMIN_PASSWORD` in `.env` after seeding. The initial admin signs in and changes the password via **Change password**.
 
 ## 4. nginx
 
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name crm.contoh.co.id;
-    root /var/www/crm/public;
+    server_name example.com.au;
+    root /var/www/rusli/public;
     index index.php;
 
-    ssl_certificate     /etc/letsencrypt/live/crm.contoh.co.id/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/crm.contoh.co.id/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/example.com.au/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com.au/privkey.pem;
 
-    client_max_body_size 12M;               # foto kunjungan (maks. 8 MB) dan import customer (maks. 5 MB)
+    client_max_body_size 40M;
 
     location / { try_files $uri $uri/ /index.php?$query_string; }
     location ~ \.php$ {
@@ -61,66 +73,82 @@ server {
     location ~ /\.(?!well-known).* { deny all; }
     location ~* \.(?:js|css|woff2|png|jpg|svg|ico)$ { expires 30d; access_log off; }
 }
-server { listen 80; server_name crm.contoh.co.id; return 301 https://$host$request_uri; }
+server { listen 80; server_name example.com.au; return 301 https://$host$request_uri; }
 ```
 
-Kamera dan GPS di ponsel hanya berfungsi lewat **HTTPS**. Bila nginx berada di belakang load balancer, isi `TRUSTED_PROXIES` di `.env`.
+One domain serves everything: the public site at `/` and the staff back office at `/admin-panel`.
+The staff PWA (install to home screen, scope `/admin-panel/`) only works over **HTTPS**. If nginx sits behind a load balancer, set `TRUSTED_PROXIES` in `.env`.
 
-## 5. Antrean dan scheduler (wajib)
+## 5. Queue and scheduler (required)
 
-Email, campaign, pengiriman quotation, dan penjadwalan berjalan lewat keduanya.
+Emails (such as password reset links) are sent through the queue. The scheduler prunes old activity log entries and read notifications every night (`ACTIVITY_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`), deletes unconfirmed import uploads after a day, and sends the daily low-stock and weekly expiry summaries. Times use `APP_TIMEZONE` (default Australia/Sydney). Imports need the PHP `zip` and `xmlreader` extensions.
 
-`/etc/supervisor/conf.d/crm-worker.conf`:
+`/etc/supervisor/conf.d/rusli-worker.conf`:
 
 ```ini
-[program:crm-worker]
-command=php /var/www/crm/artisan queue:work --tries=1 --max-time=3600
+[program:rusli-worker]
+command=php /var/www/rusli/artisan queue:work --tries=1 --max-time=3600
 user=www-data
 autostart=true
 autorestart=true
 stopwaitsecs=3600
-stdout_logfile=/var/log/crm-worker.log
+stdout_logfile=/var/log/rusli-worker.log
 ```
 
-Cron untuk user `www-data`:
+Cron for the `www-data` user:
 
 ```
-* * * * * cd /var/www/crm && php artisan schedule:run >> /dev/null 2>&1
-30 2 * * * /var/www/crm/scripts/backup.sh >> /var/log/crm-backup.log 2>&1
+* * * * * cd /var/www/rusli && php artisan schedule:run >> /dev/null 2>&1
+30 2 * * * /var/www/rusli/scripts/backup.sh >> /var/log/rusli-backup.log 2>&1
 ```
 
-Scheduler menjalankan: `campaigns:dispatch` (tiap menit), `quotations:expire` (00.10), `retention:scan` (06.20), `documents:expiring` (06.40), `notifications:prune` (mingguan). Email lupa kata sandi juga lewat antrean.
+Scheduled tasks live in `routes/console.php`.
 
-## 6. Email dan WhatsApp
+## 6. Email
 
-- SMTP: isi `MAIL_*`, uji `php artisan crm:mail-test alamat@anda.com`. Pasang SPF dan DKIM di DNS domain pengirim agar email blast tidak masuk spam.
-- WhatsApp: lihat bagian "Campaign dan WhatsApp" di README (token, app secret, webhook `https://crm.contoh.co.id/webhooks/whatsapp`).
+- SMTP: fill in `MAIL_*` and test with `php artisan crm:mail-test you@example.com`. Add SPF and DKIM records to the sending domain's DNS so mail doesn't land in spam.
 
-## 7. Pembaruan
+## 7. Updates
 
 ```bash
-cd /var/www/crm && ./scripts/deploy.sh
+cd /var/www/rusli && ./scripts/deploy.sh
 ```
 
-## 8. Cadangan dan pemulihan
+## 8. Backup and restore
 
-`scripts/backup.sh` membuat dump database dan arsip foto kunjungan (`storage/app/private`), menyimpan 14 hari.
-**Salin hasilnya ke lokasi lain** (rclone/S3/server kedua) dan uji pemulihan berkala:
+`scripts/backup.sh` creates a database dump and an archive of private files and product photos (`storage/app/private`, `storage/app/public`), kept for 14 days.
+**Copy the output somewhere else** (rclone/S3/a second server) and test restores regularly:
 
 ```bash
-gunzip < db-YYYYMMDD-HHMMSS.sql.gz | mysql -u crm -p crm
-tar -xzf files-YYYYMMDD-HHMMSS.tar.gz -C /var/www/crm/storage/app
+gunzip < db-YYYYMMDD-HHMMSS.sql.gz | mysql -u rusli -p rusli
+tar -xzf files-YYYYMMDD-HHMMSS.tar.gz -C /var/www/rusli/storage/app
 ```
 
-## 9. Pemantauan
+## 9. Monitoring
 
-- `GET /up` mengembalikan 200 bila aplikasi hidup (untuk uptime monitor).
-- `php artisan crm:doctor` memeriksa konfigurasi produksi; jalankan setelah setiap perubahan `.env`.
-- Log: `storage/logs/laravel.log`, `/var/log/crm-worker.log`. Pantau tabel `failed_jobs`.
+- `GET /up` returns 200 when the app is up (for uptime monitors).
+- `php artisan crm:doctor` checks the production configuration; run it after every `.env` change.
+- Logs: `storage/logs/laravel.log`, `/var/log/rusli-worker.log`. Keep an eye on the `failed_jobs` table.
 
-## 10. Keamanan: ringkasan yang sudah berlaku
+## 10. Security: what's already in place
 
-HTTPS dipaksa di produksi, cookie sesi aman, header keamanan + Content-Security-Policy, batas percobaan login,
-sesi perangkat lain keluar saat kata sandi diganti, akun nonaktif keluar seketika, kata sandi sementara wajib diganti,
-isolasi data per perusahaan (gagal tertutup), audit log yang tidak bisa diubah, webhook WhatsApp bertanda tangan HMAC,
-ekspor Excel (.xlsx) bebas injeksi rumus.
+HTTPS enforced in production, secure and encrypted session cookies, security headers + Content-Security-Policy,
+`Cache-Control: no-store` on signed-in pages, other devices signed out when a password changes, deactivated accounts
+signed out immediately, temporary passwords must be changed, per-company roles and permissions, and a locked
+Administrator role with at least one per company.
+
+Sign-in:
+
+- Failed attempts are limited three ways: email + IP (5 a minute), per account (`LOGIN_MAX_ATTEMPTS_PER_ACCOUNT`
+  in 15 minutes, from any address) and per IP (`LOGIN_MAX_ATTEMPTS_PER_IP` in 10 minutes, across accounts), plus
+  20 requests a minute per IP on the sign-in form. Every lockout is logged and the account owner and administrators
+  are notified. Trade-off: someone who knows an email can keep that account locked for 15 minutes at a time;
+  the owner can still reset their password by email.
+- Unknown emails, deactivated accounts and wrong passwords get the same message and take the same time.
+- Two-factor authentication (TOTP, RFC 6238). Secrets and recovery codes are encrypted with `APP_KEY`; each code
+  works once. Five wrong codes cancel the sign-in. **Turn it on for every administrator** (`crm:doctor` warns
+  until they have).
+- A sign-in ends after `SESSION_MAX_HOURS` (default 12) even while in use, and after `SESSION_LIFETIME` minutes idle.
+
+Changing `APP_KEY` makes stored two-factor secrets unreadable: users would need an administrator to reset their
+two-factor. Keep `APP_KEY` in your password manager.

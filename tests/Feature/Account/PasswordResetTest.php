@@ -18,7 +18,7 @@ class PasswordResetTest extends TestCase
 {
     use BuildsTenants, RefreshDatabase;
 
-    private const GENERIC = 'Jika email terdaftar, tautan atur ulang kata sandi sudah dikirim. Periksa kotak masuk dan folder spam.';
+    private const GENERIC = "If that email is registered, we've sent a password reset link. Check your inbox and spam folder.";
 
     protected function setUp(): void
     {
@@ -30,7 +30,7 @@ class PasswordResetTest extends TestCase
 
     private function user(array $attrs = []): User
     {
-        return $this->userWith(['BGT' => [Role::Sales, 'JKT']], $attrs + ['email' => 'rina@contoh.test']);
+        return $this->userWith(['SHOP' => Role::Administrator], $attrs + ['email' => 'rina@example.test']);
     }
 
     private function token(User $user): string
@@ -40,19 +40,19 @@ class PasswordResetTest extends TestCase
 
     public function test_login_page_links_to_the_flow_and_forms_render(): void
     {
-        $this->get('/login')->assertSee('Lupa kata sandi?')->assertSee(route('password.request'), false);
-        $this->get(route('password.request'))->assertOk()->assertSee('Kirim tautan');
-        $this->get(route('password.reset', ['token' => 'abc', 'email' => 'rina@contoh.test']))->assertOk()->assertSee('Buat kata sandi baru')->assertSee('rina@contoh.test');
+        $this->get('/admin-panel/login')->assertSee('Forgot password?')->assertSee(route('password.request'), false);
+        $this->get(route('password.request'))->assertOk()->assertSee('Send reset link');
+        $this->get(route('password.reset', ['token' => 'abc', 'email' => 'rina@example.test']))->assertOk()->assertSee('Set a new password')->assertSee('rina@example.test');
     }
 
     public function test_link_is_sent_only_to_active_users_with_company_access_and_the_answer_never_differs(): void
     {
         Notification::fake();
         $active = $this->user();
-        $inactive = $this->user(['email' => 'nonaktif@contoh.test', 'active' => false]);
-        $orphan = User::factory()->create(['email' => 'tanpa-perusahaan@contoh.test']);
+        $inactive = $this->user(['email' => 'inactive@example.test', 'active' => false]);
+        $orphan = User::factory()->create(['email' => 'no-company@example.test']);
 
-        foreach ([$active->email, strtoupper($inactive->email), $orphan->email, 'tidak-ada@contoh.test'] as $email) {
+        foreach ([$active->email, strtoupper($inactive->email), $orphan->email, 'nobody@example.test'] as $email) {
             $this->post(route('password.email'), ['email' => $email])->assertSessionHas('status', self::GENERIC)->assertSessionHasNoErrors();
         }
 
@@ -68,9 +68,9 @@ class PasswordResetTest extends TestCase
         $this->post(route('password.email'), ['email' => 'bukan-email'])->assertSessionHasErrors('email');
 
         for ($i = 0; $i < 5; $i++) {
-            $this->post(route('password.email'), ['email' => 'siapa@contoh.test']);
+            $this->post(route('password.email'), ['email' => 'someone@example.test']);
         }
-        $this->post(route('password.email'), ['email' => 'siapa@contoh.test'])->assertStatus(429);
+        $this->post(route('password.email'), ['email' => 'someone@example.test'])->assertStatus(429);
     }
 
     public function test_the_email_contains_a_working_one_time_link(): void
@@ -78,9 +78,9 @@ class PasswordResetTest extends TestCase
         $user = $this->user();
         $mail = (new ResetPasswordNotification('tok123'))->toMail($user);
 
-        $this->assertSame('Atur ulang kata sandi ERP BINAGROUP', $mail->subject);
+        $this->assertSame('Reset your Rusli Distributions password', $mail->subject);
         $this->assertSame(route('password.reset', ['token' => 'tok123', 'email' => $user->email]), $mail->actionUrl);
-        $this->assertStringContainsString('60 menit', implode(' ', array_map('strval', $mail->outroLines)));
+        $this->assertStringContainsString('60 minutes', implode(' ', array_map('strval', $mail->outroLines)));
     }
 
     public function test_reset_sets_the_password_clears_the_forced_change_and_ends_old_sessions(): void
@@ -91,30 +91,30 @@ class PasswordResetTest extends TestCase
         DB::table('sessions')->insert(['id' => 's1', 'user_id' => $user->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => '', 'last_activity' => time()]);
         $token = $this->token($user);
 
-        $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'Sandi-Baru-Kuat-2026', 'password_confirmation' => 'Sandi-Baru-Kuat-2026'])
-            ->assertRedirect(route('login'))->assertSessionHas('status', 'Kata sandi diganti. Silakan masuk dengan kata sandi baru.');
+        $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'New-Strong-Pass-2026', 'password_confirmation' => 'New-Strong-Pass-2026'])
+            ->assertRedirect(route('login'))->assertSessionHas('status', 'Please sign in with your new password.');
 
         $fresh = $user->fresh();
-        $this->assertTrue(Hash::check('Sandi-Baru-Kuat-2026', $fresh->password));
+        $this->assertTrue(Hash::check('New-Strong-Pass-2026', $fresh->password));
         $this->assertFalse($fresh->must_change_password);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
 
-        // Token sekali pakai, dan login dengan sandi baru berhasil.
-        $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'Sandi-Lain-Kuat-2026', 'password_confirmation' => 'Sandi-Lain-Kuat-2026'])->assertSessionHasErrors('email');
-        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'Sandi-Baru-Kuat-2026'])->assertRedirect(route('dashboard'));
+        // The token is single-use, and signing in with the new password works.
+        $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'Other-Strong-Pass-2026', 'password_confirmation' => 'Other-Strong-Pass-2026'])->assertSessionHasErrors('email');
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'New-Strong-Pass-2026'])->assertRedirect(route('dashboard'));
     }
 
     public function test_invalid_tokens_wrong_emails_inactive_accounts_and_weak_passwords_are_refused(): void
     {
         $user = $this->user();
-        $other = $this->user(['email' => 'lain@contoh.test']);
-        $strong = ['password' => 'Sandi-Baru-Kuat-2026', 'password_confirmation' => 'Sandi-Baru-Kuat-2026'];
+        $other = $this->user(['email' => 'other@example.test']);
+        $strong = ['password' => 'New-Strong-Pass-2026', 'password_confirmation' => 'New-Strong-Pass-2026'];
         $before = $user->password;
 
         $this->post(route('password.update'), ['token' => 'salah', 'email' => $user->email] + $strong)->assertSessionHasErrors('email');
-        $this->post(route('password.update'), ['token' => $this->token($user), 'email' => $other->email] + $strong)->assertSessionHasErrors('email');   // token milik orang lain
+        $this->post(route('password.update'), ['token' => $this->token($user), 'email' => $other->email] + $strong)->assertSessionHasErrors('email');   // someone else's token
         $this->post(route('password.update'), ['token' => $this->token($user), 'email' => $user->email, 'password' => 'pendek', 'password_confirmation' => 'pendek'])->assertSessionHasErrors('password');
-        $this->post(route('password.update'), ['token' => $this->token($user), 'email' => $user->email, 'password' => 'Sandi-Baru-Kuat-2026', 'password_confirmation' => 'beda'])->assertSessionHasErrors('password');
+        $this->post(route('password.update'), ['token' => $this->token($user), 'email' => $user->email, 'password' => 'New-Strong-Pass-2026', 'password_confirmation' => 'different'])->assertSessionHasErrors('password');
 
         $user->forceFill(['active' => false])->save();
         $this->post(route('password.update'), ['token' => $this->token($user), 'email' => $user->email] + $strong)->assertSessionHasErrors('email');

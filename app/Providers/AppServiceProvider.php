@@ -2,45 +2,22 @@
 
 namespace App\Providers;
 
-use App\Modules\Campaigns\Models\Campaign;
-use App\Modules\Campaigns\Models\WaMessage;
-use App\Modules\Campaigns\Models\WaNumber;
-use App\Modules\Campaigns\Support\CloudApiGateway;
-use App\Modules\Campaigns\Support\LogGateway;
-use App\Modules\Campaigns\Support\WhatsAppGateway;
-use App\Modules\Customers\Models\Customer;
-use App\Modules\Documents\Models\Document;
-use App\Modules\Messenger\Models\MessengerTask;
-use App\Modules\Organization\Support\Access;
-use App\Modules\Pipeline\Models\Opportunity;
-use App\Modules\Quotations\Models\Quotation;
-use App\Modules\Quotations\Models\RateInquiry;
-use App\Modules\Tasks\Models\Task;
-use App\Modules\Tickets\Models\Ticket;
-use App\Modules\Tickets\Support\TicketScope;
-use App\Modules\Visits\Models\LocationCorrection;
-use App\Modules\Visits\Models\Visit;
-use App\Policies\CampaignPolicy;
-use App\Policies\CustomerPolicy;
-use App\Policies\DocumentPolicy;
-use App\Policies\LocationCorrectionPolicy;
-use App\Policies\MessengerTaskPolicy;
-use App\Policies\OpportunityPolicy;
-use App\Policies\QuotationPolicy;
-use App\Policies\RateInquiryPolicy;
-use App\Policies\TaskPolicy;
-use App\Policies\TicketPolicy;
-use App\Policies\VisitPolicy;
-use App\Policies\WaMessagePolicy;
-use App\Policies\WaNumberPolicy;
+use App\Modules\Inventory\Models\StockAdjustment;
+use App\Modules\Inventory\Models\StockCount;
+use App\Modules\Inventory\Models\StockTransfer;
+use App\Modules\Purchasing\Models\GoodsReceipt;
+use App\Modules\Purchasing\Models\LandedCost;
+use App\Modules\Purchasing\Models\SupplierReturn;
+use App\Support\CompanyAccess;
 use App\Support\CompanyContext;
-use App\Support\CurrencyRegistry;
 use App\Support\ShellData;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -50,43 +27,29 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Scoped: satu instance per request atau job, sehingga aman untuk Octane dan queue worker.
+        // Scoped: one instance per request or job, so it's safe under Octane and queue workers.
         $this->app->scoped(CompanyContext::class);
-        $this->app->scoped(CurrencyRegistry::class);
-        $this->app->scoped(Access::class);
         $this->app->scoped(ShellData::class);
-        $this->app->bind(WhatsAppGateway::class, fn () => config('services.whatsapp.driver') === 'cloud' ? new CloudApiGateway : new LogGateway);
+        $this->app->scoped(CompanyAccess::class);
     }
 
     public function boot(): void
     {
-        Gate::policy(Customer::class, CustomerPolicy::class);
-        Gate::policy(Opportunity::class, OpportunityPolicy::class);
-        Gate::policy(Task::class, TaskPolicy::class);
-        Gate::policy(Document::class, DocumentPolicy::class);
-        Gate::policy(Campaign::class, CampaignPolicy::class);
-        Gate::policy(MessengerTask::class, MessengerTaskPolicy::class);
-        Gate::policy(Ticket::class, TicketPolicy::class);
-
-        // Tiket bisa dibuka dari perusahaan mana pun milik pengguna tanpa ganti perusahaan: konteks dipasang per request.
-        Route::bind('ticket', function (string $id) {
-            $user = request()->user();
-            abort_if($user === null, 404);
-
-            return app(TicketScope::class)->enter($user, (int) $id);
-        });
-        Gate::policy(WaNumber::class, WaNumberPolicy::class);
-        Gate::policy(WaMessage::class, WaMessagePolicy::class);
-        Gate::policy(Quotation::class, QuotationPolicy::class);
-        Gate::policy(RateInquiry::class, RateInquiryPolicy::class);
-        Gate::policy(Visit::class, VisitPolicy::class);
-        Gate::policy(LocationCorrection::class, LocationCorrectionPolicy::class);
+        // Short, stable names for documents referenced by stock movements.
+        Relation::morphMap([
+            'transfer' => StockTransfer::class,
+            'adjustment' => StockAdjustment::class,
+            'count' => StockCount::class,
+            'receipt' => GoodsReceipt::class,
+            'landed_cost' => LandedCost::class,
+            'supplier_return' => SupplierReturn::class,
+        ]);
 
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
         }
 
-        // Data kerangka halaman dihitung sekali per permintaan, hanya saat layout benar-benar dirender.
+        // Page shell data is computed once per request, only when the layout is actually rendered.
         View::composer(['layouts.app', 'dashboard'], function ($view): void {
             if (auth()->check() && app(CompanyContext::class)->id() !== null) {
                 $view->with(app(ShellData::class)->for(auth()->user()));
@@ -95,9 +58,13 @@ class AppServiceProvider extends ServiceProvider
 
         Date::use(CarbonImmutable::class);
 
-        // Menangkap lazy loading, atribut yang hilang, dan mass assignment liar saat pengembangan.
+        // Catch lazy loading, missing attributes and stray mass assignment during development.
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Password::defaults(fn () => Password::min(12)->mixedCase()->numbers()->uncompromised());
+
+        // Request floods per IP address, on top of the failed-attempt limits in LoginRequest.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('login|'.$request->ip()));
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor|'.$request->ip()));
     }
 }

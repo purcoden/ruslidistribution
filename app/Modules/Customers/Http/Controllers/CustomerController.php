@@ -3,237 +3,296 @@
 namespace App\Modules\Customers\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Analytics\Support\RetentionScanner;
-use App\Modules\Customers\Http\Requests\CustomerRequest;
-use App\Modules\Customers\Models\Contact;
+use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Customers\Models\Customer;
-use App\Modules\Customers\Models\DuplicateCandidate;
-use App\Modules\Customers\Support\DuplicateDetector;
-use App\Modules\Documents\Models\Document;
-use App\Modules\Organization\Models\Branch;
-use App\Modules\Organization\Support\Access;
-use App\Modules\Organization\Support\AccessLevel;
-use App\Modules\Pipeline\Models\LeadSource;
-use App\Modules\Pipeline\Support\LeadAssigner;
-use App\Modules\Quotations\Models\Quotation;
-use App\Modules\Tasks\Models\Task;
-use App\Support\Enums\CustomerStatus;
-use App\Support\Enums\EntityType;
-use App\Support\Enums\InteractionKind;
-use App\Support\Enums\Tier;
+use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Sales\Models\CustomerPrice;
+use App\Modules\Sales\Models\PaymentTerm;
+use App\Rules\ValidAbn;
+use App\Support\Abn;
+use App\Support\ChangeSummary;
+use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Customers are shared by the group (one account for all three stores); each company keeps its own
+ * profile (code, status, notes) and addresses. Staff only see customers with a profile in their company.
+ */
 class CustomerController extends Controller
 {
+    private const LABELS = ['type' => 'type', 'name' => 'name', 'contact_name' => 'contact', 'abn' => 'ABN', 'email' => 'email', 'phone' => 'phone'];
+
+    public function __construct(private readonly CompanyContext $context, private readonly ActivityLogger $logger) {}
+
     public function index(Request $request): View
     {
-        Gate::authorize('viewAny', Customer::class);
+        abort_unless($request->user()->can('customers.view'), 403);
 
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'tier' => ['nullable', 'in:A,B,C'],
-            'status' => ['nullable', 'in:prospect,active,inactive'],
-            'branch_id' => ['nullable', 'integer'],
-            'industry' => ['nullable', 'string', 'max:80'],
+            'status' => ['nullable', Rule::in(array_keys(CustomerProfile::STATUSES))],
+            'type' => ['nullable', Rule::in(array_keys(Customer::TYPES))],
         ]);
+        $term = trim($filters['q'] ?? '');
 
-        $customers = Customer::query()
-            ->visibleTo($request->user())
-            ->search($filters['q'] ?? null)
-            ->when($filters['tier'] ?? null, fn ($q, $v) => $q->where('tier', $v))
-            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
-            ->when($filters['branch_id'] ?? null, fn ($q, $v) => $q->where('branch_id', $v))
-            ->when($filters['industry'] ?? null, fn ($q, $v) => $q->where('industry', $v))
-            ->with(['owner:id,name', 'branch', 'primaryContact'])
-            ->orderBy('name')
-            ->paginate(15)
+        $profiles = CustomerProfile::query()->forCurrentCompany()
+            ->join('customers', 'customers.id', '=', 'customer_profiles.customer_id')
+            ->select('customer_profiles.*')
+            ->with('customer')
+            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('customer_profiles.status', $status))
+            ->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where('customers.type', $type))
+            ->when($term !== '', function (Builder $q) use ($term) {
+                $like = '%'.addcslashes($term, '%_\\').'%';
+                $digits = Customer::phoneDigits($term);
+                $q->where(fn (Builder $q) => $q->where('customers.name', 'like', $like)
+                    ->orWhere('customers.contact_name', 'like', $like)
+                    ->orWhere('customers.email', 'like', $like)
+                    ->orWhere('customer_profiles.code', 'like', $like)
+                    ->when($digits && strlen($digits) >= 4, fn (Builder $q) => $q->orWhere('customers.phone_digits', 'like', "%{$digits}%")
+                        ->orWhere('customers.abn', 'like', "{$digits}%")));
+            })
+            ->orderBy('customers.name')
+            ->paginate(25)
             ->withQueryString();
 
-        $canResolve = $request->user()->can('imports.approve');
-
         return view('customers.index', [
-            'pendingDuplicates' => $canResolve ? DuplicateCandidate::query()->whereNull('decision')->count() : 0,
-            'duplicateSamples' => $canResolve ? DuplicateCandidate::query()->whereNull('decision')->with(['customer:id,name,city,deleted_at'])->latest('id')->limit(3)->get() : collect(),
-            'customers' => $customers,
-            'filters' => $filters,
-            'branches' => Branch::query()->orderBy('name')->get(),
-            'industries' => Customer::query()->visibleTo($request->user())->whereNotNull('industry')->distinct()->orderBy('industry')->pluck('industry'),
-            'tiers' => Tier::cases(),
-            'statuses' => CustomerStatus::cases(),
+            'profiles' => $profiles,
+            'filters' => ['q' => $filters['q'] ?? null, 'status' => $filters['status'] ?? null, 'type' => $filters['type'] ?? null],
+            'canCreate' => $request->user()->can('customers.create'),
         ]);
     }
 
-    public function create(Request $request, Access $access): View
+    public function create(Request $request): View
     {
-        Gate::authorize('create', Customer::class);
+        abort_unless($request->user()->can('customers.create'), 403);
 
-        return view('customers.form', $this->formData($request, $access, new Customer));
+        return view('customers.form', ['customer' => null, 'profile' => null, 'nextCode' => CustomerProfile::nextCode($this->context->id())]);
     }
 
-    public function store(CustomerRequest $request, Access $access, DuplicateDetector $detector): RedirectResponse
+    /**
+     * Customers that already have this email, phone or ABN, anywhere in the group, so staff add the
+     * existing one to this company rather than creating a duplicate.
+     */
+    public function lookup(Request $request): JsonResponse
     {
-        Gate::authorize('create', Customer::class);
+        abort_unless($request->user()->can('customers.create'), 403);
 
-        $data = $this->customerAttributes($request, $access);
-
-        $matches = $request->boolean('confirm_duplicate') ? collect() : $detector->find([
-            'name' => $data['name'],
-            'npwp' => $data['npwp'] ?? null,
-            'phones' => [$request->input('contact_phone'), $request->input('contact_whatsapp')],
-            'emails' => [$request->input('contact_email')],
+        $data = $request->validate([
+            'email' => ['nullable', 'string', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'abn' => ['nullable', 'string', 'max:20'],
+            'except' => ['nullable', 'integer'],
         ]);
+        $email = filled($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : null;
+        $phone = Customer::phoneDigits($data['phone'] ?? null);
+        $abn = filled($data['abn'] ?? null) ? Abn::normalise($data['abn']) : null;
 
-        if ($matches->isNotEmpty()) {
-            return back()->withInput()->with('duplicates', $this->presentMatches($matches));
+        if (! $email && (! $phone || strlen($phone) < 8) && (! $abn || strlen($abn) !== 11)) {
+            return response()->json(['matches' => []]);
         }
 
-        $customer = DB::transaction(function () use ($data, $request): Customer {
-            $customer = new Customer($data);
-            $customer->save();
+        $companyId = $this->context->id();
+        $matches = Customer::query()
+            ->where(fn (Builder $q) => $q
+                ->when($email, fn (Builder $q) => $q->orWhere('email', $email))
+                ->when($phone && strlen($phone) >= 8, fn (Builder $q) => $q->orWhere('phone_digits', $phone))
+                ->when($abn && strlen($abn) === 11, fn (Builder $q) => $q->orWhere('abn', $abn)))
+            ->when($data['except'] ?? null, fn (Builder $q, int $id) => $q->whereKeyNot($id))
+            ->with(['profiles' => fn ($q) => $q->where('company_id', $companyId)])
+            ->limit(5)
+            ->get()
+            ->map(fn (Customer $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'match' => collect([
+                    $email && $c->email === $email ? 'email' : null,
+                    $phone && $c->phone_digits === $phone ? 'phone' : null,
+                    $abn && $c->abn === $abn ? 'ABN' : null,
+                ])->filter()->join(', '),
+                'here' => $c->profiles->isNotEmpty(),
+                'url' => $c->profiles->isNotEmpty() ? route('customers.show', $c) : null,
+                'attach' => $c->profiles->isEmpty() ? route('customers.attach', $c) : null,
+            ]);
 
-            if (filled($request->input('contact_name')) || filled($request->input('contact_phone')) || filled($request->input('contact_whatsapp')) || filled($request->input('contact_email'))) {
-                (new Contact([
-                    'customer_id' => $customer->getKey(),
-                    'name' => $request->input('contact_name') ?: $customer->name,
-                    'job_title' => $request->input('contact_title'),
-                    'phone_e164' => $request->input('contact_phone'),
-                    'whatsapp_e164' => $request->input('contact_whatsapp'),
-                    'email' => $request->input('contact_email'),
-                    'consent_source' => 'manual',
-                ]))->save();
-            }
+        return response()->json(['matches' => $matches]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('customers.create'), 403);
+
+        $data = $this->validated($request);
+        $profileData = $this->validatedProfile($request);
+
+        $customer = DB::transaction(function () use ($data, $profileData) {
+            $customer = Customer::create($data);
+            $customer->profiles()->create($profileData + ['company_id' => $this->context->id()]);
 
             return $customer;
         });
 
-        return redirect()->route('customers.show', $customer)->with('status', 'Customer disimpan.');
-    }
+        $this->logger->log(ActivityEvent::CustomerCreated, "Added customer {$customer->name} ({$profileData['code']}).");
 
-    public function show(Request $request, Customer $customer, LeadAssigner $assigner): View
-    {
-        Gate::authorize('view', $customer);
-
-        $customer->load([
-            'owner:id,name', 'branch',
-            'contacts' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('name'),
-            'opportunities' => fn ($q) => $q->with(['source', 'owner:id,name'])->latest('id'),
-            'interactions' => fn ($q) => $q->with('user:id,name')->latest('occurred_at')->limit(30),
-            'tasks' => fn ($q) => $q->open()->with('assignee:id,name')->orderBy('due_at')->limit(10),
-        ]);
-
-        return view('customers.show', [
-            'customer' => $customer,
-            'canUpdate' => Gate::allows('update', $customer),
-            'kinds' => InteractionKind::cases(),
-            'sources' => LeadSource::query()->where('active', true)->orderBy('id')->get(),
-            'documents' => $request->user()->can('documents.view') ? Document::query()->where('customer_id', $customer->getKey())->with('uploader:id,name')->latest('id')->limit(100)->get() : null,
-            'activeOpportunity' => $customer->opportunities->first(fn ($o) => ! in_array($o->stage->value, ['won', 'lost'], true)),
-            'latestQuotation' => $request->user()->can('quotations.view') ? Quotation::query()->where('customer_id', $customer->getKey())->latest('id')->first(['id', 'number', 'status', 'valid_until', 'title', 'currency', 'total']) : null,
-            'retention' => $request->user()->can('retention.view') ? [
-                'dormantDays' => (int) config('crm.retention.dormant_days'),
-                'contractDays' => (int) config('crm.retention.contract_days'),
-                'daysSinceOrder' => $customer->last_order_on ? (int) $customer->last_order_on->diffInDays(now(), true) : null,
-                'dormant' => $customer->status->value === 'active' && $customer->last_order_on !== null && $customer->last_order_on->lt(now()->subDays((int) config('crm.retention.dormant_days'))->startOfDay()),
-                'contractSoon' => $customer->contract_ends_on !== null && $customer->contract_ends_on->between(now()->startOfDay(), now()->addDays((int) config('crm.retention.contract_days'))->endOfDay()),
-                'openTask' => Task::query()->open()->where('customer_id', $customer->getKey())->where('origin', RetentionScanner::ORIGIN)->exists(),
-                'canAct' => $request->user()->can('retention.update'),
-            ] : null,
-            'canUploadDocument' => $request->user()->can('documents.create'),
-            'canDeleteDocument' => $request->user()->can('documents.delete') && Gate::allows('update', $customer),
-            'documentCategories' => Document::CATEGORIES,
-        ]);
-    }
-
-    public function edit(Request $request, Customer $customer, Access $access): View
-    {
-        Gate::authorize('update', $customer);
-
-        return view('customers.form', $this->formData($request, $access, $customer));
-    }
-
-    public function update(CustomerRequest $request, Customer $customer, Access $access): RedirectResponse
-    {
-        Gate::authorize('update', $customer);
-
-        $data = $this->customerAttributes($request, $access, $customer);
-        $customer->fill($data)->save();
-
-        return redirect()->route('customers.show', $customer)->with('status', 'Perubahan disimpan.');
-    }
-
-    public function destroy(Customer $customer): RedirectResponse
-    {
-        Gate::authorize('delete', $customer);
-
-        $customer->delete();
-
-        return redirect()->route('customers.index')->with('status', 'Customer dihapus.');
+        return to_route('customers.show', $customer)->with('status', "{$customer->name} added.");
     }
 
     /**
-     * Atribut yang boleh disimpan. Sales selalu menjadi owner customer miliknya dan tidak
-     * bisa memindahkan cabang, owner, atau titik lokasi.
-     *
-     * @return array<string, mixed>
+     * Adds a customer who already shops with another company of the group to this company.
      */
-    private function customerAttributes(CustomerRequest $request, Access $access, ?Customer $existing = null): array
+    public function attach(Request $request, Customer $customer): RedirectResponse
     {
-        $data = $request->safe()->only([
-            'entity_type', 'name', 'npwp', 'industry', 'tier', 'city', 'address', 'branch_id', 'owner_id', 'status',
-            'lat', 'lng', 'transport_modes', 'main_ports', 'commodities', 'contract_ends_on', 'last_order_on',
-        ]);
+        abort_unless($request->user()->can('customers.create'), 403);
 
-        $user = $request->user();
+        $companyId = $this->context->id();
+        $profile = $customer->profiles()->firstOrCreate(['company_id' => $companyId], ['code' => CustomerProfile::nextCode($companyId), 'status' => 'active']);
 
-        if ($access->levelFor($user) === AccessLevel::Own) {
-            $data['owner_id'] = $existing?->owner_id ?? $user->getKey();
-            $data['branch_id'] = $existing ? $existing->branch_id : $access->membership($user)?->branch_id;
-
-            // Titik lokasi jadi acuan verifikasi kunjungan: sales mengajukan koreksi, tidak mengubah langsung.
-            unset($data['lat'], $data['lng']);
+        if ($profile->wasRecentlyCreated) {
+            $this->logger->log(ActivityEvent::CustomerCreated, "Added existing customer {$customer->name} to this company ({$profile->code}).");
         }
 
-        if (! $existing) {
-            $data['status'] = $data['status'] ?? CustomerStatus::Prospect->value;
+        return to_route('customers.show', $customer)->with('status', "{$customer->name} is now a customer here.");
+    }
+
+    public function show(Request $request, Customer $customer): View
+    {
+        abort_unless($request->user()->can('customers.view'), 403);
+        $profile = $this->profileOrFail($customer)->load(['priceLevel', 'paymentTerm']);
+
+        return view('customers.show', [
+            'customer' => $customer,
+            'profile' => $profile,
+            'addresses' => $customer->addresses()->get(),
+            'otherCompanies' => $customer->profiles()->where('company_id', '!=', $this->context->id())->count(),
+            'canUpdate' => $request->user()->can('customers.update'),
+            'canDelete' => $request->user()->can('customers.delete'),
+            'pricing' => $request->user()->can('pricing.view') ? [
+                'term' => $profile->payment_term_id ? $profile->paymentTerm : PaymentTerm::defaultFor($profile->company_id),
+                'special' => CustomerPrice::query()->where('company_id', $profile->company_id)->where('customer_id', $customer->id)
+                    ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))->count(),
+            ] : null,
+        ]);
+    }
+
+    public function edit(Request $request, Customer $customer): View
+    {
+        abort_unless($request->user()->can('customers.update'), 403);
+        $profile = $this->profileOrFail($customer);
+
+        return view('customers.form', [
+            'customer' => $customer,
+            'profile' => $profile,
+            'nextCode' => null,
+            'otherCompanies' => $customer->profiles()->where('company_id', '!=', $this->context->id())->count(),
+        ]);
+    }
+
+    public function update(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($request->user()->can('customers.update'), 403);
+        $profile = $this->profileOrFail($customer);
+
+        $customer->fill($this->validated($request, $customer));
+        $profile->fill($this->validatedProfile($request, $profile));
+        $changes = [
+            ...ChangeSummary::of($customer, self::LABELS, ['type' => fn ($t) => Customer::TYPES[$t] ?? $t]),
+            ...ChangeSummary::of($profile, ['code' => 'code', 'status' => 'status', 'notes' => 'notes']),
+        ];
+
+        DB::transaction(function () use ($customer, $profile) {
+            $customer->save();
+            $profile->save();
+        });
+
+        $this->logger->log(ActivityEvent::CustomerUpdated, $changes
+            ? "Updated customer {$customer->name}: ".implode('; ', $changes).'.'
+            : "Saved customer {$customer->name} with no changes.");
+
+        return to_route('customers.show', $customer)->with('status', "{$customer->name} saved.");
+    }
+
+    /**
+     * Removes the customer from this company only. The shared record is deleted once no company uses it.
+     */
+    public function destroy(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($request->user()->can('customers.delete'), 403);
+        $profile = $this->profileOrFail($customer);
+
+        DB::transaction(function () use ($customer, $profile) {
+            $customer->addresses()->delete();
+            $profile->delete();
+
+            // Nothing else refers to a customer yet. Orders (stage 3) must be checked here once they exist.
+            if (! $customer->profiles()->exists()) {
+                $customer->delete();
+            }
+        });
+
+        $this->logger->log(ActivityEvent::CustomerUpdated, "Removed customer {$customer->name} ({$profile->code}) from this company.");
+
+        return to_route('customers.index')->with('status', "{$customer->name} removed.");
+    }
+
+    private function profileOrFail(Customer $customer): CustomerProfile
+    {
+        return $customer->profile()->first() ?? abort(404);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, ?Customer $customer = null): array
+    {
+        $request->merge([
+            'email' => filled($request->input('email')) ? mb_strtolower(trim($request->input('email'))) : null,
+            'abn' => filled($request->input('abn')) ? Abn::normalise($request->input('abn')) : null,
+        ]);
+
+        $data = $request->validate([
+            'type' => ['required', Rule::in(array_keys(Customer::TYPES))],
+            'name' => ['required', 'string', 'max:190'],
+            'contact_name' => ['nullable', 'string', 'max:120'],
+            'abn' => ['nullable', 'string', new ValidAbn],
+            'email' => ['nullable', 'email:rfc', 'max:190', Rule::unique('customers')->ignore($customer)],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +()\-]+$/'],
+        ], [
+            'name.required' => 'Please enter the customer or business name.',
+            'email.unique' => 'A customer with this email already exists. Add that customer to this company instead.',
+            'phone.regex' => 'Use digits, spaces, +, - or brackets in the phone number.',
+        ]);
+
+        if ($data['type'] === 'individual') {
+            $data['contact_name'] = null;
         }
 
         return $data;
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{code: string, status: string, notes: string|null}
      */
-    private function formData(Request $request, Access $access, Customer $customer): array
+    private function validatedProfile(Request $request, ?CustomerProfile $profile = null): array
     {
-        $isOwnLevel = $access->levelFor($request->user()) === AccessLevel::Own;
+        $companyId = $this->context->id();
+        $request->merge(['code' => filled($request->input('code')) ? strtoupper(trim($request->input('code'))) : null]);
+
+        $data = $request->validate([
+            'code' => ['nullable', 'string', 'max:20', 'regex:/^[A-Z0-9._-]+$/', Rule::unique('customer_profiles')->where('company_id', $companyId)->ignore($profile)],
+            'status' => ['nullable', Rule::in(array_keys(CustomerProfile::STATUSES))],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ], ['code.regex' => 'Use letters, numbers, dots, dashes or underscores in the code.']);
 
         return [
-            'customer' => $customer,
-            'branches' => Branch::query()->orderBy('name')->get(),
-            'owners' => $isOwnLevel ? collect() : app(LeadAssigner::class)->candidates(),
-            'restricted' => $isOwnLevel,
-            'entityTypes' => EntityType::cases(),
-            'tiers' => Tier::cases(),
-            'statuses' => CustomerStatus::cases(),
+            'code' => $data['code'] ?? $profile?->code ?? CustomerProfile::nextCode($companyId),
+            'status' => $data['status'] ?? $profile?->status ?? 'active',
+            'notes' => $data['notes'] ?? null,
         ];
-    }
-
-    /**
-     * @param  Collection<int, array{customer: Customer, matched_on: list<string>}>  $matches
-     * @return list<array{id: int, name: string, owner: ?string, reasons: string}>
-     */
-    private function presentMatches($matches): array
-    {
-        return $matches->map(fn (array $m) => [
-            'id' => $m['customer']->getKey(),
-            'name' => $m['customer']->name,
-            'owner' => $m['customer']->owner?->name,
-            'reasons' => implode(', ', $m['matched_on']),
-        ])->all();
     }
 }

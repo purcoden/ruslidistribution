@@ -8,7 +8,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Email tautan atur ulang kata sandi. Tautan berlaku sesuai auth.passwords.users.expire dan sekali pakai.
+ * Password reset link email. The link is single-use and expires per auth.passwords.users.expire.
  */
 class ResetPasswordNotification extends Notification implements ShouldQueue
 {
@@ -28,11 +28,11 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
         $minutes = (int) config('auth.passwords.users.expire');
 
         return (new MailMessage)
-            ->subject('Atur ulang kata sandi ERP BINAGROUP')
-            ->greeting('Halo '.$notifiable->name.',')
-            ->line('Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda.')
-            ->action('Atur ulang kata sandi', $url)
-            ->line("Tautan ini berlaku {$minutes} menit dan hanya bisa dipakai sekali.")
-            ->line('Jika Anda tidak memintanya, abaikan email ini; kata sandi Anda tidak berubah.');
+            ->subject('Reset your '.config('group.short_name').' password')
+            ->greeting('Hi '.$notifiable->name.',')
+            ->line('We received a request to reset the password for your account.')
+            ->action('Reset password', $url)
+            ->line("This link expires in {$minutes} minutes and can only be used once.")
+            ->line('If you didn\'t request this, you can ignore this email. Your password won\'t change.');
     }
 }

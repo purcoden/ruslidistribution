@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Modules\Catalog\Models;
+
+use App\Modules\Settings\Models\TaxCode;
+use App\Support\BelongsToCompany;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Product → variants (SKUs) → units. A product without variants still has exactly one SKU.
+ * Stock is always kept in the base unit (factor 1). Products are archived, never deleted.
+ */
+#[Fillable(['name', 'description', 'category_id', 'brand_id', 'tax_code_id', 'type', 'has_variants', 'track_expiry', 'active'])]
+class Product extends Model
+{
+    use BelongsToCompany;
+
+    public const TYPES = ['stock' => 'Stock item', 'service' => 'Service (no stock)'];
+
+    protected function casts(): array
+    {
+        return [
+            'has_variants' => 'boolean',
+            'track_expiry' => 'boolean',
+            'active' => 'boolean',
+        ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProductCategory::class, 'category_id');
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function taxCode(): BelongsTo
+    {
+        return $this->belongsTo(TaxCode::class);
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function units(): HasMany
+    {
+        return $this->hasMany(ProductUnit::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ProductPhoto::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function mainPhoto(): HasOne
+    {
+        return $this->hasOne(ProductPhoto::class)->oldestOfMany('sort');
+    }
+
+    public function isService(): bool
+    {
+        return $this->type === 'service';
+    }
+
+    public function photoUrl(): ?string
+    {
+        $path = $this->relationLoaded('mainPhoto') ? $this->mainPhoto?->path : $this->photos->first()?->path;
+
+        return $path ? Storage::disk('public')->url($path) : null;
+    }
+}

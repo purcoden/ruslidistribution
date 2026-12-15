@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Modules\Organization\Models\Company;
 use App\Support\CompanyContext;
+use App\Support\Enums\Role as BuiltinRole;
 use App\Support\RbacDefaults;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
@@ -11,10 +12,11 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Membuat izin (global) dan role (per perusahaan) dari config/rbac.php.
+ * Creates permissions (global) and built-in roles (per company) from config/rbac.php.
  *
- * Role yang sudah ada tidak ditimpa, sehingga perubahan yang dibuat admin lewat
- * layar Role & Permission aman dari seeding ulang.
+ * Existing built-in roles aren't overwritten, so changes made on the Roles & permissions screen survive
+ * re-seeding. The exception is Administrator, which is locked and always holds every permission,
+ * including those of newly added modules.
  */
 class RolePermissionSeeder extends Seeder
 {
@@ -28,46 +30,18 @@ class RolePermissionSeeder extends Seeder
 
         foreach (Company::query()->get() as $company) {
             $context->using($company, function (): void {
-                foreach (config('rbac.roles') as $roleName => $matrix) {
+                foreach (array_keys(config('rbac.roles')) as $roleName) {
                     $role = Role::findOrCreate($roleName, 'web');
 
-                    if (! $role->wasRecentlyCreated) {
-                        continue;
-                    }
-
-                    $role->syncPermissions($this->permissionsFor($matrix));
-                }
-
-                // Role kustom bawaan (Messenger, Leader Messenger, Akunting, Finance, HRD, GA).
-                foreach (config('rbac.custom_roles') as $name => [$label, $level, $permissions]) {
-                    $custom = Role::findOrCreate($name, 'web');
-
-                    if ($custom->wasRecentlyCreated) {
-                        $custom->forceFill(['label' => $label, 'access_level' => $level, 'is_custom' => true])->save();
-                        $custom->syncPermissions($permissions);
+                    if ($roleName === BuiltinRole::Administrator->value) {
+                        $role->syncPermissions(RbacDefaults::allPermissions());
+                    } elseif ($role->wasRecentlyCreated) {
+                        $role->syncPermissions(RbacDefaults::forRole($roleName));
                     }
                 }
             });
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-    }
-
-    /**
-     * @param  array<string, string>  $matrix
-     * @return list<string>
-     */
-    private function permissionsFor(array $matrix): array
-    {
-        $actions = config('rbac.actions');
-        $names = [];
-
-        foreach ($matrix as $module => $letters) {
-            foreach (str_split($letters) as $letter) {
-                $names[] = "{$module}.{$actions[$letter]}";
-            }
-        }
-
-        return $names;
     }
 }

@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'phone', 'password', 'active'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -29,7 +29,16 @@ class User extends Authenticatable
             'password' => 'hashed',
             'active' => 'boolean',
             'must_change_password' => 'boolean',
+            'last_login_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
     }
 
     public function sendPasswordResetNotification($token): void
@@ -43,15 +52,15 @@ class User extends Authenticatable
     }
 
     /**
-     * Perusahaan aktif yang boleh diakses pengguna ini, urut menurut kode.
+     * Active companies this user can access, ordered by id.
      */
     public function companies(): BelongsToMany
     {
         return $this->belongsToMany(Company::class, 'company_users')
-            ->withPivot(['branch_id', 'active'])
+            ->withPivot('active')
             ->wherePivot('active', true)
             ->where('companies.active', true)
-            ->orderBy('companies.code');
+            ->orderBy('companies.id');
     }
 
     public function membershipFor(Company|int $company): ?CompanyUser

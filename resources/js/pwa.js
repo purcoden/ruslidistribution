@@ -1,6 +1,6 @@
 /**
- * Tombol "Pasang aplikasi": memakai beforeinstallprompt (Chrome/Edge/Android) dan memberi petunjuk di iOS Safari.
- * Disembunyikan bila aplikasi sudah berjalan sebagai aplikasi terpasang.
+ * "Install app" button: uses beforeinstallprompt (Chrome/Edge/Android) and shows a hint on iOS Safari.
+ * Hidden when the app is already running as an installed app.
  */
 export default () => ({
     deferred: null,

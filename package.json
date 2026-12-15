@@ -16,12 +16,11 @@
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
     },
-    "name": "crm-binagroup",
+    "name": "ruslidistribution",
     "dependencies": {
         "@fontsource/ibm-plex-mono": "^5.1.0",
         "@fontsource/ibm-plex-sans": "^5.1.0",
-        "alpinejs": "^3.14.0",
-        "leaflet": "^1.9.4",
-        "sortablejs": "^1.15.7"
+        "@zxing/browser": "^0.2.1",
+        "alpinejs": "^3.14.0"
     }
 }

@@ -21,33 +21,33 @@ class LoginTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_page(): void
     {
-        $this->get('/dashboard')->assertRedirect('/login');
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/admin-panel/dashboard')->assertRedirect('/admin-panel/login');
+        $this->get('/admin-panel')->assertRedirect('/admin-panel/login');
     }
 
     public function test_login_page_renders(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Masuk ke akun Anda');
+        $this->get('/admin-panel/login')->assertOk()->assertSee('Sign in to your account');
     }
 
     public function test_user_can_log_in_and_reach_the_dashboard(): void
     {
-        $user = $this->userWith(['BGT' => Role::Sales], ['email' => 'sales@example.com']);
+        $user = $this->userWith(['SHOP' => Role::Administrator], ['email' => 'sales@example.com']);
 
-        $this->post('/login', ['email' => 'sales@example.com', 'password' => 'password'])
-            ->assertRedirect('/dashboard');
+        $this->post('/admin-panel/login', ['email' => 'sales@example.com', 'password' => 'password'])
+            ->assertRedirect('/admin-panel/dashboard');
 
         $this->assertAuthenticatedAs($user);
-        $this->get('/dashboard')->assertOk()->assertSee('PT Bina Global Transport');
+        $this->get('/admin-panel/dashboard')->assertOk()->assertSee('ANA Shop');
     }
 
     public function test_wrong_password_is_rejected(): void
     {
-        $this->userWith(['BGT' => Role::Sales], ['email' => 'sales@example.com']);
+        $this->userWith(['SHOP' => Role::Administrator], ['email' => 'sales@example.com']);
 
-        $this->from('/login')
-            ->post('/login', ['email' => 'sales@example.com', 'password' => 'salah'])
-            ->assertRedirect('/login')
+        $this->from('/admin-panel/login')
+            ->post('/admin-panel/login', ['email' => 'sales@example.com', 'password' => 'salah'])
+            ->assertRedirect('/admin-panel/login')
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -55,9 +55,9 @@ class LoginTest extends TestCase
 
     public function test_inactive_users_cannot_log_in(): void
     {
-        $this->userWith(['BGT' => Role::Sales], ['email' => 'off@example.com', 'active' => false]);
+        $this->userWith(['SHOP' => Role::Administrator], ['email' => 'off@example.com', 'active' => false]);
 
-        $this->post('/login', ['email' => 'off@example.com', 'password' => 'password'])
+        $this->post('/admin-panel/login', ['email' => 'off@example.com', 'password' => 'password'])
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -67,39 +67,39 @@ class LoginTest extends TestCase
     {
         User::factory()->create(['email' => 'orphan@example.com']);
 
-        $this->post('/login', ['email' => 'orphan@example.com', 'password' => 'password']);
-        $this->get('/dashboard')->assertRedirect('/login');
+        $this->post('/admin-panel/login', ['email' => 'orphan@example.com', 'password' => 'password']);
+        $this->get('/admin-panel/dashboard')->assertRedirect('/admin-panel/login');
 
         $this->assertGuest();
     }
 
     public function test_login_is_throttled_after_five_failures(): void
     {
-        $this->userWith(['BGT' => Role::Sales], ['email' => 'sales@example.com']);
+        $this->userWith(['SHOP' => Role::Administrator], ['email' => 'sales@example.com']);
 
         foreach (range(1, 5) as $ignored) {
-            $this->post('/login', ['email' => 'sales@example.com', 'password' => 'salah']);
+            $this->post('/admin-panel/login', ['email' => 'sales@example.com', 'password' => 'salah']);
         }
 
-        $this->post('/login', ['email' => 'sales@example.com', 'password' => 'password'])
+        $this->post('/admin-panel/login', ['email' => 'sales@example.com', 'password' => 'password'])
             ->assertSessionHasErrors('email');
 
-        $this->assertStringContainsString('Terlalu banyak', session('errors')->first('email'));
+        $this->assertStringContainsString('Too many sign-in attempts', session('errors')->first('email'));
         $this->assertGuest();
     }
 
     public function test_logout_ends_the_session(): void
     {
-        $user = $this->userWith(['BGT' => Role::Sales]);
+        $user = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($user)->post('/logout')->assertRedirect('/login');
+        $this->actingAs($user)->post('/admin-panel/logout')->assertRedirect('/admin-panel/login');
 
         $this->assertGuest();
     }
 
     public function test_responses_carry_security_headers(): void
     {
-        $this->get('/login')
+        $this->get('/admin-panel/login')
             ->assertHeader('X-Frame-Options', 'DENY')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
     }

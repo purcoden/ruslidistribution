@@ -3,7 +3,6 @@
 namespace App\Modules\Organization\Models;
 
 use App\Models\User;
-use App\Modules\Audit\Concerns\Auditable;
 use App\Support\CompanyContext;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,17 +10,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Keanggotaan satu pengguna di satu perusahaan. Role disimpan di tabel role milik
- * paket permission, dengan perusahaan sebagai konteks tim.
+ * One user's membership of one company. Roles live in the permission package's
+ * tables, with the company as the team context.
  *
- * Tabel ini sengaja tidak memakai BelongsToCompany: pengguna perlu membaca semua
- * keanggotaannya untuk memilih perusahaan.
+ * This table deliberately has no global scope: users need to read all their
+ * memberships to pick a company.
  */
-#[Fillable(['company_id', 'user_id', 'branch_id', 'active'])]
+#[Fillable(['company_id', 'user_id', 'active'])]
 class CompanyUser extends Model
 {
-    use Auditable;
-
     protected $table = 'company_users';
 
     protected function casts(): array
@@ -32,8 +29,8 @@ class CompanyUser extends Model
     }
 
     /**
-     * Keanggotaan di perusahaan aktif saja. Tabel ini sengaja tanpa global scope, jadi kueri daftar
-     * pengguna harus memakai scope ini agar nama pengguna perusahaan lain tidak ikut.
+     * Memberships of the current company only. The table has no global scope, so user list
+     * queries must use this scope to keep other companies' users out.
      *
      * @param  Builder<self>  $query
      */
@@ -50,10 +47,5 @@ class CompanyUser extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function branch(): BelongsTo
-    {
-        return $this->belongsTo(Branch::class)->withoutGlobalScopes();
     }
 }

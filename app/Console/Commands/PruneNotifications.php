@@ -7,15 +7,18 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Notifications\DatabaseNotification;
 
-#[Signature('notifications:prune {--days=60 : Hapus notifikasi yang sudah dibaca lebih lama dari ini}')]
-#[Description('Hapus notifikasi lama yang sudah dibaca')]
+#[Signature('notifications:prune')]
+#[Description('Delete read notifications older than crm.notifications.retention_days')]
 class PruneNotifications extends Command
 {
     public function handle(): int
     {
-        $count = DatabaseNotification::query()->whereNotNull('read_at')->where('read_at', '<', now()->subDays((int) $this->option('days')))->delete();
+        $deleted = DatabaseNotification::query()
+            ->whereNotNull('read_at')
+            ->where('created_at', '<', now()->subDays((int) config('crm.notifications.retention_days')))
+            ->delete();
 
-        $this->info("{$count} notifikasi dihapus.");
+        $this->info("Deleted {$deleted} old notifications.");
 
         return self::SUCCESS;
     }

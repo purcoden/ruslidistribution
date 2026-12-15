@@ -1,45 +1,52 @@
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-
 import Alpine from 'alpinejs';
-import kanban from './kanban';
-import field from './field';
-import quotationForm from './quotation';
-import notifications from './notifications';
 import pwa from './pwa';
-import visitMap from './visit-map';
-import emailBuilder from './email-builder';
-import jobForm from './job-form';
-import registerDialog from './dialog';
-import registerMoney from './money';
-import registerOffline from './offline-queue';
-import messengerWork from './messenger-work';
-import messengerForm from './messenger-form';
-import ticketArrive from './ticket-arrive';
-import officeReturn from './office-return';
+import notificationBell from './notifications';
+import registerIosAlert from './ios-alert';
+import sheet from './sheet';
+import cardList from './card-list';
+import productForm from './product-form';
+import customerLookup from './customer-lookup';
+import scanner from './scanner';
+import stockLines from './stock-lines';
+import stockCount from './stock-count';
+import purchaseOrder from './purchase-order';
+import goodsReceipt from './goods-receipt';
+import labelPrint from './label-print';
+import priceLines from './price-lines';
+import orderForm from './order-form';
+import pos from './pos';
+import store from './store';
 
 window.Alpine = Alpine;
-Alpine.data('kanban', kanban);
-Alpine.data('field', field);
-Alpine.data('quotationForm', quotationForm);
-Alpine.data('jobForm', jobForm);
-Alpine.data('notifications', notifications);
 Alpine.data('pwaInstall', pwa);
-Alpine.data('visitMap', visitMap);
-Alpine.data('emailBuilder', emailBuilder);
-registerDialog(Alpine);
-registerMoney(Alpine);
-registerOffline(Alpine);
-Alpine.data('messengerWork', messengerWork);
-Alpine.data('messengerForm', messengerForm);
-Alpine.data('ticketArrive', ticketArrive);
-Alpine.data('officeReturn', officeReturn);
+Alpine.data('notificationBell', notificationBell);
+Alpine.data('sheet', sheet);
+Alpine.data('cardList', cardList);
+Alpine.data('productForm', productForm);
+Alpine.data('customerLookup', customerLookup);
+Alpine.data('scanner', scanner);
+Alpine.data('stockLines', stockLines);
+Alpine.data('stockCount', stockCount);
+Alpine.data('purchaseOrder', purchaseOrder);
+Alpine.data('goodsReceipt', goodsReceipt);
+Alpine.data('labelPrint', labelPrint);
+Alpine.data('priceLines', priceLines);
+Alpine.data('orderForm', orderForm);
+Alpine.data('pos', pos);
+Alpine.data('store', store);
+registerIosAlert(Alpine);
 Alpine.start();
 
+// The app lives under /admin-panel/. Workers registered for the whole site before the move are removed,
+// so public pages are never controlled by the backoffice app.
 if ('serviceWorker' in navigator && window.isSecureContext) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    window.addEventListener('load', async () => {
+        try {
+            const old = (await navigator.serviceWorker.getRegistrations()).filter((r) => r.scope === `${window.location.origin}/`);
+            await Promise.all(old.map((r) => r.unregister()));
+            await navigator.serviceWorker.register('/sw.js', { scope: '/admin-panel/' });
+        } catch {
+            // No offline support in this browser; the app still works online.
+        }
+    });
 }

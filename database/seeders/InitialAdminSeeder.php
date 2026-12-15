@@ -8,6 +8,9 @@ use App\Support\Enums\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
+/**
+ * Initial administrator account from SEED_ADMIN_* in .env, added to every company.
+ */
 class InitialAdminSeeder extends Seeder
 {
     public function run(): void
@@ -15,7 +18,7 @@ class InitialAdminSeeder extends Seeder
         $config = config('crm.seed_admin');
 
         if (blank($config['email'])) {
-            $this->command?->warn('SEED_ADMIN_EMAIL kosong: akun admin awal tidak dibuat.');
+            $this->command?->warn('SEED_ADMIN_EMAIL is empty: administrator account not created.');
 
             return;
         }
@@ -23,7 +26,7 @@ class InitialAdminSeeder extends Seeder
         $email = Str::lower($config['email']);
 
         if (User::query()->where('email', $email)->exists()) {
-            $this->command?->info("Akun {$email} sudah ada, dilewati.");
+            $this->command?->info("Account {$email} already exists, skipped.");
 
             return;
         }
@@ -38,13 +41,13 @@ class InitialAdminSeeder extends Seeder
         ]);
 
         foreach (Company::query()->get() as $company) {
-            $company->addMember($user, Role::AdminGroup);
+            $company->addMember($user, Role::Administrator);
         }
 
-        $this->command?->info("Akun admin dibuat: {$email}");
+        $this->command?->info("Administrator account created: {$email}");
 
         if (blank($config['password'])) {
-            $this->command?->warn("Kata sandi acak (tampil sekali, simpan sekarang): {$password}");
+            $this->command?->warn("Random password (shown once, save it now): {$password}");
         }
     }
 }

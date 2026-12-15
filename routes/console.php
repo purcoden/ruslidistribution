@@ -1,16 +1,19 @@
 <?php
 
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 
-Schedule::command('quotations:expire')->dailyAt('00:10')->onOneServer();
+Schedule::command('model:prune')->dailyAt('02:10');
+Schedule::command('notifications:prune')->dailyAt('02:20');
+Schedule::command('stock:low-stock-digest')->dailyAt('06:40');
+Schedule::command('stock:expiry-digest')->weeklyOn(1, '06:50');
 
-Schedule::command('campaigns:dispatch')->everyMinute()->withoutOverlapping(5)->onOneServer();
-Schedule::command('retention:scan')->dailyAt('06:20')->onOneServer();
-Schedule::command('notifications:prune')->weeklyOn(0, '03:15')->onOneServer();
-Schedule::command('documents:expiring')->dailyAt('06:40')->onOneServer();
-Schedule::command('activity:prune')->monthlyOn(1, '03:40')->onOneServer();
-Schedule::command('leads:overdue')->hourly()->onOneServer();
-
-Schedule::command('currency:sync')->dailyAt('07:05')->onOneServer();
-
-Schedule::command('recruitment:purge')->dailyAt('03:50')->onOneServer();
+// Spreadsheets uploaded for an import that was never confirmed.
+Schedule::call(function () {
+    $disk = Storage::disk('local');
+    foreach ($disk->allFiles('imports') as $file) {
+        if ($disk->lastModified($file) < now()->subDay()->getTimestamp()) {
+            $disk->delete($file);
+        }
+    }
+})->name('imports:prune')->dailyAt('02:30');

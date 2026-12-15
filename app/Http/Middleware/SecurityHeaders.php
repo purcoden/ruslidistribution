@@ -13,19 +13,31 @@ class SecurityHeaders
         $response = $next($request);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        // Respons yang sengaja memasang kebijakan sendiri (pratinjau email, pratinjau dokumen) tidak ditimpa.
+        // Responses that deliberately set their own policy are left alone.
         if (! $response->headers->has('X-Frame-Options')) {
             $response->headers->set('X-Frame-Options', 'DENY');
         }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        // Kamera dan lokasi dipakai untuk check-in kunjungan (Fase 2).
-        $response->headers->set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=()');
+        // The camera scans barcodes (own origin only). Location and microphone stay off.
+        $response->headers->set('Permissions-Policy', 'camera=(self), geolocation=(), microphone=()');
 
-        // Browser mengabaikan header ini (dan mencatat peringatan di konsol) pada http:// selain localhost.
+        // Browsers ignore this header (and log a console warning) on http:// other than localhost.
         if ($request->isSecure() || in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true)) {
             $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         }
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
+
+        // The backoffice should never show up in search results.
+        if ($request->is('admin-panel', 'admin-panel/*')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        // Signed-in pages hold business data: never keep them in the browser or a shared proxy cache,
+        // so the Back button after signing out (or the next person on the computer) can't show them.
+        if (($request->hasSession() && $request->user() !== null) || $request->routeIs('two-factor.*')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+            $response->headers->set('Pragma', 'no-cache');
+        }
 
         if (config('crm.security.csp') && ! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', $this->policy());
@@ -39,8 +51,8 @@ class SecurityHeaders
     }
 
     /**
-     * Semua aset dilayani dari origin sendiri. 'unsafe-eval' diperlukan Alpine.js (ekspresi x-data);
-     * tidak ada skrip atau handler inline di tampilan, dan form hanya boleh dikirim ke origin sendiri.
+     * Every asset is served from our own origin. 'unsafe-eval' is required by Alpine.js (x-data expressions);
+     * views have no inline scripts or handlers, and forms may only post to our own origin.
      */
     private function policy(): string
     {
@@ -48,7 +60,7 @@ class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'unsafe-eval'",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+            "img-src 'self' data: blob:",
             "font-src 'self' data:",
             "connect-src 'self'",
             "media-src 'self' blob:",

@@ -2,56 +2,34 @@
 
 namespace Database\Seeders;
 
-use App\Modules\Organization\Models\Branch;
 use App\Modules\Organization\Models\Company;
-use App\Support\CompanyContext;
 use Illuminate\Database\Seeder;
 
+/**
+ * Businesses under the parent company (config/group.php). Existing companies are left alone,
+ * so names and settings changed in the app survive re-seeding.
+ */
 class CompanySeeder extends Seeder
 {
-    /**
-     * @var array<string, array{name: string, logo: string, margin: float, branches: array<string, string>}>
-     */
+    /** @var array<string, array{name: string, logo: string, prices_include_gst: bool, track_expiry: bool}> */
     private const COMPANIES = [
-        'BGT' => [
-            'name' => 'PT Bina Global Transport',
-            'logo' => 'images/logos/bgt.png',
-            'margin' => 10,
-            'branches' => ['JKT' => 'Jakarta', 'SBY' => 'Surabaya', 'SMG' => 'Semarang', 'MDN' => 'Medan'],
-        ],
-        'BNX' => [
-            'name' => 'PT Binex Logistic',
-            'logo' => 'images/logos/bnx.png',
-            'margin' => 10,
-            'branches' => ['JKT' => 'Jakarta', 'SBY' => 'Surabaya'],
-        ],
-        'TTL' => [
-            'name' => 'PT Total Trans Logistik',
-            'logo' => 'images/logos/ttl.png',
-            'margin' => 12,
-            'branches' => ['JKT' => 'Jakarta', 'SMG' => 'Semarang'],
-        ],
+        'SHOP' => ['name' => 'ANA Shop', 'logo' => 'images/brand/ana-shop.png', 'prices_include_gst' => true, 'track_expiry' => true],
+        // Trade price lists are usually quoted ex-GST.
+        'FOOD' => ['name' => 'ANA Food', 'logo' => 'images/brand/ana-food.png', 'prices_include_gst' => false, 'track_expiry' => true],
+        'FURN' => ['name' => 'ANA Furniture', 'logo' => 'images/brand/ana-furniture.png', 'prices_include_gst' => true, 'track_expiry' => false],
     ];
 
-    public function run(CompanyContext $context): void
+    public function run(): void
     {
         foreach (self::COMPANIES as $code => $data) {
-            $company = Company::query()->updateOrCreate(['code' => $code], [
+            Company::query()->firstOrCreate(['code' => $code], [
                 'name' => $data['name'],
                 'logo_path' => $data['logo'],
-                'quote_prefix' => "QT/{$code}",
-                'min_margin_pct' => $data['margin'],
                 'active' => true,
+                'gst_registered' => true,
+                'prices_include_gst' => $data['prices_include_gst'],
+                'track_expiry_default' => $data['track_expiry'],
             ]);
-
-            $context->using($company, function () use ($data): void {
-                foreach ($data['branches'] as $branchCode => $branchName) {
-                    Branch::query()->updateOrCreate(
-                        ['code' => $branchCode],
-                        ['name' => $branchName, 'active' => true],
-                    );
-                }
-            });
         }
     }
 }

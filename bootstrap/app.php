@@ -1,43 +1,51 @@
 <?php
 
 use App\Http\Middleware\ActionDialogResponse;
+use App\Http\Middleware\EnforceSessionAge;
 use App\Http\Middleware\EnsureCompanyContext;
-use App\Http\Middleware\LogActivity;
+use App\Http\Middleware\RecordActivity;
 use App\Http\Middleware\SecurityHeaders;
+use App\Modules\Store\Http\Middleware\StoreContext;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            Route::middleware('public')->group(base_path('routes/public.php'));
+            Route::group([], base_path('routes/store.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'company' => EnsureCompanyContext::class,
-            'activity' => LogActivity::class,
+            'store.company' => StoreContext::class,
         ]);
 
-        $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class]);
-        $middleware->authenticateSessions();
+        // Public pages (routes/public.php): security headers only, no session.
+        $middleware->group('public', [SecurityHeaders::class]);
 
-        // Di belakang nginx/load balancer: isi TRUSTED_PROXIES (daftar IP dipisah koma, atau * bila proxy tidak bisa dipastikan).
+        $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class, EnforceSessionAge::class, RecordActivity::class]);
+        $middleware->authenticateSessions();
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('store', 'store/*') ? route('store.home') : route('dashboard'));
+
+        // Behind nginx/a load balancer: set TRUSTED_PROXIES (comma-separated IPs, or * if the proxy address isn't fixed).
         if ($proxies = env('TRUSTED_PROXIES')) {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
 
-        // Webhook Meta (bertanda tangan HMAC) dan berhenti-berlangganan satu-klik (RFC 8058) datang tanpa token CSRF.
-        $middleware->validateCsrfTokens(except: ['webhooks/*', 'u/*']);
-
-        // Perusahaan aktif harus sudah terpasang sebelum route model binding berjalan.
-        // Tanpa ini, binding berjalan lebih dulu dan setiap model milik perusahaan 404.
+        // The current company must be set before route model binding runs.
+        // Otherwise binding runs first and every company-owned model 404s.
         $middleware->appendToPriorityList(after: AuthenticatesRequests::class, append: EnsureCompanyContext::class);
 
-        // Harus membungkus auth: sesi kedaluwarsa (redirect ke login) juga perlu dijawab sebagai JSON ke dialog.
+        // Must wrap auth: an expired session (redirect to login) also needs a JSON answer for the dialog.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ActionDialogResponse::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

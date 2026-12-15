@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Jabatan & izin')
+@section('title', 'Roles & permissions')
 
 @section('content')
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
     <header>
-        <a href="{{ route('users.index') }}" class="text-sm text-muted underline">← Karyawan</a>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">Jabatan &amp; izin</h1>
-        <p class="text-muted">Berlaku untuk {{ $activeCompany->name }} saja. Role Admin Group terkunci penuh. Cakupan data (milik sendiri / cabang / semua) tetap ditentukan oleh role, bukan izin ini.</p>
+        <a href="{{ route('users.index') }}" class="text-sm text-muted underline">← Users</a>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Roles &amp; permissions</h1>
+        <p class="text-muted">Applies to {{ $activeCompany->name }} only. The Administrator role is locked with every permission.</p>
     </header>
 
     <x-section-tabs group="access" active="roles.index" />
@@ -15,13 +15,12 @@
     @error('role')<p class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $message }}</p>@enderror
 
     @if ($canEdit)
-        <form method="POST" action="{{ route('roles.store') }}" class="grid gap-3 rounded-xl border border-line bg-white p-5 sm:grid-cols-4" data-confirm-title="Buat role baru?" data-confirm-message="Role kustom bisa diberi izin dan dipasang ke pengguna." data-confirm-ok="Buat">
+        <form method="POST" action="{{ route('roles.store') }}" class="grid gap-3 rounded-xl border border-line bg-white p-5 sm:grid-cols-3" data-confirm-title="Create a new role?" data-confirm-message="Custom roles can be given permissions and assigned to users." data-confirm-ok="Create">
             @csrf
-            <div class="sm:col-span-4"><h2 class="font-semibold">Role kustom baru</h2><p class="text-sm text-muted">Untuk peran di luar lima role bawaan, misalnya Pricing atau Finance.</p></div>
-            <x-field name="label" label="Nama role" required maxlength="60" placeholder="Mis. Pricing" />
-            <x-select name="access_level" label="Cakupan data" required :options="$levels" />
-            <x-select name="copy_from" label="Salin izin dari" placeholder="Mulai kosong" :options="$copyable" />
-            <div class="flex items-end"><button class="min-h-11 w-full rounded-lg border border-line bg-white px-4 font-medium">Buat role</button></div>
+            <div class="sm:col-span-3"><h2 class="font-semibold">New role</h2><p class="text-sm text-muted">For example Warehouse Staff, Cashier or Finance. Set its permissions once it's created.</p></div>
+            <x-field name="label" label="Role name" required maxlength="60" placeholder="e.g. Finance" />
+            <x-select name="copy_from" label="Copy permissions from" placeholder="Start empty" :options="$copyable" />
+            <div class="flex items-end"><button class="min-h-11 w-full rounded-lg border border-line bg-white px-4 font-medium">Create role</button></div>
         </form>
     @endif
 
@@ -30,33 +29,27 @@
             <form method="POST" action="{{ route('roles.update', $role['name']) }}" class="rounded-xl border border-line bg-white">
                 @csrf @method('PUT')
                 <div class="flex items-center justify-between gap-3 border-b border-line p-4">
-                    <h2 class="font-semibold">{{ $role['label'] }} @if ($role['locked'])<span class="ml-1 rounded bg-canvas px-2 py-0.5 text-xs font-normal text-muted">Terkunci</span>@endif @if ($role['custom'])<span class="ml-1 rounded bg-brand-50 px-2 py-0.5 text-xs font-normal text-brand-700">Kustom · {{ $levels[$role['level']] ?? '' }} · {{ $role['members'] }} pengguna</span>@endif</h2>
+                    <h2 class="font-semibold">{{ $role['label'] }} @if ($role['locked'])<span class="ml-1 rounded bg-canvas px-2 py-0.5 text-xs font-normal text-muted">Locked</span>@endif @if ($role['custom'])<span class="ml-1 rounded bg-brand-50 px-2 py-0.5 text-xs font-normal text-brand-700">Custom · {{ $role['members'] }} {{ Str::plural('user', $role['members']) }}</span>@endif</h2>
                 </div>
-                <div class="overflow-x-auto"><table class="w-full text-left text-sm">
-                    <thead class="text-xs text-muted"><tr><th class="p-3">Modul</th>@foreach ($actions as $letter => $name)<th class="p-2 text-center" title="{{ $name }}">{{ ucfirst(substr($name, 0, 3)) }}</th>@endforeach</tr></thead>
-                    <tbody>
-                        @foreach ($modules as $module => [$label, $available])
-                            <tr class="border-t border-line">
-                                <td class="p-3">{{ $label }}</td>
+                <div class="divide-y divide-line">
+                    @foreach ($modules as $module => [$label, $available])
+                        <fieldset class="px-4 py-3">
+                            <legend class="sr-only">{{ $label }}</legend>
+                            <p class="mb-2 text-sm font-medium" aria-hidden="true">{{ $label }}</p>
+                            <div class="flex flex-wrap gap-2">
                                 @foreach ($actions as $letter => $name)
-                                    <td class="p-2 text-center">
-                                        @if (str_contains($available, $letter))
-                                            <input type="checkbox" name="permissions[]" value="{{ $module }}.{{ $name }}" @checked(in_array("$module.$name", $role['has'])) @disabled($role['locked'] || ! $canEdit)
-                                                   class="size-5 rounded border-line text-brand-600" aria-label="{{ $label }}: {{ $name }}">
-                                        @endif
-                                    </td>
+                                    @continue(! str_contains($available, $letter))
+                                    <x-permission-chip :value="$module.'.'.$name" :label="$name" :module="$label" :checked="in_array($module.'.'.$name, $role['has'], true)" :disabled="$role['locked'] || ! $canEdit" />
                                 @endforeach
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table></div>
+                            </div>
+                        </fieldset>
+                    @endforeach
+                </div>
                 @if ($canEdit && ! $role['locked'])
                     <div class="flex gap-2 border-t border-line p-4">
-                        <button class="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Simpan izin</button>
+                        <button class="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Save permissions</button>
                         @if ($role['custom'])
-                            <button type="submit" formaction="{{ route('roles.destroy', $role['name']) }}" name="_method" value="DELETE" data-danger data-confirm-title="Hapus role {{ $role['label'] }}?" data-confirm-message="Hanya bisa bila tidak ada pengguna." data-confirm-ok="Hapus" class="min-h-11 rounded-lg border border-red-300 px-4 text-sm font-medium text-red-700">Hapus role</button>
-                        @else
-                            <button type="submit" formaction="{{ route('roles.reset', $role['name']) }}" class="min-h-11 rounded-lg border border-line px-4 text-sm font-medium">Kembalikan ke bawaan</button>
+                            <button type="submit" formaction="{{ route('roles.destroy', $role['name']) }}" name="_method" value="DELETE" data-danger data-confirm-title="Delete the {{ $role['label'] }} role?" data-confirm-message="Only possible when no users have this role." data-confirm-ok="Delete" class="min-h-11 rounded-lg border border-red-300 px-4 text-sm font-medium text-red-700">Delete role</button>
                         @endif
                     </div>
                 @endif

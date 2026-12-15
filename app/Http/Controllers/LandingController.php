@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Modules\Organization\Models\Company;
+use Illuminate\View\View;
+
+class LandingController extends Controller
+{
+    public function __invoke(): View
+    {
+        return view('site.home', [
+            'companies' => Company::query()->where('active', true)->orderBy('id')->get(['code', 'name', 'logo_path']),
+        ]);
+    }
+}

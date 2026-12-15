@@ -4,7 +4,9 @@ namespace App\Modules\Account\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Audit\Support\Activity;
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Activity\Support\Notifier;
+use App\Support\Enums\ActivityEvent;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,8 +17,8 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Lupa kata sandi lewat email. Tanggapan selalu sama agar alamat yang terdaftar tidak bisa ditebak;
- * hanya akun aktif dengan akses ke minimal satu perusahaan yang benar-benar dikirimi tautan.
+ * Password reset by email. The response is always the same so registered addresses can't be guessed;
+ * only active accounts with access to at least one company are actually sent a link.
  */
 class PasswordResetController extends Controller
 {
@@ -25,18 +27,24 @@ class PasswordResetController extends Controller
         return view('account.forgot-password');
     }
 
-    public function email(Request $request, Activity $activity): RedirectResponse
+    public function email(Request $request, ActivityLogger $logger): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:255']], ['email.required' => 'Isi email Anda.', 'email.email' => 'Format email tidak valid.']);
+        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:255']], ['email.required' => 'Please enter your email address.', 'email.email' => 'Please enter a valid email address.']);
 
         $user = User::query()->where('email', mb_strtolower($data['email']))->where('active', true)->first();
-        $activity->record('password_reset', 'Meminta tautan atur ulang kata sandi', $request, $user, 302, ['email' => mb_substr(mb_strtolower($data['email']), 0, 190)], false);
 
-        if ($user !== null && $user->companies()->exists()) {
+        $send = $user !== null && $user->companies()->exists();
+
+        if ($send) {
             PasswordBroker::sendResetLink(['email' => $user->email]);
         }
 
-        return back()->with('status', 'Jika email terdaftar, tautan atur ulang kata sandi sudah dikirim. Periksa kotak masuk dan folder spam.');
+        $email = mb_strtolower($data['email']);
+        $logger->log(ActivityEvent::PasswordResetRequested, $send
+            ? "Requested a password reset link for {$email}; the link was emailed."
+            : "Requested a password reset link for {$email}; nothing was sent (no active account).", ['sent' => $send], user: $user, email: $email, companyId: false);
+
+        return back()->with('status', 'If that email is registered, we\'ve sent a password reset link. Check your inbox and spam folder.');
     }
 
     public function show(Request $request, string $token): View
@@ -44,17 +52,21 @@ class PasswordResetController extends Controller
         return view('account.reset-password', ['token' => $token, 'email' => (string) $request->query('email')]);
     }
 
-    public function update(Request $request, Activity $activity): RedirectResponse
+    public function update(Request $request, ActivityLogger $logger, Notifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email:rfc'],
             'password' => ['required', 'confirmed', Password::defaults()],
-        ], ['password.confirmed' => 'Konfirmasi kata sandi tidak cocok.']);
-
-        $invalid = fn () => back()->withInput($request->only('email'))->withErrors(['email' => 'Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru.']);
+        ], ['password.confirmed' => 'The password confirmation doesn\'t match.']);
 
         $user = User::query()->where('email', mb_strtolower($data['email']))->where('active', true)->first();
+
+        $invalid = function () use ($logger, $user, $data, $request): RedirectResponse {
+            $logger->log(ActivityEvent::PasswordResetFailed, 'Password reset link rejected for '.mb_strtolower($data['email']).' (invalid or expired).', user: $user, email: $data['email'], companyId: false);
+
+            return back()->withInput($request->only('email'))->withErrors(['email' => 'This link is invalid or has expired. Please request a new one.']);
+        };
 
         if ($user === null || ! $user->companies()->exists()) {
             return $invalid();
@@ -65,7 +77,7 @@ class PasswordResetController extends Controller
             function (User $user, string $password): void {
                 $user->forceFill(['password' => $password, 'must_change_password' => false, 'remember_token' => Str::random(60)])->save();
 
-                // Semua sesi lama (termasuk milik pihak yang mencuri kata sandi lama) berakhir.
+                // End every old session, including any held by someone who stole the old password.
                 if (config('session.driver') === 'database') {
                     DB::table(config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
                 }
@@ -74,10 +86,13 @@ class PasswordResetController extends Controller
             },
         );
 
-        $activity->record($status === PasswordBroker::PASSWORD_RESET ? 'password_reset' : 'password_reset_failed', $status === PasswordBroker::PASSWORD_RESET ? 'Kata sandi diatur ulang lewat email' : 'Atur ulang kata sandi gagal', $request, $user, 302, ['email' => mb_substr($user->email, 0, 190)], false);
+        if ($status === PasswordBroker::PASSWORD_RESET) {
+            $logger->log(ActivityEvent::PasswordReset, 'Reset their password using an emailed link; all sessions were signed out.', user: $user, companyId: false);
+            $notifier->user($user, 'Your password was reset', 'Your password was reset using an emailed link. If this wasn\'t you, contact your administrator straight away.', 'security');
+        }
 
         return $status === PasswordBroker::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'Kata sandi diganti. Silakan masuk dengan kata sandi baru.')
+            ? redirect()->route('login')->with('status', 'Please sign in with your new password.')->with('status_title', 'Password changed')
             : $invalid();
     }
 }

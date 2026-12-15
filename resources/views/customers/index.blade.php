@@ -1,97 +1,95 @@
 @extends('layouts.app')
 
-@section('title', 'Customer & PIC')
+@section('title', 'Customers')
 
 @section('content')
+@php
+    use App\Modules\Customers\Models\Customer;
+    $filtered = collect($filters)->filter()->isNotEmpty();
+@endphp
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight">Customer &amp; PIC</h1>
-            <p class="text-muted">{{ $customers->total() }} customer di {{ $activeCompany->name }}</p>
+            <h1 class="text-2xl font-bold tracking-tight">Customers</h1>
+            <p class="text-muted">Customers of {{ $activeCompany->name }}. One customer account works across the group's stores.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        @if ($canCreate)
+            <div class="flex gap-2">
             @can('imports.create')
-                <a href="{{ route('customers.import.create') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">Import Excel</a>
+                <a href="{{ route('customers.accounts.index') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Web logins</a>
+                <a href="{{ route('imports.show', 'customers') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Import</a>
             @endcan
-            @can('customers.create')
-                <a href="{{ route('customers.create') }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">+ Customer baru</a>
-            @endcan
-        </div>
+            <a href="{{ route('customers.create') }}" class="flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Add customer
+            </a>
+            </div>
+        @endif
     </header>
 
-    <x-section-tabs group="customers" active="customers.index" />
-
-    @if ($pendingDuplicates > 0)
-        <section class="rounded-xl border border-amber-300 bg-amber-50 p-4" aria-label="Kemungkinan duplikat">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h2 class="font-semibold text-amber-900">{{ $pendingDuplicates }} kemungkinan duplikat menunggu keputusan</h2>
-                    <ul class="mt-1 text-sm text-amber-900">
-                        @foreach ($duplicateSamples as $d)
-                            <li>{{ $d->incoming['name'] ?? 'Baris import' }} <span class="text-amber-800">↔</span> {{ $d->customer?->name ?? 'customer terhapus' }}</li>
-                        @endforeach
-                        @if ($pendingDuplicates > $duplicateSamples->count())<li class="text-amber-800">dan {{ $pendingDuplicates - $duplicateSamples->count() }} lainnya</li>@endif
-                    </ul>
+    <section class="overflow-hidden rounded-xl border border-line bg-white" aria-label="Customer list">
+        @php($chips = array_filter([
+            'type' => $filters['type'] ? Customer::TYPES[$filters['type']] : null,
+            'status' => $filters['status'] ? \App\Modules\Customers\Models\CustomerProfile::STATUSES[$filters['status']] : null,
+        ]))
+        <x-filter-sheet :clear-url="route('customers.index')" :chips="$chips" :searching="filled($filters['q'])" class="border-b border-line p-3 lg:grid-cols-[1fr_10rem_10rem_auto]">
+            <x-slot:search>
+                <label for="q" class="mb-1.5 block text-sm font-medium max-lg:sr-only">Search</label>
+                <div class="relative">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input id="q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Name, code, email, phone or ABN" class="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 focus:border-brand-600 focus:ring-0">
                 </div>
-                @if ($duplicateSamples->first()?->import_batch_id)
-                    <a href="{{ route('customers.import.show', $duplicateSamples->first()->import_batch_id) }}#duplikat" class="flex min-h-11 items-center rounded-lg border border-amber-400 bg-white px-4 text-sm font-medium text-amber-900">Tinjau</a>
-                @endif
+            </x-slot:search>
+            <x-select name="type" label="Type" placeholder="Any type" :options="Customer::TYPES" :value="$filters['type']" />
+            <x-select name="status" label="Status" placeholder="Any status" :options="\App\Modules\Customers\Models\CustomerProfile::STATUSES" :value="$filters['status']" />
+        </x-filter-sheet>
+
+        @if ($profiles->isEmpty())
+            <div class="flex flex-col items-center gap-2 px-6 py-16 text-center">
+                <p class="font-semibold">{{ $filtered ? 'No customers match your filters' : 'No customers yet' }}</p>
+                <p class="text-sm text-muted">{{ $filtered ? 'Try a different search or filter.' : 'Add a customer, or they appear here when they order online.' }}</p>
             </div>
-        </section>
-    @endif
+        @else
+            <div class="hidden overflow-x-auto lg:block">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-canvas/60 text-xs uppercase tracking-wide text-muted">
+                        <tr>
+                            <th class="px-4 py-2.5 font-semibold">Customer</th>
+                            <th class="px-4 py-2.5 font-semibold">Code</th>
+                            <th class="px-4 py-2.5 font-semibold">Contact</th>
+                            <th class="px-4 py-2.5 font-semibold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach ($profiles as $profile)
+                            @php($c = $profile->customer)
+                            <tr class="hover:bg-canvas/40">
+                                <td class="px-4 py-3">
+                                    <a href="{{ route('customers.show', $c) }}" class="font-semibold hover:underline">{{ $c->name }}</a>
+                                    <div class="text-xs text-muted">{{ Customer::TYPES[$c->type] }}@if ($c->contact_name) · {{ $c->contact_name }}@endif @if ($c->abn) · ABN {{ $c->formattedAbn() }}@endif</div>
+                                </td>
+                                <td class="px-4 py-3 font-mono text-xs">{{ $profile->code }}</td>
+                                <td class="px-4 py-3"><div>{{ $c->email ?? '—' }}</div><div class="text-xs text-muted">{{ $c->phone }}</div></td>
+                                <td class="px-4 py-3"><x-status :tone="$profile->statusTone()">{{ \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status] }}</x-status></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
-    <form method="GET" class="grid gap-3 rounded-xl border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
-        <x-field name="q" label="Cari" :value="$filters['q'] ?? null" placeholder="Nama, kota, PIC, NPWP" class="lg:col-span-2" />
-        <x-select name="status" label="Status" :options="collect($statuses)->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()" :value="$filters['status'] ?? null" placeholder="Semua" />
-        <x-select name="tier" label="Tier" :options="collect($tiers)->mapWithKeys(fn ($t) => [$t->value => $t->value])->all()" :value="$filters['tier'] ?? null" placeholder="Semua" />
-        <x-select name="branch_id" label="Cabang" :options="$branches->pluck('name', 'id')->all()" :value="$filters['branch_id'] ?? null" placeholder="Semua" />
-        <div class="flex items-end gap-2">
-            <button type="submit" class="min-h-11 flex-1 rounded-lg bg-brand-900 px-4 text-sm font-semibold text-white hover:bg-brand-950">Terapkan</button>
-            <a href="{{ route('customers.index') }}" class="flex min-h-11 items-center px-2 text-sm text-muted underline">Reset</a>
-        </div>
-    </form>
+            <x-card-list id="customer-cards" label="Customers" :paginator="$profiles">
+                @foreach ($profiles as $profile)
+                    @php($c = $profile->customer)
+                    <x-mobile-card :href="route('customers.show', $c)" :title="$c->name" :subtitle="$c->email ?? $c->phone"
+                                   :status="$profile->status === 'active' ? null : \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status]" :tone="$profile->statusTone()"
+                                   :meta="[$profile->code, Customer::TYPES[$c->type], $c->email ? $c->phone : null]">
+                        <x-slot:media><x-avatar :name="$c->name" /></x-slot:media>
+                    </x-mobile-card>
+                @endforeach
+            </x-card-list>
 
-    <div class="overflow-x-auto rounded-xl border border-line bg-white">
-        <table class="w-full min-w-[720px] text-sm">
-            <thead>
-                <tr class="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-                    <th class="w-12 px-4 py-3 font-semibold">No.</th>
-                    <th class="px-4 py-3 font-semibold">Customer</th>
-                    <th class="px-4 py-3 font-semibold">Industri</th>
-                    <th class="px-4 py-3 font-semibold">Tier</th>
-                    <th class="px-4 py-3 font-semibold">Cabang · Owner</th>
-                    <th class="px-4 py-3 font-semibold">PIC utama</th>
-                    <th class="px-4 py-3 font-semibold">Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($customers as $customer)
-                    <tr class="border-b border-line/60 last:border-0 hover:bg-canvas/60">
-                        <td class="px-4 py-3 tabular-nums text-muted">{{ $customers->firstItem() + $loop->index }}</td>
-                        <td class="px-4 py-3">
-                            <a href="{{ route('customers.show', $customer) }}" class="font-semibold text-brand-700 hover:underline">{{ $customer->name }}</a>
-                            <div class="text-xs text-muted">{{ $customer->entity_type->label() }}@if ($customer->city) · {{ $customer->city }}@endif</div>
-                        </td>
-                        <td class="px-4 py-3">{{ $customer->industry ?? '—' }}</td>
-                        <td class="px-4 py-3 font-semibold">{{ $customer->tier?->value ?? '—' }}</td>
-                        <td class="px-4 py-3">{{ $customer->branch?->name ?? '—' }}<div class="text-xs text-muted">{{ $customer->owner?->name ?? 'Belum ditugaskan' }}</div></td>
-                        <td class="px-4 py-3">
-                            @if ($customer->primaryContact)
-                                {{ $customer->primaryContact->name }}
-                                <div class="font-mono text-xs text-muted">{{ $customer->primaryContact->phone_e164 ?? $customer->primaryContact->whatsapp_e164 ?? $customer->primaryContact->email }}</div>
-                            @else
-                                <span class="text-muted">—</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3"><span class="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold">{{ $customer->status->label() }}</span></td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="px-4 py-10 text-center text-muted">Belum ada customer yang cocok. @can('customers.create')<a class="font-medium text-brand-700 underline" href="{{ route('customers.create') }}">Tambah customer</a>@endcan</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{ $customers->links() }}
+            @if ($profiles->hasPages())<div class="hidden border-t border-line px-4 py-3 lg:block">{{ $profiles->links() }}</div>@endif
+        @endif
+    </section>
 </div>
 @endsection

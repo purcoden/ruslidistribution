@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Support\Enums\Role;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\BuildsTenants;
+use Tests\TestCase;
+
+class PublicSiteTest extends TestCase
+{
+    use BuildsTenants, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seedTenants();
+    }
+
+    public function test_landing_page_shows_the_businesses_without_starting_a_session(): void
+    {
+        $response = $this->get('/')
+            ->assertOk()
+            ->assertSee('ANA Food')
+            ->assertSee('ANA Shop')
+            ->assertSee('ANA Furniture')
+            ->assertSee('Online shop coming soon')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeaderMissing('X-Robots-Tag')
+            ->assertDontSee('manifest.webmanifest');
+
+        $this->assertSame([], $response->headers->getCookies(), 'Public pages must not set cookies.');
+    }
+
+    public function test_landing_page_does_not_offer_the_backoffice_app_to_signed_in_staff(): void
+    {
+        $this->actingAs($this->userWith(['SHOP' => Role::Administrator]))
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('Dashboard');
+    }
+
+    public function test_old_staff_addresses_redirect_to_the_admin_panel(): void
+    {
+        $this->get('/login')->assertRedirect('/admin-panel/login');
+        $this->get('/dashboard')->assertRedirect('/admin-panel/dashboard');
+        $this->get('/users/5/edit')->assertRedirect('/admin-panel/users/5/edit');
+        $this->get('/reset-password/abc123?email=sam%40example.com')->assertRedirect('/admin-panel/reset-password/abc123?email=sam%40example.com');
+    }
+
+    public function test_unknown_public_addresses_are_not_found(): void
+    {
+        $this->get('/wp-admin')->assertNotFound();
+        $this->get('/loginx')->assertNotFound();
+    }
+
+    public function test_backoffice_pages_are_kept_out_of_search_engines(): void
+    {
+        $this->get('/admin-panel/login')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+}

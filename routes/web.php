@@ -1,321 +1,330 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Modules\Account\Http\Controllers\CompanySwitchController;
 use App\Modules\Account\Http\Controllers\LoginController;
 use App\Modules\Account\Http\Controllers\PasswordController;
 use App\Modules\Account\Http\Controllers\PasswordResetController;
-use App\Modules\Analytics\Http\Controllers\DashboardController;
-use App\Modules\Analytics\Http\Controllers\ReportController;
-use App\Modules\Analytics\Http\Controllers\RetentionController;
-use App\Modules\Analytics\Http\Controllers\TargetController;
-use App\Modules\Analytics\Http\Controllers\WinLossController;
-use App\Modules\Audit\Http\Controllers\ActivityLogController;
-use App\Modules\Audit\Http\Controllers\AuditLogController;
-use App\Modules\Campaigns\Http\Controllers\CampaignActionController;
-use App\Modules\Campaigns\Http\Controllers\CampaignController;
-use App\Modules\Campaigns\Http\Controllers\CampaignPreviewController;
-use App\Modules\Campaigns\Http\Controllers\CampaignTemplateController;
-use App\Modules\Campaigns\Http\Controllers\PublicRecipientController;
-use App\Modules\Campaigns\Http\Controllers\WaInboxController;
-use App\Modules\Campaigns\Http\Controllers\WaNumberController;
-use App\Modules\Campaigns\Http\Controllers\WhatsAppWebhookController;
-use App\Modules\Customers\Http\Controllers\ContactController;
+use App\Modules\Account\Http\Controllers\SecurityController;
+use App\Modules\Account\Http\Controllers\TwoFactorChallengeController;
+use App\Modules\Activity\Http\Controllers\ActivityLogController;
+use App\Modules\Activity\Http\Controllers\NotificationController;
+use App\Modules\Catalog\Http\Controllers\BrandController;
+use App\Modules\Catalog\Http\Controllers\CategoryController;
+use App\Modules\Catalog\Http\Controllers\ProductController;
+use App\Modules\Customers\Http\Controllers\CustomerAccountController;
+use App\Modules\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Customers\Http\Controllers\CustomerController;
-use App\Modules\Customers\Http\Controllers\CustomerImportController;
-use App\Modules\Documents\Http\Controllers\DocumentController;
-use App\Modules\Messenger\Http\Controllers\MessengerController;
-use App\Modules\Messenger\Http\Controllers\MessengerFieldController;
-use App\Modules\Messenger\Http\Controllers\MessengerFileController;
-use App\Modules\Messenger\Http\Controllers\MessengerReportController;
-use App\Modules\Notifications\Http\Controllers\NotificationController;
+use App\Modules\Imports\Http\Controllers\ImportController;
+use App\Modules\Inventory\Http\Controllers\AdjustmentController;
+use App\Modules\Inventory\Http\Controllers\CountController;
+use App\Modules\Inventory\Http\Controllers\LocationController;
+use App\Modules\Inventory\Http\Controllers\StockController;
+use App\Modules\Inventory\Http\Controllers\TransferController;
+use App\Modules\Labels\Http\Controllers\LabelController;
+use App\Modules\Labels\Http\Controllers\LabelReprintController;
+use App\Modules\Labels\Http\Controllers\LabelTemplateController;
 use App\Modules\Organization\Http\Controllers\CompanyController;
 use App\Modules\Organization\Http\Controllers\RoleController;
 use App\Modules\Organization\Http\Controllers\UserController;
-use App\Modules\Pipeline\Http\Controllers\LeadInboxController;
-use App\Modules\Pipeline\Http\Controllers\OpportunityController;
-use App\Modules\Pipeline\Http\Controllers\OpportunityTransitionController;
-use App\Modules\Quotations\Http\Controllers\QuotationController;
-use App\Modules\Quotations\Http\Controllers\QuotationPdfController;
-use App\Modules\Quotations\Http\Controllers\QuotationTemplateController;
-use App\Modules\Quotations\Http\Controllers\QuotationWorkflowController;
-use App\Modules\Quotations\Http\Controllers\RateInquiryController;
-use App\Modules\Recruitment\Http\Controllers\ApplicationController;
-use App\Modules\Recruitment\Http\Controllers\CareerController;
-use App\Modules\Recruitment\Http\Controllers\ImportController;
-use App\Modules\Recruitment\Http\Controllers\JobPostingController;
-use App\Modules\Recruitment\Http\Controllers\RecommendationController;
-use App\Modules\Recruitment\Http\Controllers\RecruitmentSettingController;
-use App\Modules\Settings\Http\Controllers\CurrencyController;
-use App\Modules\Settings\Http\Controllers\UnitController;
-use App\Modules\Tasks\Http\Controllers\InteractionController;
-use App\Modules\Tasks\Http\Controllers\TaskController;
-use App\Modules\Tickets\Http\Controllers\TicketController;
-use App\Modules\Tickets\Http\Controllers\TicketFieldController;
-use App\Modules\Tickets\Http\Controllers\TicketFileController;
-use App\Modules\Tickets\Http\Controllers\TicketReportController;
-use App\Modules\Visits\Http\Controllers\FieldController;
-use App\Modules\Visits\Http\Controllers\LocationCorrectionController;
-use App\Modules\Visits\Http\Controllers\VisitAttachmentController;
-use App\Modules\Visits\Http\Controllers\VisitController;
-use App\Modules\Visits\Http\Controllers\VisitDecisionController;
-use App\Modules\Visits\Http\Controllers\VisitPhotoController;
-use App\Modules\Visits\Http\Controllers\VisitReportDraftController;
+use App\Modules\Purchasing\Http\Controllers\LandedCostController;
+use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
+use App\Modules\Purchasing\Http\Controllers\ReceiptController;
+use App\Modules\Purchasing\Http\Controllers\SuggestionController;
+use App\Modules\Purchasing\Http\Controllers\SupplierController;
+use App\Modules\Purchasing\Http\Controllers\SupplierReturnController;
+use App\Modules\Sales\Http\Controllers\CustomerPricingController;
+use App\Modules\Sales\Http\Controllers\DeliveryController;
+use App\Modules\Sales\Http\Controllers\InvoiceController;
+use App\Modules\Sales\Http\Controllers\PaymentController;
+use App\Modules\Sales\Http\Controllers\PaymentTermController;
+use App\Modules\Sales\Http\Controllers\PosController;
+use App\Modules\Sales\Http\Controllers\PriceLevelController;
+use App\Modules\Sales\Http\Controllers\PricingItemController;
+use App\Modules\Sales\Http\Controllers\ReceivablesController;
+use App\Modules\Sales\Http\Controllers\SalesOrderController;
+use App\Modules\Settings\Http\Controllers\CompanySettingsController;
+use App\Modules\Settings\Http\Controllers\TaxCodeController;
 use Illuminate\Support\Facades\Route;
 
-// Tanpa login: webhook Meta, piksel buka, dan berhenti berlangganan. Dilindungi token/tanda tangan.
-Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:60,1');
-Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1');
-Route::get('/t/o/{token}.gif', [PublicRecipientController::class, 'open'])->middleware('throttle:120,1')->name('track.open');
-Route::get('/t/c/{token}', [PublicRecipientController::class, 'click'])->middleware('throttle:120,1')->name('track.click');
-Route::get('/u/{token}', [PublicRecipientController::class, 'show'])->middleware('throttle:60,1')->name('unsubscribe.show');
-Route::post('/u/{token}', [PublicRecipientController::class, 'store'])->middleware('throttle:60,1')->name('unsubscribe.store');
+// Backoffice for staff. Public pages and redirects from the old addresses are in routes/public.php.
+Route::prefix('admin-panel')->group(function () {
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [LoginController::class, 'create'])->name('login');
+        Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
+        Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
+        Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:two-factor')->name('two-factor.verify');
 
-// Halaman karier publik per perusahaan (tanpa login). Pengiriman lamaran dibatasi dan dijaga honeypot.
-Route::get('/karier/{company}', [CareerController::class, 'index'])->middleware('throttle:60,1')->name('careers.index');
-Route::get('/karier/{company}/{slug}', [CareerController::class, 'show'])->middleware('throttle:60,1')->name('careers.show');
-Route::post('/karier/{company}/{slug}', [CareerController::class, 'apply'])->middleware('throttle:6,1')->name('careers.apply');
+        Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+        Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:5,1')->name('password.email');
+        Route::get('/reset-password/{token}', [PasswordResetController::class, 'show'])->name('password.reset');
+        Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+    });
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::middleware(['auth', 'company'])->group(function () {
+        Route::redirect('/', '/admin-panel/dashboard');
 
-    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:5,1')->name('password.email');
-    Route::get('/reset-password/{token}', [PasswordResetController::class, 'show'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
-});
+        Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::post('/company', [CompanySwitchController::class, 'update'])->name('company.switch');
 
-Route::middleware(['auth', 'company', 'activity'])->group(function () {
-    Route::redirect('/', '/dashboard');
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-    Route::post('/company', [CompanySwitchController::class, 'update'])->name('company.switch');
+        Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password.edit');
+        Route::put('/account/password', [PasswordController::class, 'update'])->middleware('throttle:10,1')->name('account.password.update');
 
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
-    Route::put('/companies/profile', [CompanyController::class, 'update'])->name('companies.update');
-    Route::post('/companies/branches', [CompanyController::class, 'storeBranch'])->name('companies.branches.store');
-    Route::put('/companies/branches/{branch}', [CompanyController::class, 'updateBranch'])->name('companies.branches.update');
+        Route::get('/account/security', [SecurityController::class, 'show'])->name('account.security');
+        Route::middleware('throttle:10,1')->prefix('account/security')->name('account.security.')->group(function () {
+            Route::post('/two-factor', [SecurityController::class, 'start'])->name('two-factor.start');
+            Route::post('/two-factor/confirm', [SecurityController::class, 'confirm'])->name('two-factor.confirm');
+            Route::delete('/two-factor/setup', [SecurityController::class, 'cancel'])->name('two-factor.cancel');
+            Route::delete('/two-factor', [SecurityController::class, 'disable'])->name('two-factor.disable');
+            Route::post('/recovery-codes', [SecurityController::class, 'regenerateCodes'])->name('recovery-codes');
+            Route::delete('/sessions', [SecurityController::class, 'signOutOthers'])->name('sessions.destroy');
+        });
 
-    // Customer dan PIC. Rute import didaftarkan sebelum resource agar tidak tertangkap {customer}.
-    Route::get('/customers/import', [CustomerImportController::class, 'create'])->name('customers.import.create');
-    Route::get('/customers/import/template', [CustomerImportController::class, 'template'])->name('customers.import.template');
-    Route::post('/customers/import', [CustomerImportController::class, 'store'])->name('customers.import.store');
-    Route::get('/imports/{batch}', [CustomerImportController::class, 'show'])->name('customers.import.show');
-    Route::post('/duplicates/{candidate}/resolve', [CustomerImportController::class, 'resolve'])->name('customers.duplicates.resolve');
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('products.show');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+        Route::post('/products/{product}/archive', [ProductController::class, 'archive'])->whereNumber('product')->name('products.archive');
+        Route::post('/products/{product}/restore', [ProductController::class, 'restore'])->whereNumber('product')->name('products.restore');
 
-    Route::resource('customers', CustomerController::class);
-    Route::post('/customers/{customer}/contacts', [ContactController::class, 'store'])->name('customers.contacts.store');
-    Route::patch('/customers/{customer}/contacts/{contact}', [ContactController::class, 'update'])->name('customers.contacts.update');
-    Route::delete('/customers/{customer}/contacts/{contact}', [ContactController::class, 'destroy'])->name('customers.contacts.destroy');
-    Route::post('/customers/{customer}/interactions', [InteractionController::class, 'store'])->name('customers.interactions.store');
+        Route::get('/products/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('/products/categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('/products/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/products/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
-    // Pipeline dan Inbox Lead.
-    Route::get('/pipeline', [OpportunityController::class, 'index'])->name('pipeline.index');
-    Route::get('/opportunities/create', [OpportunityController::class, 'create'])->name('opportunities.create');
-    Route::post('/opportunities', [OpportunityController::class, 'store'])->name('opportunities.store');
-    Route::get('/opportunities/{opportunity}', [OpportunityController::class, 'show'])->name('opportunities.show');
-    Route::patch('/opportunities/{opportunity}', [OpportunityController::class, 'update'])->name('opportunities.update');
-    Route::post('/opportunities/{opportunity}/transition', [OpportunityTransitionController::class, 'store'])->name('opportunities.transition');
+        Route::get('/products/brands', [BrandController::class, 'index'])->name('brands.index');
+        Route::post('/products/brands', [BrandController::class, 'store'])->name('brands.store');
+        Route::put('/products/brands/{brand}', [BrandController::class, 'update'])->name('brands.update');
+        Route::delete('/products/brands/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
 
-    Route::get('/leads', [LeadInboxController::class, 'index'])->name('leads.inbox');
-    Route::post('/leads/assign-all', [LeadInboxController::class, 'assignAll'])->name('leads.assign-all');
-    Route::post('/leads/{opportunity}/assign', [LeadInboxController::class, 'assign'])->name('leads.assign');
+        Route::prefix('stock')->name('stock.')->group(function () {
+            Route::get('/', [StockController::class, 'index'])->name('index');
+            Route::get('/lookup', [StockController::class, 'lookup'])->middleware('throttle:120,1')->name('lookup');
+            Route::get('/expiry', [StockController::class, 'expiry'])->name('expiry');
+            Route::get('/items/{variant}', [StockController::class, 'card'])->name('card');
+            Route::put('/items/{variant}/locations/{location}', [StockController::class, 'updateSettings'])->name('settings');
 
-    // Task.
-    Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
-    Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
-    Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
+            Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
+            Route::get('/transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+            Route::post('/transfers', [TransferController::class, 'store'])->name('transfers.store');
+            Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
+            Route::get('/transfers/{transfer}/edit', [TransferController::class, 'edit'])->name('transfers.edit');
+            Route::put('/transfers/{transfer}', [TransferController::class, 'update'])->name('transfers.update');
+            Route::post('/transfers/{transfer}/send', [TransferController::class, 'send'])->name('transfers.send');
+            Route::post('/transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('transfers.receive');
+            Route::post('/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
 
-    // Kunjungan lapangan.
-    Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store'))->name('csrf-token');
-    // Tiket IT.
-    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
-    Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
-    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
-    Route::get('/tickets/my', [TicketFieldController::class, 'my'])->name('tickets.my');
-    Route::get('/tickets/work/{id}', [TicketFieldController::class, 'work'])->whereNumber('id')->name('tickets.work');
-    Route::post('/tickets/work/{id}/arrive', [TicketFieldController::class, 'arrive'])->whereNumber('id')->middleware('throttle:120,1')->name('tickets.arrive');
-    Route::post('/tickets/work/{id}/start', [TicketFieldController::class, 'start'])->whereNumber('id')->name('tickets.work.start');
-    Route::post('/tickets/work/{id}/block', [TicketFieldController::class, 'block'])->whereNumber('id')->name('tickets.work.block');
-    Route::post('/tickets/work/{id}/resolve', [TicketFieldController::class, 'resolve'])->whereNumber('id')->name('tickets.work.resolve');
-    Route::get('/tickets/files/{id}', [TicketFileController::class, 'show'])->whereNumber('id')->name('tickets.file');
-    Route::get('/tickets/report', [TicketReportController::class, 'index'])->name('tickets.report');
-    Route::get('/tickets/report/export', [TicketReportController::class, 'export'])->middleware('throttle:10,1')->name('tickets.report.export');
-    Route::get('/tickets/report/pdf', [TicketReportController::class, 'pdf'])->middleware('throttle:10,1')->name('tickets.report.pdf');
-    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->whereNumber('ticket')->name('tickets.show');
-    Route::post('/tickets/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('tickets.assign');
-    Route::post('/tickets/{ticket}/start', [TicketController::class, 'start'])->whereNumber('ticket')->name('tickets.start');
-    Route::post('/tickets/{ticket}/block', [TicketController::class, 'block'])->whereNumber('ticket')->name('tickets.block');
-    Route::post('/tickets/{ticket}/resolve', [TicketController::class, 'resolve'])->whereNumber('ticket')->name('tickets.resolve');
-    Route::post('/tickets/{ticket}/comment', [TicketController::class, 'comment'])->whereNumber('ticket')->middleware('throttle:60,1')->name('tickets.comment');
-    Route::post('/tickets/{ticket}/reopen', [TicketController::class, 'reopen'])->whereNumber('ticket')->name('tickets.reopen');
-    Route::post('/tickets/{ticket}/cancel', [TicketController::class, 'cancel'])->whereNumber('ticket')->name('tickets.cancel');
+            Route::get('/adjustments', [AdjustmentController::class, 'index'])->name('adjustments.index');
+            Route::get('/adjustments/create', [AdjustmentController::class, 'create'])->name('adjustments.create');
+            Route::post('/adjustments', [AdjustmentController::class, 'store'])->name('adjustments.store');
+            Route::get('/adjustments/{adjustment}', [AdjustmentController::class, 'show'])->name('adjustments.show');
+            Route::post('/adjustments/{adjustment}/approve', [AdjustmentController::class, 'approve'])->name('adjustments.approve');
+            Route::post('/adjustments/{adjustment}/reject', [AdjustmentController::class, 'reject'])->name('adjustments.reject');
 
-    Route::get('/messenger', [MessengerController::class, 'index'])->name('messenger.index');
-    Route::get('/messenger/create', [MessengerController::class, 'create'])->name('messenger.create');
-    Route::post('/messenger', [MessengerController::class, 'store'])->name('messenger.store');
-    Route::get('/messenger/my', [MessengerFieldController::class, 'my'])->name('messenger.my');
-    Route::get('/messenger/report', [MessengerReportController::class, 'index'])->name('messenger.report');
-    Route::get('/messenger/report/export', [MessengerReportController::class, 'export'])->middleware('throttle:10,1')->name('messenger.report.export');
-    Route::get('/messenger/report/pdf', [MessengerReportController::class, 'pdf'])->middleware('throttle:10,1')->name('messenger.report.pdf');
-    Route::get('/messenger/work/{id}', [MessengerFieldController::class, 'work'])->whereNumber('id')->name('messenger.work');
-    Route::post('/messenger/work/{id}/checkpoint', [MessengerFieldController::class, 'checkpoint'])->whereNumber('id')->middleware('throttle:120,1')->name('messenger.checkpoint');
-    Route::get('/messenger/stops/{stop}/photo', [MessengerFileController::class, 'photo'])->name('messenger.stop.photo');
-    Route::get('/messenger/stops/{stop}/signature', [MessengerFileController::class, 'signature'])->name('messenger.stop.signature');
-    Route::get('/messenger/{task}', [MessengerController::class, 'show'])->whereNumber('task')->name('messenger.show');
-    Route::post('/messenger/{task}/assign', [MessengerController::class, 'assign'])->whereNumber('task')->name('messenger.assign');
-    Route::post('/messenger/{task}/cancel', [MessengerController::class, 'cancel'])->whereNumber('task')->name('messenger.cancel');
-    Route::get('/visits', [VisitController::class, 'index'])->name('visits.index');
-    Route::get('/visits/create', [VisitController::class, 'create'])->name('visits.create');
-    Route::post('/visits', [VisitController::class, 'store'])->name('visits.store');
-    Route::get('/visits/{visit}', [VisitController::class, 'show'])->name('visits.show');
-    Route::get('/visits/{visit}/attachments/{attachment}', [VisitAttachmentController::class, 'show'])->name('visits.attachment');
-    Route::get('/visits/{visit}/photo', [VisitPhotoController::class, 'show'])->name('visits.photo');
-    Route::patch('/visits/{visit}/approval', [VisitDecisionController::class, 'approval'])->name('visits.approval');
-    Route::post('/visits/plan', [VisitDecisionController::class, 'plan'])->name('visits.plan');
-    Route::post('/visits/{visit}/clarify', [VisitDecisionController::class, 'clarify'])->name('visits.clarify');
-    Route::post('/visits/{visit}/clarification', [VisitDecisionController::class, 'answer'])->name('visits.clarification');
-    Route::patch('/visits/{visit}/review', [VisitDecisionController::class, 'review'])->name('visits.review');
-    Route::get('/visits/{visit}/check-in', [FieldController::class, 'checkIn'])->name('visits.check-in');
-    Route::post('/visits/{visit}/check-in', [FieldController::class, 'storeCheckIn'])->middleware('throttle:20,1')->name('visits.check-in.store');
-    Route::post('/visits/{visit}/return', [FieldController::class, 'returnToOffice'])->middleware('throttle:20,1')->name('visits.return');
-    Route::get('/visits/{visit}/check-out', [FieldController::class, 'checkOut'])->name('visits.check-out');
-    Route::post('/visits/{visit}/report-draft', VisitReportDraftController::class)->middleware('throttle:10,1')->name('visits.report-draft');
-    Route::post('/visits/{visit}/check-out', [FieldController::class, 'storeCheckOut'])->middleware('throttle:20,1')->name('visits.check-out.store');
+            Route::get('/counts', [CountController::class, 'index'])->name('counts.index');
+            Route::post('/counts', [CountController::class, 'store'])->name('counts.store');
+            Route::get('/counts/{count}', [CountController::class, 'show'])->name('counts.show');
+            Route::post('/counts/{count}/lines', [CountController::class, 'record'])->middleware('throttle:240,1')->name('counts.lines.store');
+            Route::delete('/counts/{count}/lines/{line}', [CountController::class, 'removeLine'])->name('counts.lines.destroy');
+            Route::post('/counts/{count}/submit', [CountController::class, 'submit'])->name('counts.submit');
+            Route::post('/counts/{count}/reopen', [CountController::class, 'reopen'])->name('counts.reopen');
+            Route::post('/counts/{count}/approve', [CountController::class, 'approve'])->name('counts.approve');
+            Route::post('/counts/{count}/cancel', [CountController::class, 'cancel'])->name('counts.cancel');
+        });
 
-    Route::get('/location-corrections', [LocationCorrectionController::class, 'index'])->name('corrections.index');
-    Route::post('/customers/{customer}/location-correction', [LocationCorrectionController::class, 'store'])->name('corrections.store');
-    Route::patch('/location-corrections/{correction}', [LocationCorrectionController::class, 'update'])->name('corrections.update');
+        Route::prefix('import/{type}')->name('imports.')->whereIn('type', ['products', 'suppliers', 'customers'])->group(function () {
+            Route::get('/', [ImportController::class, 'show'])->name('show');
+            Route::get('/template.{format}', [ImportController::class, 'template'])->whereIn('format', ['xlsx', 'csv'])->name('template');
+            Route::post('/', [ImportController::class, 'upload'])->middleware('throttle:20,1')->name('upload');
+            Route::get('/{token}', [ImportController::class, 'preview'])->whereUuid('token')->name('preview');
+            Route::post('/{token}', [ImportController::class, 'run'])->whereUuid('token')->name('run');
+        });
 
-    // Rate inquiry dan quotation.
-    Route::get('/rate-inquiries', [RateInquiryController::class, 'index'])->name('rate-inquiries.index');
-    Route::get('/rate-inquiries/create', [RateInquiryController::class, 'create'])->name('rate-inquiries.create');
-    Route::post('/rate-inquiries', [RateInquiryController::class, 'store'])->name('rate-inquiries.store');
-    Route::get('/rate-inquiries/{inquiry}', [RateInquiryController::class, 'show'])->name('rate-inquiries.show');
-    Route::patch('/rate-inquiries/{inquiry}/answer', [RateInquiryController::class, 'answer'])->name('rate-inquiries.answer');
-    Route::patch('/rate-inquiries/{inquiry}/close', [RateInquiryController::class, 'close'])->name('rate-inquiries.close');
+        Route::prefix('labels')->name('labels.')->group(function () {
+            Route::get('/', [LabelController::class, 'create'])->name('print');
+            Route::post('/', [LabelController::class, 'print'])->middleware('throttle:30,1')->name('pdf');
+            Route::get('/items', [LabelController::class, 'items'])->middleware('throttle:120,1')->name('items');
+            Route::get('/reprint', [LabelReprintController::class, 'index'])->name('reprints');
+            Route::delete('/reprint', [LabelReprintController::class, 'clear'])->name('reprints.clear');
+            Route::delete('/reprint/{reprint}', [LabelReprintController::class, 'destroy'])->name('reprints.destroy');
+            Route::get('/templates', [LabelTemplateController::class, 'index'])->name('templates.index');
+            Route::get('/templates/create', [LabelTemplateController::class, 'create'])->name('templates.create');
+            Route::post('/templates', [LabelTemplateController::class, 'store'])->name('templates.store');
+            Route::get('/templates/{template}', [LabelTemplateController::class, 'edit'])->name('templates.edit');
+            Route::put('/templates/{template}', [LabelTemplateController::class, 'update'])->name('templates.update');
+            Route::delete('/templates/{template}', [LabelTemplateController::class, 'destroy'])->name('templates.destroy');
+        });
 
-    Route::resource('quotations', QuotationController::class)->except('index')->names('quotations');
-    Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');
-    Route::get('/quotations/{quotation}/pdf', [QuotationPdfController::class, 'show'])->name('quotations.pdf');
-    Route::post('/quotations/{quotation}/submit', [QuotationWorkflowController::class, 'submit'])->name('quotations.submit');
-    Route::patch('/quotations/{quotation}/approval', [QuotationWorkflowController::class, 'approval'])->name('quotations.approval');
-    Route::post('/quotations/{quotation}/send', [QuotationWorkflowController::class, 'send'])->name('quotations.send');
-    Route::post('/quotations/{quotation}/revise', [QuotationWorkflowController::class, 'revise'])->name('quotations.revise');
-    Route::post('/quotations/{quotation}/email', [QuotationWorkflowController::class, 'email'])->middleware('throttle:20,1')->name('quotations.email');
-    Route::post('/quotations/{quotation}/template', [QuotationTemplateController::class, 'store'])->name('quotations.template.store');
-    Route::delete('/quotation-templates/{template}', [QuotationTemplateController::class, 'destroy'])->name('quotations.template.destroy');
-    Route::patch('/quotations/{quotation}/decision', [QuotationWorkflowController::class, 'decision'])->name('quotations.decision');
+        Route::prefix('purchasing')->name('purchasing.')->group(function () {
+            Route::get('/orders', [PurchaseOrderController::class, 'index'])->name('orders.index');
+            Route::get('/orders/create', [PurchaseOrderController::class, 'create'])->name('orders.create');
+            Route::get('/orders/items', [PurchaseOrderController::class, 'items'])->middleware('throttle:120,1')->name('orders.items');
+            Route::post('/orders', [PurchaseOrderController::class, 'store'])->name('orders.store');
+            Route::get('/orders/{order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
+            Route::get('/orders/{order}/edit', [PurchaseOrderController::class, 'edit'])->name('orders.edit');
+            Route::put('/orders/{order}', [PurchaseOrderController::class, 'update'])->name('orders.update');
+            Route::get('/orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->name('orders.pdf');
+            Route::post('/orders/{order}/submit', [PurchaseOrderController::class, 'submit'])->name('orders.submit');
+            Route::post('/orders/{order}/approve', [PurchaseOrderController::class, 'approve'])->name('orders.approve');
+            Route::post('/orders/{order}/reject', [PurchaseOrderController::class, 'reject'])->name('orders.reject');
+            Route::post('/orders/{order}/send', [PurchaseOrderController::class, 'send'])->middleware('throttle:20,1')->name('orders.send');
+            Route::post('/orders/{order}/cancel', [PurchaseOrderController::class, 'cancel'])->name('orders.cancel');
+            Route::post('/orders/{order}/close', [PurchaseOrderController::class, 'close'])->name('orders.close');
 
-    // Campaign, nomor WhatsApp, dan inbox.
-    Route::post('/campaigns/preview', [CampaignPreviewController::class, 'draft'])->middleware('throttle:60,1')->name('campaigns.preview');
-    Route::get('/campaigns/{campaign}/preview', [CampaignPreviewController::class, 'saved'])->name('campaigns.preview.saved');
-    Route::post('/campaigns/{campaign}/template', [CampaignTemplateController::class, 'store'])->name('campaigns.template.store');
-    Route::delete('/campaign-templates/{template}', [CampaignTemplateController::class, 'destroy'])->name('campaigns.template.destroy');
-    Route::resource('campaigns', CampaignController::class);
-    Route::post('/campaigns/{campaign}/schedule', [CampaignActionController::class, 'schedule'])->name('campaigns.schedule');
-    Route::patch('/campaigns/{campaign}/approval', [CampaignActionController::class, 'approval'])->name('campaigns.approval');
-    Route::post('/campaigns/{campaign}/pause', [CampaignActionController::class, 'pause'])->name('campaigns.pause');
-    Route::post('/campaigns/{campaign}/resume', [CampaignActionController::class, 'resume'])->name('campaigns.resume');
-    Route::post('/campaigns/{campaign}/cancel', [CampaignActionController::class, 'cancel'])->name('campaigns.cancel');
-    Route::post('/campaigns/{campaign}/retry', [CampaignActionController::class, 'retry'])->name('campaigns.retry');
-    Route::post('/campaigns/{campaign}/test', [CampaignActionController::class, 'test'])->middleware('throttle:10,1')->name('campaigns.test');
-    Route::patch('/campaigns/{campaign}/recipients/{recipient}/replied', [CampaignActionController::class, 'markReplied'])->name('campaigns.recipients.replied');
+            Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts.index');
+            Route::get('/orders/{order}/receive', [ReceiptController::class, 'create'])->name('receipts.create');
+            Route::post('/orders/{order}/receive', [ReceiptController::class, 'store'])->name('receipts.store');
+            Route::get('/receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
+            Route::get('/receipts/{receipt}/photo', [ReceiptController::class, 'photo'])->name('receipts.photo');
 
-    Route::get('/wa-numbers', [WaNumberController::class, 'index'])->name('wa-numbers.index');
-    Route::post('/wa-numbers', [WaNumberController::class, 'store'])->name('wa-numbers.store');
-    Route::patch('/wa-numbers/{number}/toggle', [WaNumberController::class, 'toggle'])->name('wa-numbers.toggle');
+            Route::get('/orders/{order}/costs/create', [LandedCostController::class, 'create'])->name('costs.create');
+            Route::post('/orders/{order}/costs', [LandedCostController::class, 'store'])->name('costs.store');
+            Route::get('/costs/{cost}', [LandedCostController::class, 'show'])->name('costs.show');
 
-    Route::get('/wa-inbox', [WaInboxController::class, 'index'])->name('wa-inbox.index');
-    Route::post('/wa-inbox/{message}/reply', [WaInboxController::class, 'reply'])->middleware('throttle:30,1')->name('wa-inbox.reply');
-    Route::patch('/wa-inbox/{message}/handle', [WaInboxController::class, 'handle'])->name('wa-inbox.handle');
+            Route::get('/returns', [SupplierReturnController::class, 'index'])->name('returns.index');
+            Route::get('/returns/create', [SupplierReturnController::class, 'create'])->name('returns.create');
+            Route::post('/returns', [SupplierReturnController::class, 'store'])->name('returns.store');
+            Route::get('/returns/{return}', [SupplierReturnController::class, 'show'])->name('returns.show');
 
-    // Target, analisis, retensi, laporan.
-    Route::get('/targets', [TargetController::class, 'index'])->name('targets.index');
-    Route::put('/targets', [TargetController::class, 'update'])->name('targets.update');
-    Route::post('/targets/submit', [TargetController::class, 'submit'])->name('targets.submit');
-    Route::post('/targets/decide', [TargetController::class, 'decide'])->name('targets.decide');
-    Route::post('/targets/copy', [TargetController::class, 'copy'])->name('targets.copy');
-    Route::post('/targets/distribute', [TargetController::class, 'distribute'])->name('targets.distribute');
-    Route::get('/analytics/win-loss', WinLossController::class)->name('analytics.win-loss');
-    Route::get('/retention', [RetentionController::class, 'index'])->name('retention.index');
-    Route::post('/retention/{customer}/task', [RetentionController::class, 'task'])->name('retention.task');
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/{report}/export', [ReportController::class, 'export'])->middleware('throttle:20,1')->name('reports.export');
+            Route::get('/suggestions', [SuggestionController::class, 'index'])->name('suggestions.index');
+            Route::post('/suggestions', [SuggestionController::class, 'store'])->name('suggestions.store');
+        });
 
-    // Akun, pengguna, role, audit.
-    Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password.edit');
-    Route::put('/account/password', [PasswordController::class, 'update'])->middleware('throttle:10,1')->name('account.password.update');
+        Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
+        Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('/suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
+        Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
 
-    Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
-    Route::post('/users', [UserController::class, 'store'])->name('users.store');
-    Route::get('/users/{membership}/edit', [UserController::class, 'edit'])->name('users.edit');
-    Route::put('/users/{membership}', [UserController::class, 'update'])->name('users.update');
-    Route::post('/users/{membership}/reset-password', [UserController::class, 'resetPassword'])->middleware('throttle:10,1')->name('users.reset-password');
+        Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/accounts', [CustomerAccountController::class, 'index'])->name('customers.accounts.index');
+        Route::post('/customers/accounts/{account}/approve', [CustomerAccountController::class, 'approve'])->name('customers.accounts.approve');
+        Route::post('/customers/accounts/{account}/disable', [CustomerAccountController::class, 'disable'])->name('customers.accounts.disable');
+        Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->middleware('throttle:60,1')->name('customers.lookup');
+        Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+        Route::post('/customers/{customer}/attach', [CustomerController::class, 'attach'])->name('customers.attach');
+        Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
+        Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+        Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+        Route::get('/customers/{customer}/pricing', [CustomerPricingController::class, 'edit'])->name('customers.pricing.edit');
+        Route::put('/customers/{customer}/pricing', [CustomerPricingController::class, 'update'])->name('customers.pricing.update');
+        Route::get('/pricing/items', PricingItemController::class)->middleware('throttle:120,1')->name('pricing.items');
+        Route::prefix('/customers/{customer}/addresses')->name('customers.addresses.')->group(function () {
+            Route::get('/create', [CustomerAddressController::class, 'create'])->name('create');
+            Route::post('/', [CustomerAddressController::class, 'store'])->name('store');
+            Route::get('/{address}/edit', [CustomerAddressController::class, 'edit'])->name('edit');
+            Route::put('/{address}', [CustomerAddressController::class, 'update'])->name('update');
+            Route::post('/{address}/default', [CustomerAddressController::class, 'makeDefault'])->name('default');
+            Route::delete('/{address}', [CustomerAddressController::class, 'destroy'])->name('destroy');
+        });
 
-    Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
-    Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
-    Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
-    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
-    Route::post('/roles/{role}/reset', [RoleController::class, 'reset'])->name('roles.reset');
+        Route::prefix('pos')->name('pos.')->group(function () {
+            Route::get('/', [PosController::class, 'index'])->name('index');
+            Route::get('/items', [PosController::class, 'items'])->middleware('throttle:240,1')->name('items');
+            Route::post('/preview', [PosController::class, 'preview'])->middleware('throttle:240,1')->name('preview');
+            Route::post('/sales', [PosController::class, 'store'])->middleware('throttle:60,1')->name('store');
+            Route::get('/receipts/{order}', [PosController::class, 'receipt'])->name('receipt');
+        });
 
-    // Rekrutmen (HRD). Keputusan akhir management dicatat HRD; management tidak memakai aplikasi.
-    Route::get('/recruitment/jobs', [JobPostingController::class, 'index'])->name('recruitment.jobs.index');
-    Route::get('/recruitment/jobs/create', [JobPostingController::class, 'create'])->name('recruitment.jobs.create');
-    Route::post('/recruitment/jobs', [JobPostingController::class, 'store'])->name('recruitment.jobs.store');
-    Route::get('/recruitment/jobs/{job}/edit', [JobPostingController::class, 'edit'])->name('recruitment.jobs.edit');
-    Route::put('/recruitment/jobs/{job}', [JobPostingController::class, 'update'])->name('recruitment.jobs.update');
-    Route::post('/recruitment/jobs/{job}/status', [JobPostingController::class, 'status'])->name('recruitment.jobs.status');
-    Route::post('/recruitment/jobs/{job}/template', [JobPostingController::class, 'saveTemplate'])->name('recruitment.jobs.template');
-    Route::delete('/recruitment/jobs/{job}', [JobPostingController::class, 'destroy'])->name('recruitment.jobs.destroy');
-    Route::get('/recruitment/jobs/{job}/recommendation', RecommendationController::class)->middleware('throttle:20,1')->name('recruitment.jobs.recommendation');
+        Route::prefix('sales')->name('sales.')->group(function () {
+            Route::get('/orders', [SalesOrderController::class, 'index'])->name('orders.index');
+            Route::get('/orders/create', [SalesOrderController::class, 'create'])->name('orders.create');
+            Route::post('/orders', [SalesOrderController::class, 'store'])->middleware('throttle:60,1')->name('orders.store');
+            Route::post('/orders/preview', [SalesOrderController::class, 'preview'])->middleware('throttle:120,1')->name('orders.preview');
+            Route::get('/customers', [SalesOrderController::class, 'customers'])->middleware('throttle:120,1')->name('customers');
+            Route::get('/items', [SalesOrderController::class, 'items'])->middleware('throttle:120,1')->name('items');
+            Route::get('/orders/{order}', [SalesOrderController::class, 'show'])->name('orders.show');
+            Route::get('/orders/{order}/edit', [SalesOrderController::class, 'edit'])->name('orders.edit');
+            Route::put('/orders/{order}', [SalesOrderController::class, 'update'])->name('orders.update');
+            Route::post('/orders/{order}/approve', [SalesOrderController::class, 'approve'])->name('orders.approve');
+            Route::post('/orders/{order}/reject', [SalesOrderController::class, 'reject'])->name('orders.reject');
+            Route::post('/orders/{order}/cancel', [SalesOrderController::class, 'cancel'])->name('orders.cancel');
+            Route::get('/orders/{order}/pdf', [SalesOrderController::class, 'pdf'])->name('orders.pdf');
+            Route::get('/orders/{order}/dispatch', [DeliveryController::class, 'create'])->name('orders.dispatch');
+            Route::post('/orders/{order}/dispatch', [DeliveryController::class, 'store'])->middleware('throttle:30,1')->name('orders.dispatch.store');
 
-    Route::get('/recruitment/applications', [ApplicationController::class, 'index'])->name('recruitment.applications.index');
-    Route::post('/recruitment/applications/bulk', [ApplicationController::class, 'bulk'])->name('recruitment.applications.bulk');
-    Route::get('/recruitment/applications/{application}', [ApplicationController::class, 'show'])->name('recruitment.applications.show');
-    Route::post('/recruitment/applications/{application}/stage', [ApplicationController::class, 'stage'])->name('recruitment.applications.stage');
-    Route::post('/recruitment/applications/{application}/note', [ApplicationController::class, 'note'])->name('recruitment.applications.note');
-    Route::post('/recruitment/applications/{application}/decision', [ApplicationController::class, 'decision'])->name('recruitment.applications.decision');
-    Route::get('/recruitment/applications/{application}/cv', [ApplicationController::class, 'cv'])->middleware('throttle:60,1')->name('recruitment.applications.cv');
-    Route::get('/recruitment/applications/{application}/decision-file', [ApplicationController::class, 'decisionFile'])->middleware('throttle:60,1')->name('recruitment.applications.decision-file');
-    Route::delete('/recruitment/applications/{application}/data', [ApplicationController::class, 'erase'])->name('recruitment.applications.erase');
+            Route::get('/deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
+            Route::get('/deliveries/{note}', [DeliveryController::class, 'show'])->name('deliveries.show');
+            Route::get('/deliveries/{note}/pdf', [DeliveryController::class, 'pdf'])->name('deliveries.pdf');
+            Route::post('/deliveries/{note}/delivered', [DeliveryController::class, 'delivered'])->name('deliveries.delivered');
 
-    Route::get('/recruitment/import', [ImportController::class, 'create'])->name('recruitment.import');
-    Route::post('/recruitment/import', [ImportController::class, 'store'])->middleware('throttle:10,1')->name('recruitment.import.store');
-    Route::get('/recruitment/settings', [RecruitmentSettingController::class, 'edit'])->name('recruitment.settings');
-    Route::put('/recruitment/settings', [RecruitmentSettingController::class, 'update'])->name('recruitment.settings.update');
-    Route::delete('/recruitment/templates/{template}', [RecruitmentSettingController::class, 'destroyTemplate'])->name('recruitment.templates.destroy');
+            Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+            Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+            Route::get('/invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit');
+            Route::post('/invoices/{invoice}/credit', [InvoiceController::class, 'storeCredit'])->name('invoices.credit.store');
 
-    // Konfigurasi master: currency (beserta kurs) dan satuan.
-    Route::get('/settings/currencies', [CurrencyController::class, 'index'])->name('settings.currencies');
-    Route::post('/settings/currencies', [CurrencyController::class, 'store'])->name('settings.currencies.store');
-    Route::post('/settings/currencies/sync', [CurrencyController::class, 'sync'])->middleware('throttle:6,1')->name('settings.currencies.sync');
-    Route::put('/settings/currencies/{currency}', [CurrencyController::class, 'update'])->name('settings.currencies.update');
-    Route::delete('/settings/currencies/{currency}', [CurrencyController::class, 'destroy'])->name('settings.currencies.destroy');
-    Route::get('/settings/units', [UnitController::class, 'index'])->name('settings.units');
-    Route::post('/settings/units', [UnitController::class, 'store'])->name('settings.units.store');
-    Route::put('/settings/units/{unit}', [UnitController::class, 'update'])->name('settings.units.update');
-    Route::delete('/settings/units/{unit}', [UnitController::class, 'destroy'])->name('settings.units.destroy');
+            Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
+            Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:60,1')->name('payments.store');
 
-    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
-    Route::get('/audit-logs/activity', [ActivityLogController::class, 'index'])->name('activity.index');
-    Route::get('/audit-logs/activity/export', [ActivityLogController::class, 'export'])->middleware('throttle:10,1')->name('activity.export');
-    Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit.export');
+            Route::get('/receivables', [ReceivablesController::class, 'index'])->name('receivables.index');
+            Route::get('/receivables/{customer}/statement', [ReceivablesController::class, 'statement'])->name('receivables.statement');
+        });
 
-    // Dokumen customer.
-    Route::get('/documents', [DocumentController::class, 'index'])->name('documents.index');
-    Route::post('/customers/{customer}/documents', [DocumentController::class, 'store'])->middleware('throttle:30,1')->name('documents.store');
-    Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
-    Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
+        Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
 
-    // Notifikasi dalam aplikasi.
-    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::get('/notifications/settings', [NotificationController::class, 'settings'])->name('notifications.settings');
-    Route::put('/notifications/settings', [NotificationController::class, 'updateSettings'])->name('notifications.settings.update');
-    Route::get('/notifications/summary', [NotificationController::class, 'summary'])->middleware('throttle:120,1')->name('notifications.summary');
-    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
-    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
-    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
+        Route::redirect('/settings', '/admin-panel/settings/company')->name('settings');
+        Route::prefix('settings')->name('settings.')->group(function () {
+            Route::get('/company', [CompanySettingsController::class, 'edit'])->name('company');
+            Route::put('/company/details', [CompanySettingsController::class, 'updateDetails'])->name('company.details');
+            Route::put('/company/gst', [CompanySettingsController::class, 'updateGst'])->name('company.gst');
+            Route::put('/company/products', [CompanySettingsController::class, 'updateProducts'])->name('company.products');
+            Route::put('/company/stock', [CompanySettingsController::class, 'updateStock'])->name('company.stock');
+
+            Route::get('/locations', [LocationController::class, 'index'])->name('locations.index');
+            Route::get('/locations/create', [LocationController::class, 'create'])->name('locations.create');
+            Route::post('/locations', [LocationController::class, 'store'])->name('locations.store');
+            Route::get('/locations/{location}', [LocationController::class, 'edit'])->name('locations.edit');
+            Route::put('/locations/{location}', [LocationController::class, 'update'])->name('locations.update');
+            Route::post('/locations/{location}/bins', [LocationController::class, 'storeBins'])->name('locations.bins.store');
+            Route::delete('/locations/{location}/bins/{bin}', [LocationController::class, 'destroyBin'])->name('locations.bins.destroy');
+
+            Route::get('/tax-codes', [TaxCodeController::class, 'index'])->name('tax-codes.index');
+            Route::get('/tax-codes/create', [TaxCodeController::class, 'create'])->name('tax-codes.create');
+            Route::post('/tax-codes', [TaxCodeController::class, 'store'])->name('tax-codes.store');
+            Route::get('/tax-codes/{taxCode}/edit', [TaxCodeController::class, 'edit'])->name('tax-codes.edit');
+            Route::put('/tax-codes/{taxCode}', [TaxCodeController::class, 'update'])->name('tax-codes.update');
+
+            Route::get('/price-levels', [PriceLevelController::class, 'index'])->name('price-levels.index');
+            Route::post('/price-levels', [PriceLevelController::class, 'store'])->name('price-levels.store');
+            Route::get('/price-levels/{priceLevel}', [PriceLevelController::class, 'edit'])->name('price-levels.edit');
+            Route::put('/price-levels/{priceLevel}', [PriceLevelController::class, 'update'])->name('price-levels.update');
+
+            Route::get('/payment-terms', [PaymentTermController::class, 'index'])->name('payment-terms.index');
+            Route::get('/payment-terms/create', [PaymentTermController::class, 'create'])->name('payment-terms.create');
+            Route::post('/payment-terms', [PaymentTermController::class, 'store'])->name('payment-terms.store');
+            Route::put('/payment-terms/policy', [PaymentTermController::class, 'updatePolicy'])->name('payment-terms.policy');
+            Route::get('/payment-terms/{paymentTerm}/edit', [PaymentTermController::class, 'edit'])->name('payment-terms.edit');
+            Route::put('/payment-terms/{paymentTerm}', [PaymentTermController::class, 'update'])->name('payment-terms.update');
+        });
+
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::get('/users/{membership}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{membership}', [UserController::class, 'update'])->name('users.update');
+        Route::post('/users/{membership}/reset-password', [UserController::class, 'resetPassword'])->middleware('throttle:10,1')->name('users.reset-password');
+        Route::delete('/users/{membership}/two-factor', [UserController::class, 'resetTwoFactor'])->middleware('throttle:10,1')->name('users.two-factor.destroy');
+
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+
+        Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+        Route::get('/activity/export', [ActivityLogController::class, 'export'])->middleware('throttle:10,1')->name('activity.export');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/feed', [NotificationController::class, 'feed'])->middleware('throttle:30,1')->name('notifications.feed');
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
+    });
 });

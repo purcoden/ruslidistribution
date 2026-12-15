@@ -3,20 +3,21 @@
 namespace Tests\Concerns;
 
 use App\Models\User;
-use App\Modules\Organization\Models\Branch;
 use App\Modules\Organization\Models\Company;
 use App\Support\Enums\Role;
 use Database\Seeders\CompanySeeder;
+use Database\Seeders\LocationSeeder;
 use Database\Seeders\RolePermissionSeeder;
+use Spatie\Permission\Models\Role as RoleModel;
 
 trait BuildsTenants
 {
     /**
-     * Isi tiga perusahaan, cabang, dan role bawaan.
+     * Seed the companies (SHOP, FOOD, FURN) and built-in roles.
      */
     protected function seedTenants(): void
     {
-        $this->seed([CompanySeeder::class, RolePermissionSeeder::class]);
+        $this->seed([CompanySeeder::class, LocationSeeder::class, RolePermissionSeeder::class]);
     }
 
     protected function company(string $code): Company
@@ -25,26 +26,40 @@ trait BuildsTenants
     }
 
     /**
-     * Buat pengguna dengan role berbeda di tiap perusahaan.
+     * Create a user with a (possibly different) role in each company.
      *
-     * @param  array<string, Role|array{0: Role, 1: string}>  $roles  kode perusahaan => role, atau [role, kode cabang]
+     * @param  array<string, Role|string>  $roles  company code => role
      * @param  array<string, mixed>  $attributes
      */
     protected function userWith(array $roles, array $attributes = []): User
     {
         $user = User::factory()->create($attributes);
 
-        foreach ($roles as $code => $spec) {
-            [$role, $branchCode] = is_array($spec) ? $spec : [$spec, null];
-
-            $this->company($code)->addMember($user, $role, $branchCode ? $this->branchOf($code, $branchCode) : null);
+        foreach ($roles as $code => $role) {
+            $this->company($code)->addMember($user, $role);
         }
 
         return $user->refresh();
     }
 
     /**
-     * Jalankan callback dalam konteks perusahaan tertentu.
+     * A custom role in the given company with the given permissions.
+     *
+     * @param  list<string>  $permissions
+     */
+    protected function customRole(string $code, string $label, array $permissions): RoleModel
+    {
+        return $this->inCompany($code, function () use ($label, $permissions): RoleModel {
+            $role = RoleModel::findOrCreate('custom_'.str($label)->slug('_'), 'web');
+            $role->forceFill(['label' => $label, 'is_custom' => true])->save();
+            $role->syncPermissions($permissions);
+
+            return $role;
+        });
+    }
+
+    /**
+     * Run the callback in the given company's context.
      *
      * @template T
      *
@@ -54,13 +69,5 @@ trait BuildsTenants
     protected function inCompany(string $code, \Closure $callback): mixed
     {
         return $this->context()->using($this->company($code), $callback);
-    }
-
-    protected function branchOf(string $code, string $branchCode): Branch
-    {
-        return $this->context()->using(
-            $this->company($code),
-            fn () => Branch::query()->where('code', $branchCode)->firstOrFail(),
-        );
     }
 }

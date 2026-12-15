@@ -3,7 +3,10 @@
 namespace App\Modules\Organization\Models;
 
 use App\Models\User;
-use App\Modules\Audit\Concerns\Auditable;
+use App\Modules\Sales\Models\PaymentTerm;
+use App\Modules\Sales\Models\PriceLevel;
+use App\Modules\Settings\Models\TaxCode;
+use App\Support\Abn;
 use App\Support\CompanyContext;
 use App\Support\Enums\Role;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,24 +15,58 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Perusahaan di bawah Bina Group (BGT, BNX, TTL). Pemilik data, kop surat, dan nomor dokumen.
+ * A company under the parent company (config/group.php). User roles and permissions apply per company.
  */
-#[Fillable(['code', 'name', 'legal_name', 'logo_path', 'quote_prefix', 'min_margin_pct', 'active'])]
+#[Fillable([
+    'code', 'name', 'legal_name', 'logo_path', 'active',
+    'abn', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'gst_registered', 'prices_include_gst', 'track_expiry_default',
+])]
 class Company extends Model
 {
-    use Auditable;
+    /** What happens when an order goes over a customer's credit limit or the customer has overdue invoices. */
+    public const CREDIT_POLICIES = ['warn' => 'Warn only', 'approve' => 'Needs approval', 'block' => 'Not allowed'];
+
+    protected static function booted(): void
+    {
+        static::created(function (self $company): void {
+            $company->taxCodes()->createMany(TaxCode::DEFAULTS);
+            PriceLevel::createDefaults($company->id);
+            PaymentTerm::createDefaults($company->id);
+        });
+    }
 
     protected function casts(): array
     {
         return [
-            'min_margin_pct' => 'decimal:2',
             'active' => 'boolean',
+            'gst_registered' => 'boolean',
+            'prices_include_gst' => 'boolean',
+            'track_expiry_default' => 'boolean',
+            'adjustment_approval_limit' => 'decimal:2',
+            'po_approval_limit' => 'decimal:2',
         ];
     }
 
-    public function branches(): HasMany
+    public function taxCodes(): HasMany
     {
-        return $this->hasMany(Branch::class)->withoutGlobalScopes();
+        return $this->hasMany(TaxCode::class);
+    }
+
+    public function formattedAbn(): ?string
+    {
+        return $this->abn ? Abn::format($this->abn) : null;
+    }
+
+    /**
+     * Address as printed on documents: street, then "Suburb STATE 2000".
+     *
+     * @return list<string>
+     */
+    public function addressLines(): array
+    {
+        $locality = trim(implode(' ', array_filter([$this->suburb, $this->state, $this->postcode])));
+
+        return array_values(array_filter([$this->address_line, $locality]));
     }
 
     public function memberships(): HasMany
@@ -39,26 +76,21 @@ class Company extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'company_users')->withPivot(['branch_id', 'active']);
+        return $this->belongsToMany(User::class, 'company_users')->withPivot('active');
     }
 
     /**
-     * Tambah atau perbarui anggota perusahaan beserta role-nya di perusahaan ini.
+     * Add or reactivate a member of this company, with their role here.
      */
-    public function addMember(User $user, Role|string $role, ?Branch $branch = null): CompanyUser
+    public function addMember(User $user, Role|string $role): CompanyUser
     {
         $membership = CompanyUser::query()->updateOrCreate(
             ['company_id' => $this->getKey(), 'user_id' => $user->getKey()],
-            ['branch_id' => $branch?->getKey(), 'active' => true],
+            ['active' => true],
         );
 
         app(CompanyContext::class)->using($this, fn () => $user->syncRoles([$role instanceof Role ? $role->value : $role]));
 
         return $membership;
-    }
-
-    protected function auditCompanyId(): ?int
-    {
-        return (int) $this->getKey();
     }
 }
