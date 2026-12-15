@@ -41,7 +41,7 @@ Rusli Distributions Pty Ltd hanya induk: branding dan landing page, tidak bertra
 | Fase | Isi |
 |---|---|
 | 1 | Data master, WMS sederhana, pembelian ([phase-1.md](phase-1.md)) |
-| 2 | B2B ANA Food: level harga & harga khusus, tempo & limit kredit, salesman, sales order → picking → kirim → invoice → pembayaran, trip pengiriman dengan bukti terima |
+| 2 | B2B ANA Food: level harga & harga khusus, tempo & limit kredit, salesman, sales order → picking → kirim → invoice → pembayaran, trip pengiriman dengan bukti terima ([phase-2.md](phase-2.md), draf) |
 | 3 | Kasir ANA Shop & ANA Furniture + Square, DP dan pre-order furniture |
 | 4 | Toko online 3 tema, akun pelanggan, ongkir per zona kode pos, slot pengiriman, ambil di toko. Usulan: katalog `/ana-food` publik, harga & order hanya untuk pelanggan grosir yang disetujui |
 | 5 | Akuntansi & laporan keuangan, termasuk laporan GST (BAS) |
