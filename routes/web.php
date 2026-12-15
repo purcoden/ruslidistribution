@@ -32,6 +32,10 @@ use App\Modules\Purchasing\Http\Controllers\ReceiptController;
 use App\Modules\Purchasing\Http\Controllers\SuggestionController;
 use App\Modules\Purchasing\Http\Controllers\SupplierController;
 use App\Modules\Purchasing\Http\Controllers\SupplierReturnController;
+use App\Modules\Sales\Http\Controllers\CustomerPricingController;
+use App\Modules\Sales\Http\Controllers\PaymentTermController;
+use App\Modules\Sales\Http\Controllers\PriceLevelController;
+use App\Modules\Sales\Http\Controllers\PricingItemController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
 use Illuminate\Support\Facades\Route;
@@ -199,6 +203,9 @@ Route::prefix('admin-panel')->group(function () {
         Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+        Route::get('/customers/{customer}/pricing', [CustomerPricingController::class, 'edit'])->name('customers.pricing.edit');
+        Route::put('/customers/{customer}/pricing', [CustomerPricingController::class, 'update'])->name('customers.pricing.update');
+        Route::get('/pricing/items', PricingItemController::class)->middleware('throttle:120,1')->name('pricing.items');
         Route::prefix('/customers/{customer}/addresses')->name('customers.addresses.')->group(function () {
             Route::get('/create', [CustomerAddressController::class, 'create'])->name('create');
             Route::post('/', [CustomerAddressController::class, 'store'])->name('store');
@@ -231,6 +238,18 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/tax-codes', [TaxCodeController::class, 'store'])->name('tax-codes.store');
             Route::get('/tax-codes/{taxCode}/edit', [TaxCodeController::class, 'edit'])->name('tax-codes.edit');
             Route::put('/tax-codes/{taxCode}', [TaxCodeController::class, 'update'])->name('tax-codes.update');
+
+            Route::get('/price-levels', [PriceLevelController::class, 'index'])->name('price-levels.index');
+            Route::post('/price-levels', [PriceLevelController::class, 'store'])->name('price-levels.store');
+            Route::get('/price-levels/{priceLevel}', [PriceLevelController::class, 'edit'])->name('price-levels.edit');
+            Route::put('/price-levels/{priceLevel}', [PriceLevelController::class, 'update'])->name('price-levels.update');
+
+            Route::get('/payment-terms', [PaymentTermController::class, 'index'])->name('payment-terms.index');
+            Route::get('/payment-terms/create', [PaymentTermController::class, 'create'])->name('payment-terms.create');
+            Route::post('/payment-terms', [PaymentTermController::class, 'store'])->name('payment-terms.store');
+            Route::put('/payment-terms/policy', [PaymentTermController::class, 'updatePolicy'])->name('payment-terms.policy');
+            Route::get('/payment-terms/{paymentTerm}/edit', [PaymentTermController::class, 'edit'])->name('payment-terms.edit');
+            Route::put('/payment-terms/{paymentTerm}', [PaymentTermController::class, 'update'])->name('payment-terms.update');
         });
 
         Route::get('/users', [UserController::class, 'index'])->name('users.index');

@@ -45,6 +45,9 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Import: products (variants, units, barcodes, categories, brands), suppliers and customers from an .xlsx or .csv
   template, with a preview of every problem per row and all-or-nothing saving.
 - Daily low-stock and weekly expiry summaries in the notification bell.
+- Prices & credit (B2B): price levels (3 to start, up to 10) with a % off and fixed or % prices per item and unit,
+  special prices per customer with an end date, payment terms (days, end of month, COD) with a default, and a credit
+  limit plus over-limit rule (warn, needs approval, not allowed) per company and per customer.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission), **Purchasing** and **Warehouse** starter roles, and custom
   roles with a permission matrix, plus extra per-user permissions.

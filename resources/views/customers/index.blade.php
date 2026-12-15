@@ -69,7 +69,7 @@
                                 </td>
                                 <td class="px-4 py-3 font-mono text-xs">{{ $profile->code }}</td>
                                 <td class="px-4 py-3"><div>{{ $c->email ?? '—' }}</div><div class="text-xs text-muted">{{ $c->phone }}</div></td>
-                                <td class="px-4 py-3"><x-status :tone="$profile->status === 'active' ? 'success' : 'danger'">{{ \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status] }}</x-status></td>
+                                <td class="px-4 py-3"><x-status :tone="$profile->statusTone()">{{ \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status] }}</x-status></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -80,7 +80,7 @@
                 @foreach ($profiles as $profile)
                     @php($c = $profile->customer)
                     <x-mobile-card :href="route('customers.show', $c)" :title="$c->name" :subtitle="$c->email ?? $c->phone"
-                                   :status="$profile->status === 'blocked' ? 'Blocked' : null" tone="danger"
+                                   :status="$profile->status === 'active' ? null : \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status]" :tone="$profile->statusTone()"
                                    :meta="[$profile->code, Customer::TYPES[$c->type], $c->email ? $c->phone : null]">
                         <x-slot:media><x-avatar :name="$c->name" /></x-slot:media>
                     </x-mobile-card>

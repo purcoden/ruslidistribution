@@ -2,17 +2,55 @@
 
 namespace App\Modules\Customers\Models;
 
+use App\Modules\Organization\Models\Company;
+use App\Modules\Sales\Models\PaymentTerm;
+use App\Modules\Sales\Models\PriceLevel;
 use App\Support\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['company_id', 'code', 'status', 'notes'])]
+#[Fillable(['company_id', 'code', 'status', 'notes', 'price_level_id', 'payment_term_id', 'credit_limit', 'credit_policy'])]
 class CustomerProfile extends Model
 {
     use BelongsToCompany;
 
-    public const STATUSES = ['active' => 'Active', 'blocked' => 'Blocked'];
+    /** On hold: orders need approval. Blocked: no new orders. */
+    public const STATUSES = ['active' => 'Active', 'hold' => 'On hold', 'blocked' => 'Blocked'];
+
+    protected function casts(): array
+    {
+        return ['credit_limit' => 'decimal:2'];
+    }
+
+    public function statusTone(): string
+    {
+        return match ($this->status) {
+            'hold' => 'warning',
+            'blocked' => 'danger',
+            default => 'success',
+        };
+    }
+
+    /**
+     * The customer's own over-limit rule, or the company's.
+     */
+    public static function creditPolicyLabel(self $profile, Company $company): string
+    {
+        return $profile->credit_policy
+            ? Company::CREDIT_POLICIES[$profile->credit_policy]
+            : (Company::CREDIT_POLICIES[$company->credit_policy] ?? '—').' (default)';
+    }
+
+    public function priceLevel(): BelongsTo
+    {
+        return $this->belongsTo(PriceLevel::class);
+    }
+
+    public function paymentTerm(): BelongsTo
+    {
+        return $this->belongsTo(PaymentTerm::class);
+    }
 
     public function customer(): BelongsTo
     {

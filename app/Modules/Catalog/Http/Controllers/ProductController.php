@@ -9,14 +9,19 @@ use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductBarcode;
 use App\Modules\Catalog\Models\ProductCategory;
+use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Inventory\Models\StockLevel;
+use App\Modules\Sales\Models\PriceLevel;
+use App\Modules\Sales\Support\PriceQuote;
+use App\Modules\Sales\Support\PriceResolver;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -106,7 +111,35 @@ class ProductController extends Controller
                 ? StockLevel::query()->whereIn('variant_id', $product->variants->pluck('id'))->where('quantity', '!=', 0)
                     ->with('location:id,name')->get()->groupBy('variant_id')
                 : null,
+            'levelPrices' => $request->user()->can('pricing.view') ? $this->levelPrices($product) : null,
         ]);
+    }
+
+    /**
+     * Selling price per active level, for each item and unit.
+     *
+     * @return array{levels: Collection<int, PriceLevel>, rows: list<array{variant: ProductVariant, unit: ProductUnit, base: float, prices: array<int, PriceQuote>}>}|null
+     */
+    private function levelPrices(Product $product): ?array
+    {
+        $levels = PriceLevel::query()->where('company_id', $product->company_id)->where('active', true)->orderBy('sort')->orderBy('id')->get();
+        if ($levels->isEmpty()) {
+            return null;
+        }
+
+        $resolver = (new PriceResolver)->preload($levels->modelKeys(), $product->variants->modelKeys());
+        $rows = [];
+        foreach ($product->variants as $variant) {
+            foreach ($product->units as $unit) {
+                $prices = [];
+                foreach ($levels as $level) {
+                    $prices[$level->id] = $resolver->forLevel($variant, $unit, $level);
+                }
+                $rows[] = ['variant' => $variant, 'unit' => $unit, 'base' => round((float) $variant->price * $unit->factor, 2), 'prices' => $prices];
+            }
+        }
+
+        return ['levels' => $levels, 'rows' => $rows];
     }
 
     public function edit(Request $request, Product $product): View

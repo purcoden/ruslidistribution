@@ -75,7 +75,7 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-field name="code" label="Customer code" :value="$profile?->code" maxlength="20" autocapitalize="characters" spellcheck="false" :placeholder="$nextCode" :hint="$editing ? null : 'Blank: '.$nextCode" />
                 @if ($editing)
-                    <x-select name="status" label="Status" :options="CustomerProfile::STATUSES" :value="$profile->status" hint="Blocked customers can't place orders." />
+                    <x-select name="status" label="Status" :options="CustomerProfile::STATUSES" :value="$profile->status" hint="On hold: new orders need approval. Blocked: no new orders." />
                 @endif
             </div>
             <x-textarea name="notes" label="Notes" :value="$profile?->notes" rows="3" maxlength="2000" hint="E.g. delivery days or how they like to be contacted." />

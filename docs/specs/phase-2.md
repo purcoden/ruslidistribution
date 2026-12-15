@@ -1,6 +1,6 @@
 # Fase 2: B2B ANA Food (penjualan grosir)
 
-Status: **draf untuk direview, belum dikerjakan**. Keputusan umum dan standar UI ada di [README.md](README.md). Fondasi dari Fase 1: produk, satuan & barcode, stok per lokasi & batch (FEFO), HPP rata-rata, pelanggan bersama, penomoran dokumen, notifikasi, activity log.
+Status: **disetujui, dikerjakan bertahap (revisi 2)**. Keputusan umum dan standar UI ada di [README.md](README.md). Fondasi dari Fase 1: produk, satuan & barcode, stok per lokasi & batch (FEFO), HPP rata-rata, pelanggan bersama, penomoran dokumen, notifikasi, activity log.
 
 ## 1. Tujuan
 
@@ -11,33 +11,41 @@ ANA Food bisa menerima pesanan dari toko dan wholesaler, mengambil barang di gud
 **Masuk Fase 2**
 
 1. Level harga (mis. Wholesale, Retail store, Key account) dan harga khusus per pelanggan atau per grup.
-2. Pengaturan kredit per pelanggan: tempo bayar, limit kredit, status hold.
-3. Salesman: pelanggan punya salesman; salesman melihat pelanggan dan pesanan miliknya.
-4. Sales order → picking → dispatch → delivery → invoice → pembayaran.
-5. Trip pengiriman: rute, urutan stop, bukti terima (foto dan tanda tangan di HP).
-6. Tax invoice (PDF & email), credit note, pembayaran, alokasi ke invoice, statement pelanggan, umur piutang (aging).
-7. Notifikasi dan activity log untuk semua aksi baru.
+2. Tempo bayar dan pengaturan kredit per pelanggan: tempo, limit kredit, status hold.
+3. Sales order → picking → dispatch → delivery → invoice → pembayaran.
+4. Trip pengiriman: rute, urutan stop, bukti terima (foto dan tanda tangan di HP).
+5. Tax invoice (PDF & email), credit note, pembayaran, alokasi ke invoice, statement pelanggan, umur piutang (aging).
+6. Notifikasi dan activity log untuk semua aksi baru.
 
 **Belum masuk:** kasir & Square (Fase 3); portal B2B online (Fase 4); jurnal, laporan keuangan, BAS (Fase 5). Fase 2 menyiapkan datanya, yaitu GST per baris, HPP per baris keluar, dan nomor dokumen berurutan.
 
 ## 3. Harga
 
+Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). Setiap harga bisa **tetap** ($) atau **diskon %** dari harga dasar.
+
 | Sumber harga (urutan prioritas) | Contoh |
 |---|---|
-| Harga khusus pelanggan untuk SKU itu (opsional berlaku sampai tanggal) | Corner Mart: Jasmine rice 5 kg $11.40 |
-| Harga level pelanggan untuk SKU itu | Level Wholesale: $11.80 |
-| Aturan level: diskon % dari harga dasar | Level Key account: −8% |
+| Harga khusus pelanggan untuk SKU itu, opsional berlaku sampai tanggal tertentu | Corner Mart: Jasmine rice 5 kg $11.40, atau −5% |
+| Harga level untuk SKU itu | Level 2: $11.80, atau −3% |
+| Diskon umum level | Level 3: −8% untuk semua barang |
 | Harga dasar SKU (Fase 1) | $12.00 |
 
-- Harga bisa berbeda per satuan, mis. per Carton lebih murah dari 4 × harga per Bag.
-- Di sales order, staf melihat sumber harga yang dipakai. Perubahan harga manual di baris pesanan dicatat; [Asumsi] harga di bawah HPP perlu persetujuan.
+- Harga bisa diatur per satuan (mis. per Carton lebih murah dari 4 × harga per Bag). Harga tanpa satuan berlaku per satuan dasar dan dikalikan isi satuan.
+- Di sales order, staf melihat sumber harga yang dipakai. Harga di baris pesanan bisa diubah manual dan dicatat. [Asumsi] Harga di bawah HPP perlu persetujuan.
 - Harga mengikuti mode GST perusahaan (Fase 1).
 
-## 4. Kredit & salesman
+## 4. Tempo bayar & kredit
 
-- Per pelanggan (profil ANA Food): level harga, salesman, tempo (mis. 14 hari, 30 hari, akhir bulan berikutnya), limit kredit, status **Active / On hold / Blocked**.
-- Pesanan yang membuat piutang melebihi limit, atau pelanggan yang punya invoice lewat jatuh tempo, masuk **Awaiting approval** (izin setuju kredit).
-- Salesman (role baru **Sales**): membuat pesanan untuk pelanggannya, melihat piutang pelanggannya, tidak melihat HPP. [Asumsi] Komisi tidak dihitung di Fase 2.
+- **Tempo bayar** dikelola di Settings dan bisa ditambah sendiri. Jenisnya: *x hari setelah invoice*, *x hari setelah akhir bulan* (EOM), atau *bayar di muka / COD*. Bawaan: COD, 7 hari, 14 hari, 30 hari, 30 hari EOM. Satu tempo menjadi default perusahaan.
+- Per pelanggan: level harga, tempo (kosong = default), limit kredit (kosong = tanpa limit), status **Active / On hold / Blocked**.
+- Cek kredit saat pesanan (piutang + pesanan baru > limit, atau ada invoice lewat jatuh tempo). Pilihan per perusahaan, bisa di-override per pelanggan: **hanya peringatan**, **perlu persetujuan** (default), atau **tolak**.
+- Form pesanan menampilkan sisa kredit, invoice lewat jatuh tempo, dan tempo pelanggan supaya staf tahu sebelum menyimpan.
+- Tidak ada sistem salesman. Pesanan mencatat siapa yang membuatnya.
+
+## 4a. Aturan pesanan (fleksibel)
+
+- Minimum order dan ongkir: setelan perusahaan (minimum nilai pesanan, ongkir tetap, gratis ongkir di atas nilai tertentu), bisa di-override per pelanggan. Minimum order bisa **peringatan** atau **tolak**.
+- Waktu invoice: setelan perusahaan, **saat dispatch** (default, invoice ikut barang) atau **saat barang diterima**. Barang yang ditolak saat pengiriman otomatis menjadi credit note bila invoice sudah dibuat.
 
 ## 5. Alur pesanan
 
@@ -63,7 +71,7 @@ ANA Food bisa menerima pesanan dari toko dan wholesaler, mengambil barang di gud
 ## 7. Invoice, pembayaran, piutang
 
 - **Tax invoice** sesuai aturan ATO: tulisan "Tax invoice", identitas dan ABN penjual, tanggal, deskripsi barang dengan qty dan harga, GST, serta identitas atau ABN pembeli untuk penjualan $1,000 ke atas ([ATO: Tax invoices](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/tax-invoices)). Format persisnya tetap perlu dicek akuntan.
-- Pembayaran: bank transfer (dicatat manual atau dicocokkan dari file mutasi bank CSV), tunai, cek. Satu pembayaran bisa dialokasikan ke beberapa invoice; kelebihan bayar menjadi kredit pelanggan.
+- Pembayaran: bank transfer, tunai, cek, dicatat manual. Pencocokan dari file mutasi bank dibuat dengan format CSV umum (tanggal, keterangan, jumlah) dulu; format bank tertentu menyusul. Satu pembayaran bisa dialokasikan ke beberapa invoice; kelebihan bayar menjadi kredit pelanggan.
 - Statement pelanggan (PDF & email) dan laporan umur piutang (current, 1–30, 31–60, 61–90, 90+ hari).
 - Pengingat jatuh tempo ke pelanggan lewat email (bisa dimatikan per pelanggan).
 
@@ -72,7 +80,7 @@ ANA Food bisa menerima pesanan dari toko dan wholesaler, mengambil barang di gud
 | Role | Akses |
 |---|---|
 | Administrator | Semua |
-| Sales (baru) | Pelanggan & pesanan miliknya, buat pesanan, lihat piutang pelanggannya |
+| Sales (baru) | Pelanggan, buat & ubah pesanan, lihat piutang |
 | Warehouse | Picking, dispatch, retur barang masuk |
 | Driver (baru) | Hanya trip miliknya: bukti terima |
 | Accounts (baru) | Invoice, credit note, pembayaran, statement, setuju kredit |
@@ -86,21 +94,31 @@ ANA Food bisa menerima pesanan dari toko dan wholesaler, mengambil barang di gud
 | Pesanan siap dipick (tanggal kirim besok) | Warehouse |
 | Picking kurang stok | Pembuat pesanan & Purchasing |
 | Barang ditolak saat pengiriman | Pembuat pesanan & Accounts |
-| Invoice lewat jatuh tempo (ringkasan harian) | Accounts & salesman pelanggan |
+| Invoice lewat jatuh tempo (ringkasan harian) | Accounts |
 
-## 10. Urutan pengerjaan (usulan)
+## 10. Urutan pengerjaan
 
-1. Level harga, harga khusus, pengaturan kredit & salesman per pelanggan, role Sales/Driver/Accounts.
-2. Sales order: harga otomatis, cadangan stok, cek kredit & persetujuan, PDF konfirmasi pesanan.
+1. Level harga & harga khusus, tempo bayar, pengaturan kredit per pelanggan. **Selesai.**
+   - Settings → Price levels: 3 level awal (maks. 10), % off umum + harga per item & unit (tetap atau % off).
+     Harga per base unit dikali isi unit; harga khusus untuk unit (Carton) menang.
+   - Urutan harga: harga khusus pelanggan (sampai tanggal) → harga item di level → % off level → harga dasar.
+     Level nonaktif = harga dasar.
+   - Settings → Payment terms: hari / EOM / COD, satu default (tidak bisa dimatikan), nonaktif bukan hapus.
+     Kebijakan lewat limit per perusahaan (default "Needs approval"), bisa diganti per pelanggan.
+   - Halaman pelanggan → Prices & credit: level, tempo, limit (kosong = tanpa limit), kebijakan, harga khusus.
+     Status pelanggan baru: "On hold" (order perlu persetujuan, dipakai di tahap 2).
+   - Halaman produk: tabel "Prices by level". Izin baru `pricing.view/update` (default hanya Administrator).
+   - [Asumsi] Pemakaian limit & tempo saat order/invoice dikerjakan di tahap 2 dan 5.
+2. Sales order: harga otomatis, cadangan stok, cek kredit & persetujuan, minimum order & ongkir, PDF konfirmasi pesanan. Role Sales.
 3. Picking & dispatch: pick list per rak, FEFO, scan, backorder, stok keluar dengan HPP.
-4. Trip pengiriman & aplikasi sopir: bukti terima, barang ditolak.
-5. Invoice & piutang: tax invoice PDF/email, credit note, pembayaran & alokasi, statement, aging, pengingat.
+4. Trip pengiriman & aplikasi sopir: bukti terima, barang ditolak. Role Driver.
+5. Invoice & piutang: tax invoice PDF/email, credit note, pembayaran & alokasi, statement, aging, pengingat, CSV mutasi bank. Role Accounts.
 
-## 11. Pertanyaan terbuka
+## 11. Keputusan
 
-1. Berapa level harga yang dipakai sekarang, dan apakah dalam bentuk daftar harga tetap atau diskon % dari harga dasar?
-2. Tempo bayar yang umum (mis. 7 hari, 14 hari, 30 hari, akhir bulan berikutnya)? Apa yang terjadi bila pelanggan melewati limit: tolak, atau tetap bisa dengan persetujuan?
-3. Invoice dibuat saat barang **dikirim** (dispatch) atau saat **diterima** pelanggan?
-4. Apakah salesman mendapat komisi yang perlu dihitung sistem?
-5. Apakah ada minimum order atau ongkir untuk pelanggan grosir?
-6. Bank yang dipakai (untuk format file mutasi CSV pencocokan pembayaran)?
+1. Level harga: 3 level dulu; harga tetap atau diskon %.
+2. Tempo & limit kredit: dinamis (tempo dikelola sendiri; aksi saat lewat limit bisa dipilih).
+3. Invoice: setelan, default saat dispatch.
+4. Tidak ada sistem salesman.
+5. Minimum order & ongkir: fleksibel, per perusahaan dan per pelanggan.
+6. Mutasi bank: format CSV umum dulu.

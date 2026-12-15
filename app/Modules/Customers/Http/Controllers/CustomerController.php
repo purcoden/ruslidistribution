@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Sales\Models\CustomerPrice;
+use App\Modules\Sales\Models\PaymentTerm;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
 use App\Support\ChangeSummary;
@@ -161,7 +163,7 @@ class CustomerController extends Controller
     public function show(Request $request, Customer $customer): View
     {
         abort_unless($request->user()->can('customers.view'), 403);
-        $profile = $this->profileOrFail($customer);
+        $profile = $this->profileOrFail($customer)->load(['priceLevel', 'paymentTerm']);
 
         return view('customers.show', [
             'customer' => $customer,
@@ -170,6 +172,11 @@ class CustomerController extends Controller
             'otherCompanies' => $customer->profiles()->where('company_id', '!=', $this->context->id())->count(),
             'canUpdate' => $request->user()->can('customers.update'),
             'canDelete' => $request->user()->can('customers.delete'),
+            'pricing' => $request->user()->can('pricing.view') ? [
+                'term' => $profile->payment_term_id ? $profile->paymentTerm : PaymentTerm::defaultFor($profile->company_id),
+                'special' => CustomerPrice::query()->where('company_id', $profile->company_id)->where('customer_id', $customer->id)
+                    ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))->count(),
+            ] : null,
         ]);
     }
 

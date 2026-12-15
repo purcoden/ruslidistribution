@@ -3,6 +3,8 @@
 namespace App\Modules\Organization\Models;
 
 use App\Models\User;
+use App\Modules\Sales\Models\PaymentTerm;
+use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Settings\Models\TaxCode;
 use App\Support\Abn;
 use App\Support\CompanyContext;
@@ -21,9 +23,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Company extends Model
 {
+    /** What happens when an order goes over a customer's credit limit or the customer has overdue invoices. */
+    public const CREDIT_POLICIES = ['warn' => 'Warn only', 'approve' => 'Needs approval', 'block' => 'Not allowed'];
+
     protected static function booted(): void
     {
-        static::created(fn (self $company) => $company->taxCodes()->createMany(TaxCode::DEFAULTS));
+        static::created(function (self $company): void {
+            $company->taxCodes()->createMany(TaxCode::DEFAULTS);
+            PriceLevel::createDefaults($company->id);
+            PaymentTerm::createDefaults($company->id);
+        });
     }
 
     protected function casts(): array

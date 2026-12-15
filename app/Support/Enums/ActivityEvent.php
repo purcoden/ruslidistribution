@@ -63,6 +63,10 @@ enum ActivityEvent: string
     case LabelTemplateDeleted = 'label_template.deleted';
     case LabelReprintsCleared = 'labels.reprints_cleared';
     case DataImported = 'data.imported';
+    case PriceLevelSaved = 'price_level.saved';
+    case PaymentTermSaved = 'payment_term.saved';
+    case CreditPolicyChanged = 'credit.policy_changed';
+    case CustomerPricingUpdated = 'customer.pricing_updated';
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserPasswordReset = 'user.password_reset';
@@ -136,6 +140,10 @@ enum ActivityEvent: string
             self::LabelTemplateDeleted => 'Label template deleted',
             self::LabelReprintsCleared => 'Reprint list cleared',
             self::DataImported => 'Data imported',
+            self::PriceLevelSaved => 'Price level saved',
+            self::PaymentTermSaved => 'Payment term saved',
+            self::CreditPolicyChanged => 'Credit policy changed',
+            self::CustomerPricingUpdated => 'Customer prices or credit updated',
             self::UserCreated => 'User added',
             self::UserUpdated => 'User updated',
             self::UserPasswordReset => 'Password reset by admin',

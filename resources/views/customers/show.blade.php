@@ -14,7 +14,7 @@
             <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ $customer->name }}</h1>
             <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span class="font-mono">{{ $profile->code }}</span><span aria-hidden="true">·</span><span>{{ Customer::TYPES[$customer->type] }}</span>
-                @if ($profile->status === 'blocked')<x-status tone="danger">Blocked</x-status>@endif
+                @if ($profile->status !== 'active')<x-status :tone="$profile->statusTone()">{{ CustomerProfile::STATUSES[$profile->status] }}</x-status>@endif
             </p>
         </div>
         <div class="flex gap-2">
@@ -70,6 +70,21 @@
             @endif
         </section>
     </div>
+    @if ($pricing)
+        <section class="rounded-xl border border-line bg-white" aria-labelledby="credit-title">
+            <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+                <h2 id="credit-title" class="font-semibold">Prices & credit</h2>
+                @can('pricing.update')<a href="{{ route('customers.pricing.edit', $customer) }}" class="flex min-h-10 items-center text-sm font-semibold text-brand-700">Edit</a>@endcan
+            </div>
+            <dl class="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4">
+                <div><dt class="text-xs text-muted">Price level</dt><dd class="font-medium">{{ $profile->priceLevel?->name ?? 'Base prices' }}@if ($profile->priceLevel && ! $profile->priceLevel->active) <span class="text-muted">(inactive)</span>@endif</dd></div>
+                <div><dt class="text-xs text-muted">Payment term</dt><dd class="font-medium">{{ $pricing['term']?->name ?? '—' }}@unless ($profile->payment_term_id) <span class="text-muted">(default)</span>@endunless</dd></div>
+                <div><dt class="text-xs text-muted">Credit limit</dt><dd class="font-medium tabular-nums">{{ $profile->credit_limit !== null ? \App\Support\Money::format($profile->credit_limit) : 'No limit' }}</dd></div>
+                <div><dt class="text-xs text-muted">Over the limit</dt><dd class="font-medium">{{ CustomerProfile::creditPolicyLabel($profile, $activeCompany) }}</dd></div>
+                <div class="col-span-2 sm:col-span-4"><dt class="text-xs text-muted">Special prices</dt><dd class="font-medium">{{ $pricing['special'] ? $pricing['special'].' '.Str::plural('item', $pricing['special']) : 'None' }}</dd></div>
+            </dl>
+        </section>
+    @endif
     <p class="text-xs text-muted">Orders and invoices for this customer appear here from the sales stage.</p>
 </div>
 @endsection

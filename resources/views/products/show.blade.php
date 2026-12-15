@@ -138,6 +138,44 @@
                     @endforeach
                 </ul>
             </section>
+
+            @if ($levelPrices)
+                <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="levels-title">
+                    <div class="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
+                        <h2 id="levels-title" class="font-semibold">Prices by level</h2>
+                        <a href="{{ route('settings.price-levels.index') }}" class="text-xs font-semibold text-brand-700 underline">Price levels</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-canvas/60 text-xs uppercase tracking-wide text-muted">
+                                <tr>
+                                    <th class="px-4 py-2 font-semibold">Item</th>
+                                    <th class="px-4 py-2 text-right font-semibold">Base</th>
+                                    @foreach ($levelPrices['levels'] as $level)<th class="whitespace-nowrap px-4 py-2 text-right font-semibold">{{ $level->name }}</th>@endforeach
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line">
+                                @foreach ($levelPrices['rows'] as $row)
+                                    <tr>
+                                        <td class="px-4 py-2.5">
+                                            <span class="block whitespace-nowrap font-medium">{{ $row['unit']->name }}@if ($row['unit']->factor > 1) <span class="text-muted">× {{ $row['unit']->factor }}</span>@endif</span>
+                                            @if ($product->has_variants)<span class="block font-mono text-xs text-muted">{{ $row['variant']->sku }}</span>@endif
+                                        </td>
+                                        <td class="px-4 py-2.5 text-right tabular-nums text-muted">{{ Money::format($row['base']) }}</td>
+                                        @foreach ($levelPrices['levels'] as $level)
+                                            @php($quote = $row['prices'][$level->id])
+                                            <td class="px-4 py-2.5 text-right tabular-nums" title="{{ $quote->label() }}">
+                                                <span @class(['font-semibold' => $quote->source === 'level', 'text-muted' => $quote->source === 'base'])>{{ Money::format($quote->price) }}</span>
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="border-t border-line px-4 py-2.5 text-xs text-muted">Bold: the item’s own price in that level. Customers with a special price pay that instead.</p>
+                </section>
+            @endif
         </div>
     </div>
 </div>
