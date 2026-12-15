@@ -14,7 +14,8 @@
                 <img src="{{ asset(config('group.logo')) }}" alt="" class="size-10 rounded-[10px] object-contain">
                 <img src="{{ asset('images/brand/rusli-wordmark.png') }}" alt="{{ config('group.short_name') }}" class="h-8 w-auto">
             </a>
-            <a href="{{ route('login') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">Staff sign in</a>
+            <div class="flex items-center gap-1"><a href="/store/login" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-canvas">Trade customers</a>
+            <a href="{{ route('login') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">Staff sign in</a></div>
         </div>
     </header>
 

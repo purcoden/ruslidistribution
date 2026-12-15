@@ -54,7 +54,7 @@ final class SalesOrderService
      * @param  array{customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string}  $data
      * @param  list<array<string, mixed>>  $lines
      */
-    public function save(Company $company, ?SalesOrder $order, array $data, array $lines, User $user): SalesOrder
+    public function save(Company $company, ?SalesOrder $order, array $data, array $lines, ?User $user): SalesOrder
     {
         $customer = $data['customer'];
         $profile = $this->profile($company, $customer);
@@ -75,7 +75,7 @@ final class SalesOrderService
             }
 
             $reasons = array_merge($check['approval'], $priced['below_cost']);
-            $selfApproved = $reasons !== [] && $user->can('orders.approve');
+            $selfApproved = $reasons !== [] && $user?->can('orders.approve');
             $needsApproval = $reasons !== [] && ! $selfApproved;
             $term = $this->term($profile);
 
@@ -90,7 +90,7 @@ final class SalesOrderService
                 'subtotal' => $priced['subtotal'], 'gst' => $priced['gst'], 'total' => $priced['total'],
                 'status' => $needsApproval ? 'pending' : 'confirmed',
                 'approval_reason' => $reasons ? implode('; ', $reasons) : null,
-                'decided_by' => $selfApproved ? $user->id : null,
+                'decided_by' => $selfApproved ? $user?->id : null,
                 'decided_at' => $selfApproved ? now() : null,
                 'decision_note' => $selfApproved ? 'Approved when the order was saved.' : null,
             ];
@@ -101,7 +101,7 @@ final class SalesOrderService
             } else {
                 $order = SalesOrder::query()->create($attributes + [
                     'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'SO'), 'channel' => $data['channel'] ?? 'staff',
-                    'order_date' => today(), 'created_by' => $user->id,
+                    'order_date' => today(), 'created_by' => $user?->id,
                 ]);
             }
 
@@ -119,7 +119,9 @@ final class SalesOrderService
         $this->logger->log($isNew ? ActivityEvent::SalesOrderCreated : ActivityEvent::SalesOrderUpdated, ($isNew ? 'Created' : 'Updated')." sales order {$what}".($order->approval_reason ? ". Held: {$order->approval_reason}" : '').($warnings ? '. Warning: '.implode('; ', $warnings) : '').'.');
 
         if ($needsApproval) {
-            $this->notifier->withPermission($company->id, 'orders.approve', 'Order waiting for approval', "{$user->name} saved {$what}. {$order->approval_reason}.", 'order', route('sales.orders.show', $order));
+            $this->notifier->withPermission($company->id, 'orders.approve', 'Order waiting for approval', ($user?->name ?? $customer->name)." saved {$what}. {$order->approval_reason}.", 'order', route('sales.orders.show', $order));
+        } elseif (($data['channel'] ?? 'staff') === 'web') {
+            $this->notifier->withPermission($company->id, 'deliveries.create', 'New web order', "{$customer->name} placed {$what}.", 'order', route('sales.orders.show', $order));
         }
 
         $order->setAttribute('warnings', $warnings);

@@ -16,6 +16,7 @@
         @if ($canCreate)
             <div class="flex gap-2">
             @can('imports.create')
+                <a href="{{ route('customers.accounts.index') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Web logins</a>
                 <a href="{{ route('imports.show', 'customers') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Import</a>
             @endcan
             <a href="{{ route('customers.create') }}" class="flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">

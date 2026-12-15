@@ -145,3 +145,11 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
 - Only cash can be over-paid (change). 80 mm receipt prints from the browser.
 - Locations are per company: the ANA Shop store serves ANA Shop only; ANA Food sells from the shared warehouse via orders.
 - [Asumsi] Walk-in sales may take stock reserved for B2B orders.
+
+## Web store notes
+
+- `/store`: trade customers apply (`/store/register`), staff approve under Customers → Web logins, then they order from the catalogue. Separate `customer` guard; every query is scoped to the signed-in customer.
+- Applications never attach to an existing customer record (email or ABN match is refused): staff link those by hand. New customers start with status "on hold", so their orders need approval until staff set them Active.
+- The browser sends only item, unit and quantity. Price, GST, credit and approval are decided on the server (same `SalesOrderService` as staff orders, channel `web`).
+- The web store serves one company: `STORE_COMPANY` (default `FOOD`).
+- Not built: ABN document upload, minimum order, delivery fee, password reset for customers, email on approval. [Asumsi] Staff tell customers by phone/email for now.

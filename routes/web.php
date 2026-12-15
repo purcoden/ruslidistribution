@@ -12,6 +12,7 @@ use App\Modules\Activity\Http\Controllers\NotificationController;
 use App\Modules\Catalog\Http\Controllers\BrandController;
 use App\Modules\Catalog\Http\Controllers\CategoryController;
 use App\Modules\Catalog\Http\Controllers\ProductController;
+use App\Modules\Customers\Http\Controllers\CustomerAccountController;
 use App\Modules\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Customers\Http\Controllers\CustomerController;
 use App\Modules\Imports\Http\Controllers\ImportController;
@@ -201,6 +202,9 @@ Route::prefix('admin-panel')->group(function () {
         Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
 
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/accounts', [CustomerAccountController::class, 'index'])->name('customers.accounts.index');
+        Route::post('/customers/accounts/{account}/approve', [CustomerAccountController::class, 'approve'])->name('customers.accounts.approve');
+        Route::post('/customers/accounts/{account}/disable', [CustomerAccountController::class, 'disable'])->name('customers.accounts.disable');
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
         Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->middleware('throttle:60,1')->name('customers.lookup');
         Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');

@@ -5,6 +5,7 @@ use App\Http\Middleware\EnforceSessionAge;
 use App\Http\Middleware\EnsureCompanyContext;
 use App\Http\Middleware\RecordActivity;
 use App\Http\Middleware\SecurityHeaders;
+use App\Modules\Store\Http\Middleware\StoreContext;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,11 +20,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             Route::middleware('public')->group(base_path('routes/public.php'));
+            Route::group([], base_path('routes/store.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'company' => EnsureCompanyContext::class,
+            'store.company' => StoreContext::class,
         ]);
 
         // Public pages (routes/public.php): security headers only, no session.
@@ -31,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class, EnforceSessionAge::class, RecordActivity::class]);
         $middleware->authenticateSessions();
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('store', 'store/*') ? route('store.home') : route('dashboard'));
 
         // Behind nginx/a load balancer: set TRUSTED_PROXIES (comma-separated IPs, or * if the proxy address isn't fixed).
         if ($proxies = env('TRUSTED_PROXIES')) {
