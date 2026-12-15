@@ -4,8 +4,10 @@
 
 @section('content')
 @php
-    $tones = ['security' => 'bg-red-50 text-red-600', 'role' => 'bg-violet-50 text-violet-700', 'company' => 'bg-amber-50 text-amber-700', 'user' => 'bg-brand-50 text-brand-700'];
+    $tones = ['security' => 'bg-red-50 text-red-600', 'role' => 'bg-violet-50 text-violet-700', 'company' => 'bg-amber-50 text-amber-700', 'user' => 'bg-brand-50 text-brand-700', 'stock' => 'bg-emerald-50 text-emerald-700', 'purchasing' => 'bg-sky-50 text-sky-700'];
     $icons = [
+        'stock' => 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',
+        'purchasing' => 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
         'security' => 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM12 9v4M12 16v.01',
         'role' => 'M10.8 12.2L19 4M16 7l2 2M14 9l2 2M8 19a4 4 0 100-8 4 4 0 000 8z',
         'company' => 'M3 21h18M5 21V5h8v16M13 9h6v12',

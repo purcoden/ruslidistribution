@@ -247,7 +247,14 @@ Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda c
    - Scan barcode dengan kamera HP menyusul di tahap 3 (komponen scan bersama untuk stok & penerimaan). Tahap 2 mendukung scanner USB/Bluetooth dan ketik manual.
    - Harga disimpan sesuai mode GST perusahaan. Setelah ada produk berharga, pilihan "harga termasuk GST" dikunci agar harga tidak bergeser 10%.
    - Kategori & merek dikelola dengan izin ubah produk; hapus kategori/merek yang tidak dipakai dan arsip produk memakai izin hapus produk.
-3. Lokasi & rak, mutasi stok, transfer, penyesuaian, stock opname (termasuk stok awal). Pengaturan: penomoran dokumen, batas persetujuan penyesuaian.
+3. Lokasi & rak, mutasi stok, transfer, penyesuaian, stock opname (termasuk stok awal). Pengaturan: penomoran dokumen, batas persetujuan penyesuaian. **Selesai.** Catatan pelaksanaan:
+   - Stok dicatat per perusahaan × lokasi × SKU (+ batch untuk produk berkedaluwarsa), **tidak per rak**. Rak hanya posisi default SKU di lokasi itu (diatur di kartu stok).
+   - Transfer: stok keluar dari asal saat **dikirim**, masuk ke tujuan saat **diterima**. Selisih (diterima lebih sedikit) dicatat dan administrator diberi notifikasi; sisa tidak dikembalikan otomatis.
+   - Penyesuaian: pembuat yang punya izin setuju langsung memposting. Batas 0 = tidak perlu persetujuan.
+   - Opname buta: jumlah sistem diambil saat item dihitung, tampil hanya untuk penyetuju setelah dikirim. Item yang tidak dihitung **tidak diubah** dan ditandai "Not counted".
+   - Opname stok awal memakai harga pokok awal produk (initial cost) sebagai nilai.
+   - Scan kamera memakai BarcodeDetector bawaan browser, atau ZXing sebagai cadangan (iPhone). Kamera hanya jalan di **https** (atau localhost).
+   - Peran bawaan baru: **Purchasing** dan **Warehouse** (bisa diubah di Roles).
 4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur. Pengaturan: batas persetujuan PO.
 5. Label & template PDF, template import, notifikasi, dashboard.
 

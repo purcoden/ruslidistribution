@@ -14,6 +14,11 @@ use App\Modules\Catalog\Http\Controllers\CategoryController;
 use App\Modules\Catalog\Http\Controllers\ProductController;
 use App\Modules\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Customers\Http\Controllers\CustomerController;
+use App\Modules\Inventory\Http\Controllers\AdjustmentController;
+use App\Modules\Inventory\Http\Controllers\CountController;
+use App\Modules\Inventory\Http\Controllers\LocationController;
+use App\Modules\Inventory\Http\Controllers\StockController;
+use App\Modules\Inventory\Http\Controllers\TransferController;
 use App\Modules\Organization\Http\Controllers\CompanyController;
 use App\Modules\Organization\Http\Controllers\RoleController;
 use App\Modules\Organization\Http\Controllers\UserController;
@@ -76,6 +81,41 @@ Route::prefix('admin-panel')->group(function () {
         Route::put('/products/brands/{brand}', [BrandController::class, 'update'])->name('brands.update');
         Route::delete('/products/brands/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
 
+        Route::prefix('stock')->name('stock.')->group(function () {
+            Route::get('/', [StockController::class, 'index'])->name('index');
+            Route::get('/lookup', [StockController::class, 'lookup'])->middleware('throttle:120,1')->name('lookup');
+            Route::get('/expiry', [StockController::class, 'expiry'])->name('expiry');
+            Route::get('/items/{variant}', [StockController::class, 'card'])->name('card');
+            Route::put('/items/{variant}/locations/{location}', [StockController::class, 'updateSettings'])->name('settings');
+
+            Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
+            Route::get('/transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+            Route::post('/transfers', [TransferController::class, 'store'])->name('transfers.store');
+            Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
+            Route::get('/transfers/{transfer}/edit', [TransferController::class, 'edit'])->name('transfers.edit');
+            Route::put('/transfers/{transfer}', [TransferController::class, 'update'])->name('transfers.update');
+            Route::post('/transfers/{transfer}/send', [TransferController::class, 'send'])->name('transfers.send');
+            Route::post('/transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('transfers.receive');
+            Route::post('/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
+
+            Route::get('/adjustments', [AdjustmentController::class, 'index'])->name('adjustments.index');
+            Route::get('/adjustments/create', [AdjustmentController::class, 'create'])->name('adjustments.create');
+            Route::post('/adjustments', [AdjustmentController::class, 'store'])->name('adjustments.store');
+            Route::get('/adjustments/{adjustment}', [AdjustmentController::class, 'show'])->name('adjustments.show');
+            Route::post('/adjustments/{adjustment}/approve', [AdjustmentController::class, 'approve'])->name('adjustments.approve');
+            Route::post('/adjustments/{adjustment}/reject', [AdjustmentController::class, 'reject'])->name('adjustments.reject');
+
+            Route::get('/counts', [CountController::class, 'index'])->name('counts.index');
+            Route::post('/counts', [CountController::class, 'store'])->name('counts.store');
+            Route::get('/counts/{count}', [CountController::class, 'show'])->name('counts.show');
+            Route::post('/counts/{count}/lines', [CountController::class, 'record'])->middleware('throttle:240,1')->name('counts.lines.store');
+            Route::delete('/counts/{count}/lines/{line}', [CountController::class, 'removeLine'])->name('counts.lines.destroy');
+            Route::post('/counts/{count}/submit', [CountController::class, 'submit'])->name('counts.submit');
+            Route::post('/counts/{count}/reopen', [CountController::class, 'reopen'])->name('counts.reopen');
+            Route::post('/counts/{count}/approve', [CountController::class, 'approve'])->name('counts.approve');
+            Route::post('/counts/{count}/cancel', [CountController::class, 'cancel'])->name('counts.cancel');
+        });
+
         Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
         Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
@@ -108,6 +148,15 @@ Route::prefix('admin-panel')->group(function () {
             Route::put('/company/details', [CompanySettingsController::class, 'updateDetails'])->name('company.details');
             Route::put('/company/gst', [CompanySettingsController::class, 'updateGst'])->name('company.gst');
             Route::put('/company/products', [CompanySettingsController::class, 'updateProducts'])->name('company.products');
+            Route::put('/company/stock', [CompanySettingsController::class, 'updateStock'])->name('company.stock');
+
+            Route::get('/locations', [LocationController::class, 'index'])->name('locations.index');
+            Route::get('/locations/create', [LocationController::class, 'create'])->name('locations.create');
+            Route::post('/locations', [LocationController::class, 'store'])->name('locations.store');
+            Route::get('/locations/{location}', [LocationController::class, 'edit'])->name('locations.edit');
+            Route::put('/locations/{location}', [LocationController::class, 'update'])->name('locations.update');
+            Route::post('/locations/{location}/bins', [LocationController::class, 'storeBins'])->name('locations.bins.store');
+            Route::delete('/locations/{location}/bins/{bin}', [LocationController::class, 'destroyBin'])->name('locations.bins.destroy');
 
             Route::get('/tax-codes', [TaxCodeController::class, 'index'])->name('tax-codes.index');
             Route::get('/tax-codes/create', [TaxCodeController::class, 'create'])->name('tax-codes.create');

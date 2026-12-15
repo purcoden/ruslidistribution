@@ -101,6 +101,27 @@ class CompanySettingsController extends Controller
         return to_route('settings.company')->with('status', 'Product settings saved.');
     }
 
+    public function updateStock(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('companies.update'), 403);
+
+        $request->merge(['document_prefix' => filled($request->input('document_prefix')) ? strtoupper(trim($request->input('document_prefix'))) : null]);
+        $data = $request->validate([
+            'document_prefix' => ['nullable', 'string', 'max:10', 'regex:/^[A-Z0-9]+$/'],
+            'adjustment_approval_limit' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999'],
+        ], ['document_prefix.regex' => 'Use capital letters and numbers only in the prefix.']);
+
+        $company = $this->context->current();
+        $company->forceFill($data);
+
+        $this->saveAndRecord($company, 'stock settings', [
+            'document_prefix' => 'document prefix',
+            'adjustment_approval_limit' => 'adjustment approval limit',
+        ]);
+
+        return to_route('settings.company')->with('status', 'Stock settings saved.');
+    }
+
     private function hasPricedProducts(): bool
     {
         return ProductVariant::query()->where('company_id', $this->context->id())->exists();

@@ -37,12 +37,15 @@
             'type' => $filters['type'] ? \App\Modules\Catalog\Models\Product::TYPES[$filters['type']] : null,
             'status' => $filters['status'] && $filters['status'] !== 'active' ? ucfirst($filters['status']) : null,
         ]))
-        <x-filter-sheet :clear-url="route('products.index')" :chips="$chips" :searching="filled($filters['q'])" class="border-b border-line p-3 lg:grid-cols-[1fr_13rem_11rem_9rem_auto]">
+        <x-filter-sheet :clear-url="route('products.index')" :chips="$chips" :searching="filled($filters['q'])" @scanned="$el.querySelector('#q').value = $event.detail; $el.requestSubmit()" class="border-b border-line p-3 lg:grid-cols-[1fr_13rem_11rem_9rem_auto]">
             <x-slot:search>
                 <label for="q" class="mb-1.5 block text-sm font-medium max-lg:sr-only">Search</label>
-                <div class="relative">
-                    <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                    <input id="q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Name, SKU or barcode" autocomplete="off" class="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 focus:border-brand-600 focus:ring-0">
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <input id="q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Name, SKU or barcode" autocomplete="off" class="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 focus:border-brand-600 focus:ring-0">
+                    </div>
+                    <x-scan-button />
                 </div>
             </x-slot:search>
             <x-select name="category" label="Category" placeholder="All categories" :options="$categories" :value="$filters['category']" />

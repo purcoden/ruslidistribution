@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Organization\Models\Company;
 use App\Support\Enums\Role;
 use Database\Seeders\CompanySeeder;
+use Database\Seeders\LocationSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Spatie\Permission\Models\Role as RoleModel;
 
@@ -16,7 +17,7 @@ trait BuildsTenants
      */
     protected function seedTenants(): void
     {
-        $this->seed([CompanySeeder::class, RolePermissionSeeder::class]);
+        $this->seed([CompanySeeder::class, LocationSeeder::class, RolePermissionSeeder::class]);
     }
 
     protected function company(string $code): Company

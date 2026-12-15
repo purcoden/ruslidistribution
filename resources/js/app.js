@@ -6,6 +6,9 @@ import sheet from './sheet';
 import cardList from './card-list';
 import productForm from './product-form';
 import customerLookup from './customer-lookup';
+import scanner from './scanner';
+import stockLines from './stock-lines';
+import stockCount from './stock-count';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
@@ -14,6 +17,9 @@ Alpine.data('sheet', sheet);
 Alpine.data('cardList', cardList);
 Alpine.data('productForm', productForm);
 Alpine.data('customerLookup', customerLookup);
+Alpine.data('scanner', scanner);
+Alpine.data('stockLines', stockLines);
+Alpine.data('stockCount', stockCount);
 registerIosAlert(Alpine);
 Alpine.start();
 

@@ -28,8 +28,15 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   shared by the group: one record per person or business, with a profile (code, status, notes) and delivery
   addresses per company. The form warns when the email, phone or ABN already exists and offers to add that
   customer to the current company.
+- Stock: shared locations (warehouse, store, showroom) with bins, stock per company × location × SKU and per
+  batch/expiry, an append-only movement ledger, moving average cost, first-expiry-first-out for batches, and no
+  negative stock. Transfers (draft → in transit → received, shortfalls recorded), adjustments with reasons and an
+  approval limit, blind stock counts with review and approval (including opening stock), stock card per SKU,
+  minimum per location, expiry list (30/60/90 days). Warehouse screens list every company the user can access.
+  Gap-free document numbers such as `FOOD-TR-2026-00001` (prefix per company in Settings). Camera barcode scanning
+  on stock screens, product search and product barcodes (needs https).
 - Users: add to one or more companies, change role, deactivate, reset password.
-- Roles & permissions per company: a built-in **Administrator** role (locked, every permission) and custom
+- Roles & permissions per company: a built-in **Administrator** role (locked, every permission), **Purchasing** and **Warehouse** starter roles, and custom
   roles with a permission matrix, plus extra per-user permissions.
 - Activity log: every action with user, email, IP address, device and a plain-English description;
   filter, search and CSV export. Anything a controller doesn't log itself (rejected or forbidden requests)

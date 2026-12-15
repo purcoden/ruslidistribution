@@ -108,6 +108,18 @@
                                     <div class="flex gap-1.5"><dt class="text-muted">Size</dt><dd class="font-medium">{{ collect([$variant->length_cm, $variant->width_cm, $variant->height_cm])->map(fn ($n) => rtrim(rtrim(number_format($n, 1), '0'), '.'))->join(' × ') }} cm</dd></div>
                                 @endif
                             </dl>
+                            @if ($stock !== null && $product->type === 'stock')
+                                @php($here = $stock->get($variant->id, collect()))
+                                <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                                    <span class="text-muted">Stock</span>
+                                    @forelse ($here as $level)
+                                        <span><span class="font-semibold tabular-nums">{{ \App\Modules\Inventory\Support\StockLedger::qty($level->quantity) }}</span> <span class="text-muted">{{ $level->location->name }}</span></span>
+                                    @empty
+                                        <span class="font-medium">None</span>
+                                    @endforelse
+                                    <a href="{{ route('stock.card', $variant) }}" class="font-semibold text-brand-700 underline">Stock card</a>
+                                </div>
+                            @endif
                             @if ($variant->barcodes->isNotEmpty())
                                 <ul class="mt-2 flex flex-wrap gap-2" aria-label="Barcodes">
                                     @foreach ($variant->barcodes->sortBy(fn ($b) => $product->units->search(fn ($u) => $u->id === $b->unit_id)) as $barcode)
@@ -123,7 +135,6 @@
                     @endforeach
                 </ul>
             </section>
-            <p class="text-xs text-muted">Stock, supplier prices and sales history arrive with the inventory and purchasing stages.</p>
         </div>
     </div>
 </div>

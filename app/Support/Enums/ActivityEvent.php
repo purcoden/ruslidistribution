@@ -34,6 +34,19 @@ enum ActivityEvent: string
     case CustomerCreated = 'customer.created';
     case CustomerUpdated = 'customer.updated';
     case CustomerAddressChanged = 'customer.address_changed';
+    case LocationChanged = 'location.changed';
+    case TransferCreated = 'transfer.created';
+    case TransferSent = 'transfer.sent';
+    case TransferReceived = 'transfer.received';
+    case TransferCancelled = 'transfer.cancelled';
+    case AdjustmentCreated = 'adjustment.created';
+    case AdjustmentApproved = 'adjustment.approved';
+    case AdjustmentRejected = 'adjustment.rejected';
+    case CountStarted = 'count.started';
+    case CountSubmitted = 'count.submitted';
+    case CountApproved = 'count.approved';
+    case CountCancelled = 'count.cancelled';
+    case StockSettingsChanged = 'stock.settings_changed';
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserPasswordReset = 'user.password_reset';
@@ -78,6 +91,19 @@ enum ActivityEvent: string
             self::CustomerCreated => 'Customer added',
             self::CustomerUpdated => 'Customer updated',
             self::CustomerAddressChanged => 'Customer address changed',
+            self::LocationChanged => 'Location changed',
+            self::TransferCreated => 'Transfer created',
+            self::TransferSent => 'Transfer sent',
+            self::TransferReceived => 'Transfer received',
+            self::TransferCancelled => 'Transfer cancelled',
+            self::AdjustmentCreated => 'Adjustment created',
+            self::AdjustmentApproved => 'Adjustment approved',
+            self::AdjustmentRejected => 'Adjustment rejected',
+            self::CountStarted => 'Stock count started',
+            self::CountSubmitted => 'Stock count submitted',
+            self::CountApproved => 'Stock count approved',
+            self::CountCancelled => 'Stock count cancelled',
+            self::StockSettingsChanged => 'Stock settings changed',
             self::UserCreated => 'User added',
             self::UserUpdated => 'User updated',
             self::UserPasswordReset => 'Password reset by admin',
@@ -97,9 +123,9 @@ enum ActivityEvent: string
     public function tone(): string
     {
         return match ($this) {
-            self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
-            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived => 'warning',
-            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated => 'success',
+            self::AdjustmentRejected, self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
+            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived, self::TransferCancelled, self::CountCancelled => 'warning',
+            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved => 'success',
             default => 'neutral',
         };
     }

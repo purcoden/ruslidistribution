@@ -4,6 +4,7 @@ namespace App\Modules\Activity\Support;
 
 use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Support\CompanyAccess;
 use App\Support\Enums\Role;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -39,6 +40,21 @@ final class Notifier
     {
         $skip = array_filter([auth()->id(), $subject?->getKey()]);
         $this->send($this->administrators($companyId)->reject(fn (User $u) => in_array($u->getKey(), $skip, true)), $title, $body, $kind, $url, $companyId);
+    }
+
+    /**
+     * Notify active members of a company who hold a permission there (except whoever did it).
+     */
+    public function withPermission(int $companyId, string $permission, string $title, string $body, string $kind, ?string $url = null): void
+    {
+        $access = app(CompanyAccess::class);
+        $users = User::query()->where('active', true)
+            ->whereIn('id', fn ($q) => $q->select('user_id')->from('company_users')->where('company_id', $companyId)->where('active', true))
+            ->whereKeyNot((int) auth()->id())
+            ->get()
+            ->filter(fn (User $u) => $access->can($u, $permission, $companyId));
+
+        $this->send($users, $title, $body, $kind, $url, $companyId);
     }
 
     public function user(User $user, string $title, string $body, string $kind, ?string $url = null, ?int $companyId = null): void

@@ -40,6 +40,12 @@ chmod -R ug+rwX storage bootstrap/cache
 php artisan crm:doctor
 ```
 
+The migrations also create the three stock locations (Shared warehouse, ANA Shop store, ANA Furniture showroom);
+rename them or add bins under **Settings → Locations**.
+
+Barcode scanning with the phone camera only works over **https** (browsers block the camera on plain http, except
+on `localhost`). The `Permissions-Policy` header allows the camera for this site only.
+
 Clear `SEED_ADMIN_PASSWORD` in `.env` after seeding. The initial admin signs in and changes the password via **Change password**.
 
 ## 4. nginx

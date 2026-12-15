@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Notifications\Notification;
 
 /**
- * In-app notification shown under the bell. Kinds: user, role, company, security.
+ * In-app notification shown under the bell. Kinds: user, role, company, security, stock, purchasing.
  */
 class SystemNotification extends Notification
 {

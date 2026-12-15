@@ -10,11 +10,15 @@ use App\Support\RoleCatalog;
 enum Role: string
 {
     case Administrator = 'administrator';
+    case Purchasing = 'purchasing';
+    case Warehouse = 'warehouse';
 
     public function label(): string
     {
         return match ($this) {
             self::Administrator => 'Administrator',
+            self::Purchasing => 'Purchasing',
+            self::Warehouse => 'Warehouse',
         };
     }
 

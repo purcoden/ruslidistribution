@@ -12,6 +12,7 @@ class RbacDefaultsTest extends TestCase
         $this->assertSame([
             'dashboard.view',
             'products.view', 'products.create', 'products.update', 'products.delete', 'products.costs',
+            'stock.view', 'stock.create', 'stock.update', 'stock.approve',
             'suppliers.view', 'suppliers.create', 'suppliers.update', 'suppliers.delete',
             'customers.view', 'customers.create', 'customers.update', 'customers.delete',
             'users.view', 'users.create', 'users.update', 'users.delete',
@@ -28,6 +29,6 @@ class RbacDefaultsTest extends TestCase
 
     public function test_only_actions_used_by_a_module_become_matrix_columns(): void
     {
-        $this->assertSame(['v' => 'view', 'c' => 'create', 'u' => 'update', 'd' => 'delete', 'e' => 'export', 'k' => 'costs'], RbacDefaults::actionsInUse());
+        $this->assertSame(['v' => 'view', 'c' => 'create', 'u' => 'update', 'd' => 'delete', 'a' => 'approve', 'e' => 'export', 'k' => 'costs'], RbacDefaults::actionsInUse());
     }
 }

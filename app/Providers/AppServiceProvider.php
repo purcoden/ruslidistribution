@@ -2,11 +2,16 @@
 
 namespace App\Providers;
 
+use App\Modules\Inventory\Models\StockAdjustment;
+use App\Modules\Inventory\Models\StockCount;
+use App\Modules\Inventory\Models\StockTransfer;
+use App\Support\CompanyAccess;
 use App\Support\CompanyContext;
 use App\Support\ShellData;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,10 +27,18 @@ class AppServiceProvider extends ServiceProvider
         // Scoped: one instance per request or job, so it's safe under Octane and queue workers.
         $this->app->scoped(CompanyContext::class);
         $this->app->scoped(ShellData::class);
+        $this->app->scoped(CompanyAccess::class);
     }
 
     public function boot(): void
     {
+        // Short, stable names for documents referenced by stock movements.
+        Relation::morphMap([
+            'transfer' => StockTransfer::class,
+            'adjustment' => StockAdjustment::class,
+            'count' => StockCount::class,
+        ]);
+
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
         }

@@ -220,12 +220,13 @@
                         <fieldset class="grid gap-2">
                             <legend class="mb-1 text-sm font-medium">Barcodes</legend>
                             <template x-for="(unit, u) in units" :key="unit.key">
-                                <label class="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+                                <label class="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2" @scanned="variant.barcodes[unit.key] = $event.detail">
                                     <span class="truncate text-[13px] text-muted" x-text="unit.name || 'Unit'"></span>
                                     <input type="text" :name="`variants[${index}][barcodes][${unit.key}]`" x-model="variant.barcodes[unit.key]" maxlength="64" inputmode="numeric" autocomplete="off" spellcheck="false"
                                            :placeholder="u === 0 && type === 'stock' ? (variant.internal ? `Internal: ${variant.internal}` : 'Scan, or leave blank for an internal code') : 'Scan or type'"
                                            @keydown.enter.prevent="$event.target.closest('label').nextElementSibling?.querySelector('input')?.focus()"
                                            class="{{ $small }} font-mono">
+                                    <x-scan-button label="Scan barcode" class="[&_button]:size-10" />
                                 </label>
                             </template>
                         </fieldset>

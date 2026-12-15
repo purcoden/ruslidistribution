@@ -18,8 +18,8 @@ class SecurityHeaders
             $response->headers->set('X-Frame-Options', 'DENY');
         }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        // No feature uses the camera, location or microphone yet. Open them per feature when needed.
-        $response->headers->set('Permissions-Policy', 'camera=(), geolocation=(), microphone=()');
+        // The camera scans barcodes (own origin only). Location and microphone stay off.
+        $response->headers->set('Permissions-Policy', 'camera=(self), geolocation=(), microphone=()');
 
         // Browsers ignore this header (and log a console warning) on http:// other than localhost.
         if ($request->isSecure() || in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true)) {

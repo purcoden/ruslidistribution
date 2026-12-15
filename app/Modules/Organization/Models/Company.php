@@ -33,6 +33,7 @@ class Company extends Model
             'gst_registered' => 'boolean',
             'prices_include_gst' => 'boolean',
             'track_expiry_default' => 'boolean',
+            'adjustment_approval_limit' => 'decimal:2',
         ];
     }
 

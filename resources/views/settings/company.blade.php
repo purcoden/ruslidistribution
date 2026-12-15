@@ -114,5 +114,29 @@
             </dl>
         @endif
     </section>
+    <section class="rounded-xl border border-line bg-white" aria-labelledby="stock-title">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="stock-title" class="font-semibold">Documents & approvals</h2>
+            <p class="text-sm text-muted">Numbers run without gaps per company, document type and year.</p>
+        </div>
+        @php($prefix = $company->document_prefix ?: $company->code)
+        @if ($canUpdate)
+            <form method="POST" action="{{ route('settings.company.stock') }}" class="grid gap-4 p-5 sm:grid-cols-2" x-data="{ prefix: @js(old('document_prefix', $company->document_prefix)) }" data-no-confirm data-loading-text="Saving…" data-error-title="Check the settings">
+                @csrf @method('PUT')
+                <div class="flex flex-col gap-1.5">
+                    <x-field name="document_prefix" label="Document prefix" x-model="prefix" maxlength="10" autocomplete="off" :placeholder="$company->code" />
+                    <p class="text-xs text-muted">Example: <span class="font-mono" x-text="`${(prefix || @js($company->code)).toUpperCase()}-PO-{{ now()->year }}-00001`">{{ $prefix }}-PO-{{ now()->year }}-00001</span></p>
+                </div>
+                <x-field name="adjustment_approval_limit" label="Adjustments need approval above ($)" type="number" min="0" step="1" inputmode="decimal"
+                         :value="(float) $company->adjustment_approval_limit" hint="Value at cost. 0 = never needs approval." />
+                <div class="sm:col-span-2"><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save</button></div>
+            </form>
+        @else
+            <dl class="px-5 text-sm">
+                <div class="flex justify-between gap-4 border-b border-line py-3"><dt class="text-muted">Document prefix</dt><dd class="font-mono">{{ $prefix }}</dd></div>
+                <div class="flex justify-between gap-4 py-3"><dt class="text-muted">Adjustment approval above</dt><dd>{{ (float) $company->adjustment_approval_limit > 0 ? \App\Support\Money::format($company->adjustment_approval_limit) : 'Never' }}</dd></div>
+            </dl>
+        @endif
+    </section>
 </div>
 @endsection

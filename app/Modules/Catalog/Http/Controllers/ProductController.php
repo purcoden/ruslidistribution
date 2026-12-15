@@ -11,6 +11,7 @@ use App\Modules\Catalog\Models\ProductBarcode;
 use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
+use App\Modules\Inventory\Models\StockLevel;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
 use Illuminate\Database\Eloquent\Builder;
@@ -101,6 +102,10 @@ class ProductController extends Controller
             'product' => $product,
             'priceNote' => $this->priceNote(),
             'canSeeCosts' => $request->user()->can('products.costs'),
+            'stock' => $request->user()->can('stock.view')
+                ? StockLevel::query()->whereIn('variant_id', $product->variants->pluck('id'))->where('quantity', '!=', 0)
+                    ->with('location:id,name')->get()->groupBy('variant_id')
+                : null,
         ]);
     }
 
