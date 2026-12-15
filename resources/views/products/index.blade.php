@@ -21,10 +21,15 @@
             <p class="text-muted">Prices {{ $priceNote ?? 'as entered' }}. Scan a barcode into the search box to open its product.</p>
         </div>
         @if ($canCreate)
+            <div class="flex gap-2">
+            @can('imports.create')
+                <a href="{{ route('imports.show', 'products') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Import</a>
+            @endcan
             <a href="{{ route('products.create') }}" class="flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 Add product
             </a>
+            </div>
         @endif
     </header>
 

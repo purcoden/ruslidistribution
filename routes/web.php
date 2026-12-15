@@ -14,11 +14,15 @@ use App\Modules\Catalog\Http\Controllers\CategoryController;
 use App\Modules\Catalog\Http\Controllers\ProductController;
 use App\Modules\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Customers\Http\Controllers\CustomerController;
+use App\Modules\Imports\Http\Controllers\ImportController;
 use App\Modules\Inventory\Http\Controllers\AdjustmentController;
 use App\Modules\Inventory\Http\Controllers\CountController;
 use App\Modules\Inventory\Http\Controllers\LocationController;
 use App\Modules\Inventory\Http\Controllers\StockController;
 use App\Modules\Inventory\Http\Controllers\TransferController;
+use App\Modules\Labels\Http\Controllers\LabelController;
+use App\Modules\Labels\Http\Controllers\LabelReprintController;
+use App\Modules\Labels\Http\Controllers\LabelTemplateController;
 use App\Modules\Organization\Http\Controllers\CompanyController;
 use App\Modules\Organization\Http\Controllers\RoleController;
 use App\Modules\Organization\Http\Controllers\UserController;
@@ -119,6 +123,29 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/counts/{count}/reopen', [CountController::class, 'reopen'])->name('counts.reopen');
             Route::post('/counts/{count}/approve', [CountController::class, 'approve'])->name('counts.approve');
             Route::post('/counts/{count}/cancel', [CountController::class, 'cancel'])->name('counts.cancel');
+        });
+
+        Route::prefix('import/{type}')->name('imports.')->whereIn('type', ['products', 'suppliers', 'customers'])->group(function () {
+            Route::get('/', [ImportController::class, 'show'])->name('show');
+            Route::get('/template.{format}', [ImportController::class, 'template'])->whereIn('format', ['xlsx', 'csv'])->name('template');
+            Route::post('/', [ImportController::class, 'upload'])->middleware('throttle:20,1')->name('upload');
+            Route::get('/{token}', [ImportController::class, 'preview'])->whereUuid('token')->name('preview');
+            Route::post('/{token}', [ImportController::class, 'run'])->whereUuid('token')->name('run');
+        });
+
+        Route::prefix('labels')->name('labels.')->group(function () {
+            Route::get('/', [LabelController::class, 'create'])->name('print');
+            Route::post('/', [LabelController::class, 'print'])->middleware('throttle:30,1')->name('pdf');
+            Route::get('/items', [LabelController::class, 'items'])->middleware('throttle:120,1')->name('items');
+            Route::get('/reprint', [LabelReprintController::class, 'index'])->name('reprints');
+            Route::delete('/reprint', [LabelReprintController::class, 'clear'])->name('reprints.clear');
+            Route::delete('/reprint/{reprint}', [LabelReprintController::class, 'destroy'])->name('reprints.destroy');
+            Route::get('/templates', [LabelTemplateController::class, 'index'])->name('templates.index');
+            Route::get('/templates/create', [LabelTemplateController::class, 'create'])->name('templates.create');
+            Route::post('/templates', [LabelTemplateController::class, 'store'])->name('templates.store');
+            Route::get('/templates/{template}', [LabelTemplateController::class, 'edit'])->name('templates.edit');
+            Route::put('/templates/{template}', [LabelTemplateController::class, 'update'])->name('templates.update');
+            Route::delete('/templates/{template}', [LabelTemplateController::class, 'destroy'])->name('templates.destroy');
         });
 
         Route::prefix('purchasing')->name('purchasing.')->group(function () {

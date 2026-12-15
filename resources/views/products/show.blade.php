@@ -25,6 +25,9 @@
             @can('products.update')
                 <a href="{{ route('products.edit', $product) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Edit</a>
             @endcan
+            @if (! $product->isService() && auth()->user()->can('labels.view'))
+                <a href="{{ route('labels.print', ['variant' => $product->variants->pluck('id')->all()]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Print labels</a>
+            @endif
             @can('products.create')
                 <a href="{{ route('products.create', ['from' => $product->id]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Duplicate</a>
             @endcan

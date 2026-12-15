@@ -5,6 +5,7 @@
         'products' => [['Products', 'products.index', 'products.view'], ['Categories', 'categories.index', 'products.view'], ['Brands', 'brands.index', 'products.view']],
         'settings' => [['Company & GST', 'settings.company', 'companies.view'], ['Tax codes', 'settings.tax-codes.index', 'companies.view'], ['Locations', 'settings.locations.index', 'companies.view']],
         'stock' => [['Stock', 'stock.index', 'stock.view'], ['Transfers', 'stock.transfers.index', 'stock.view'], ['Adjustments', 'stock.adjustments.index', 'stock.view'], ['Counts', 'stock.counts.index', 'stock.view'], ['Expiry', 'stock.expiry', 'stock.view']],
+        'labels' => [['Print', 'labels.print', 'labels.view'], ['To reprint', 'labels.reprints', 'labels.view'], ['Templates', 'labels.templates.index', 'labels.update']],
         'purchasing' => [['Orders', 'purchasing.orders.index', 'purchasing.view'], ['Receiving', 'purchasing.receipts.index', 'purchasing.view'], ['Returns', 'purchasing.returns.index', 'purchasing.view'], ['Suggestions', 'purchasing.suggestions.index', 'purchasing.view']],
     ];
     $items = collect($groups[$group] ?? [])->filter(fn ($i) => auth()->user()->can($i[2]));

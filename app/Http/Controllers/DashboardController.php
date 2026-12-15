@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Modules\Activity\Models\ActivityLog;
 use App\Modules\Inventory\Models\BatchLevel;
+use App\Modules\Labels\Models\LabelReprint;
 use App\Modules\Organization\Models\CompanyUser;
 use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Support\CompanyContext;
@@ -59,6 +60,11 @@ class DashboardController extends Controller
             $items[] = ['Batches expiring in 30 days', BatchLevel::query()->where('quantity', '>', 0)
                 ->whereHas('batch', fn ($q) => $q->where('company_id', $companyId)->whereNotNull('expiry_date')->whereDate('expiry_date', '<=', today()->addDays(30)))->count(),
                 route('stock.expiry', ['days' => 30]), 'warning'];
+        }
+
+        if ($user->can('labels.view')) {
+            $items[] = ['Labels to reprint', LabelReprint::query()->where('company_id', $companyId)->whereNull('printed_at')->count(),
+                route('labels.reprints'), 'info'];
         }
 
         return $items;

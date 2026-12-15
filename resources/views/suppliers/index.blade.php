@@ -11,10 +11,15 @@
             <p class="text-muted">Who {{ $activeCompany->name }} buys from. Purchase orders are emailed to the supplier's address.</p>
         </div>
         @if ($canCreate)
+            <div class="flex gap-2">
+            @can('imports.create')
+                <a href="{{ route('imports.show', 'suppliers') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Import</a>
+            @endcan
             <a href="{{ route('suppliers.create') }}" class="flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 Add supplier
             </a>
+            </div>
         @endif
     </header>
 

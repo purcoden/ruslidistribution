@@ -11,6 +11,7 @@ import stockLines from './stock-lines';
 import stockCount from './stock-count';
 import purchaseOrder from './purchase-order';
 import goodsReceipt from './goods-receipt';
+import labelPrint from './label-print';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
@@ -24,6 +25,7 @@ Alpine.data('stockLines', stockLines);
 Alpine.data('stockCount', stockCount);
 Alpine.data('purchaseOrder', purchaseOrder);
 Alpine.data('goodsReceipt', goodsReceipt);
+Alpine.data('labelPrint', labelPrint);
 registerIosAlert(Alpine);
 Alpine.start();
 

@@ -265,7 +265,15 @@ Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda c
    - Kode barang supplier diisi di baris PO dan diingat per supplier bersama harga terakhir.
    - Penerimaan butuh izin lihat pembelian + ubah stok (peran Warehouse). Email PO butuh pengaturan `MAIL_*`.
    - Tawaran cetak label setelah penerimaan menyusul di tahap 5.
-5. Label & template PDF, template import, notifikasi, dashboard.
+5. Label & template PDF, template import, notifikasi, dashboard. **Selesai.** Catatan pelaksanaan:
+   - Menu **Labels**: Print, To reprint, Templates. Template bawaan per perusahaan: label rak A4 21, price tag A4 8, stiker barang A4 65 dan roll 50 × 25 mm, label karton A4 8, label rak gudang A4 24. Ukuran A4 adalah ukuran umum; **cocokkan dengan kotak kertas stiker yang dibeli** lalu tes cetak di kertas biasa dengan "Draw label outlines".
+   - Barcode dicetak vektor: EAN-13/UPC-A/EAN-8 bila check digit valid, selain itu Code 128.
+   - Harga di label rak & price tag selalu **termasuk GST** (harga yang dibayar pelanggan). Harga per satuan dari "net content" produk: per kg / L untuk isi ≥ 1 kg / 1 L, per 100 g / 100 mL di bawahnya, per item untuk multipack. [Asumsi] Aturan ini perlu dicek ke penasihat bila ANA Shop masuk cakupan Unit Pricing Code.
+   - Setiap perubahan harga jual barang stok masuk ke "To reprint"; mencetak dari daftar itu menghapusnya.
+   - Penerimaan barang menampilkan tombol "Print labels" (satu label per unit diterima, dengan batch & kedaluwarsa). Label rak gudang dicetak dari Settings → Locations.
+   - Import: produk (satu baris per SKU; baris dengan nama produk sama menjadi varian), supplier, pelanggan. Template .xlsx (sheet contoh + petunjuk) dan .csv. Maks. 1.000 baris per file. Import hanya **menambah** data baru, tidak mengubah yang sudah ada. Pelanggan yang emailnya sudah ada di perusahaan lain ditambahkan ke perusahaan ini, bukan dibuat ganda. Izin: **Data import: create** + izin tambah modul terkait (bawaan: hanya Administrator).
+   - Notifikasi terjadwal (butuh cron `schedule:run`): ringkasan stok di bawah minimum setiap hari 06:40 untuk Purchasing; ringkasan batch kedaluwarsa ≤ 30 hari setiap Senin 06:50 untuk Warehouse & Purchasing.
+   - Dashboard menambah "Labels to reprint".
 
 ## 12. Asumsi (bisa diubah)
 

@@ -16,6 +16,9 @@
 | Purchasing: create = draft purchase orders; update = send orders, landed costs, supplier returns;
 | delete = cancel and close orders; approve = approve orders above the limit. Receiving goods needs
 | purchasing.view + stock.update.
+| Labels: view = print labels and clear the reprint list; update = manage label templates.
+| Data import: create = import products, suppliers or customers from a spreadsheet (also needs that module's
+| create permission).
 |
 */
 
@@ -38,6 +41,8 @@ return [
         'purchasing' => ['Purchasing', 'vcuda'],
         'suppliers' => ['Suppliers', 'vcud'],
         'customers' => ['Customers', 'vcud'],
+        'labels' => ['Labels', 'vu'],
+        'imports' => ['Data import', 'c'],
         'users' => ['Users & Roles', 'vcud'],
         'companies' => ['Companies & settings', 'vu'],
         'activity' => ['Activity log', 've'],
@@ -45,8 +50,8 @@ return [
 
     // built-in role => [module => action letters]. Administrator always holds every permission and is locked.
     'roles' => [
-        'administrator' => ['dashboard' => 'v', 'products' => 'vcudk', 'stock' => 'vcua', 'purchasing' => 'vcuda', 'suppliers' => 'vcud', 'customers' => 'vcud', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
+        'administrator' => ['dashboard' => 'v', 'products' => 'vcudk', 'stock' => 'vcua', 'purchasing' => 'vcuda', 'suppliers' => 'vcud', 'customers' => 'vcud', 'labels' => 'vu', 'imports' => 'c', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
         'purchasing' => ['dashboard' => 'v', 'products' => 'vk', 'stock' => 'v', 'purchasing' => 'vcud', 'suppliers' => 'vcu'],
-        'warehouse' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'vcu', 'purchasing' => 'v'],
+        'warehouse' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'vcu', 'purchasing' => 'v', 'labels' => 'v'],
     ],
 ];

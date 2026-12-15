@@ -15,6 +15,13 @@
         <p class="text-muted">{{ $order->supplier->name }} · into {{ $receipt->location->name }} · {{ $receipt->company->name }}</p>
     </header>
 
+    @if ($receipt->company_id === $activeCompany->id && auth()->user()->can('labels.view'))
+        <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-5 py-4" aria-label="Labels">
+            <p class="text-sm"><span class="font-semibold">Need labels for these goods?</span> <span class="text-muted">One per unit received, with batch and expiry.</span></p>
+            <a href="{{ route('labels.print', ['receipt' => $receipt->id]) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Print labels</a>
+        </section>
+    @endif
+
     <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
         <div><dt class="text-muted">Received</dt><dd class="font-medium">{{ $receipt->created_at->format('j M Y, g:i a') }} · {{ $receipt->receiver?->name }}</dd></div>
         <div><dt class="text-muted">Delivery note</dt><dd class="font-medium">{{ $receipt->delivery_note ?: '—' }}</dd></div>

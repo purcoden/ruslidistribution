@@ -58,6 +58,11 @@ enum ActivityEvent: string
     case GoodsReceived = 'goods_receipt.posted';
     case LandedCostPosted = 'landed_cost.posted';
     case SupplierReturnPosted = 'supplier_return.posted';
+    case LabelsPrinted = 'labels.printed';
+    case LabelTemplateSaved = 'label_template.saved';
+    case LabelTemplateDeleted = 'label_template.deleted';
+    case LabelReprintsCleared = 'labels.reprints_cleared';
+    case DataImported = 'data.imported';
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserPasswordReset = 'user.password_reset';
@@ -126,6 +131,11 @@ enum ActivityEvent: string
             self::GoodsReceived => 'Goods received',
             self::LandedCostPosted => 'Import costs added',
             self::SupplierReturnPosted => 'Returned to supplier',
+            self::LabelsPrinted => 'Labels printed',
+            self::LabelTemplateSaved => 'Label template saved',
+            self::LabelTemplateDeleted => 'Label template deleted',
+            self::LabelReprintsCleared => 'Reprint list cleared',
+            self::DataImported => 'Data imported',
             self::UserCreated => 'User added',
             self::UserUpdated => 'User updated',
             self::UserPasswordReset => 'Password reset by admin',

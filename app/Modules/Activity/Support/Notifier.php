@@ -43,16 +43,18 @@ final class Notifier
     }
 
     /**
-     * Notify active members of a company who hold a permission there (except whoever did it).
+     * Notify active members of a company who hold a permission there, or any of several (except whoever did it).
+     *
+     * @param  string|list<string>  $permission
      */
-    public function withPermission(int $companyId, string $permission, string $title, string $body, string $kind, ?string $url = null): void
+    public function withPermission(int $companyId, string|array $permission, string $title, string $body, string $kind, ?string $url = null): void
     {
         $access = app(CompanyAccess::class);
         $users = User::query()->where('active', true)
             ->whereIn('id', fn ($q) => $q->select('user_id')->from('company_users')->where('company_id', $companyId)->where('active', true))
             ->whereKeyNot((int) auth()->id())
             ->get()
-            ->filter(fn (User $u) => $access->can($u, $permission, $companyId));
+            ->filter(fn (User $u) => collect((array) $permission)->contains(fn (string $p) => $access->can($u, $p, $companyId)));
 
         $this->send($users, $title, $body, $kind, $url, $companyId);
     }

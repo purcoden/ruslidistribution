@@ -39,6 +39,12 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   and email to the supplier (needs `MAIL_*`), revisions after approval, partial receiving by barcode with batch and
   expiry, delivery note photo, import costs (freight, duty, broker…) spread by value, quantity, weight or volume into
   average cost, supplier returns, last price and supplier code per item, and reorder suggestions from minimum stock.
+- Labels: PDF labels for A4 sticker sheets or label printers (shelf labels with unit price, price tags, item and
+  carton stickers with batch and expiry, bin labels), templates per company, "start at label N", a reprint list
+  when selling prices change, and a print offer after receiving goods.
+- Import: products (variants, units, barcodes, categories, brands), suppliers and customers from an .xlsx or .csv
+  template, with a preview of every problem per row and all-or-nothing saving.
+- Daily low-stock and weekly expiry summaries in the notification bell.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission), **Purchasing** and **Warehouse** starter roles, and custom
   roles with a permission matrix, plus extra per-user permissions.

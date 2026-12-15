@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Labels\Models\LabelReprint;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Settings\Models\TaxCode;
 use App\Support\ChangeSummary;
@@ -29,13 +30,14 @@ final class ProductSaver
     /**
      * @param  array<string, mixed>  $data  validated SaveProductRequest data
      * @param  list<UploadedFile>  $uploads
+     * @param  bool  $log  false when the caller logs one entry for many products (imports)
      */
-    public function save(Company $company, ?Product $product, array $data, array $uploads, bool $canSeeCosts): Product
+    public function save(Company $company, ?Product $product, array $data, array $uploads, bool $canSeeCosts, bool $log = true): Product
     {
         $paths = [];
 
         try {
-            return DB::transaction(function () use ($company, $product, $data, $uploads, $canSeeCosts, &$paths) {
+            return DB::transaction(function () use ($company, $product, $data, $uploads, $canSeeCosts, $log, &$paths) {
                 $creating = $product === null;
                 $product ??= new Product;
                 $product->company_id = $company->getKey();
@@ -73,7 +75,9 @@ final class ProductSaver
                 $product->load('variants');
                 $skus = $product->variants->pluck('sku')->implode(', ');
 
-                if ($creating) {
+                if (! $log) {
+                    // Logged by the caller.
+                } elseif ($creating) {
                     $this->logger->log(ActivityEvent::ProductCreated, "Added product {$product->name} ({$skus}).");
                 } elseif ($changes !== []) {
                     $this->logger->log(ActivityEvent::ProductUpdated, "Updated product {$product->name}: ".implode('; ', $changes).'.');
@@ -183,7 +187,13 @@ final class ProductSaver
                 }
             }
 
+            $priceChanged = ! $isNew && ! $isService && $variant->isDirty('price');
+            $oldPrice = (string) $variant->getOriginal('price');
             $variant->save();
+
+            if ($priceChanged) {
+                LabelReprint::record($variant, $oldPrice, (string) $variant->price);
+            }
 
             if ($isNew && ! $product->wasRecentlyCreated && ! in_array($variant, $pendingSkus, true)) {
                 $changes[] = "added SKU {$variant->sku} at ".Money::format($variant->price);

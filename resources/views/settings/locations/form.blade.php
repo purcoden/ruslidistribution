@@ -49,9 +49,14 @@
 
     @if ($editing)
         <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="bins-title">
-            <div class="border-b border-line px-5 py-4">
-                <h2 id="bins-title" class="font-semibold">Bins <span class="text-sm font-normal text-muted">· {{ $location->bins->count() }}</span></h2>
-                <p class="text-sm text-muted">Shelf or rack positions. Each item's bin is set on its stock card.</p>
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+                <div>
+                    <h2 id="bins-title" class="font-semibold">Bins <span class="text-sm font-normal text-muted">· {{ $location->bins->count() }}</span></h2>
+                    <p class="text-sm text-muted">Shelf or rack positions. Each item's bin is set on its stock card.</p>
+                </div>
+                @if ($location->bins->isNotEmpty() && auth()->user()->can('labels.view'))
+                    <a href="{{ route('labels.print', ['location' => $location->id]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Print bin labels</a>
+                @endif
             </div>
             @if ($canUpdate)
                 <form method="POST" action="{{ route('settings.locations.bins.store', $location) }}" class="grid gap-3 border-b border-line p-5" data-no-confirm data-loading-text="Adding bins…" data-error-title="Check the bin codes">

@@ -30,7 +30,7 @@
     @if ($work !== [])
         <section aria-labelledby="work-title" class="flex flex-col gap-3">
             <h2 id="work-title" class="text-lg font-semibold">Needs attention <span class="text-sm font-normal text-muted">· {{ $activeCompany->name }}</span></h2>
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div @class(['grid grid-cols-2 gap-3', 'sm:grid-cols-3 lg:grid-cols-5' => count($work) === 5, 'lg:grid-cols-4' => count($work) !== 5])>
                 @foreach ($work as [$label, $count, $url, $tone])
                     <a href="{{ $url }}" class="flex flex-col gap-1 rounded-xl border border-line bg-white p-4 hover:border-brand-300">
                         <span @class(['text-2xl font-bold tabular-nums', 'text-muted' => ! $count, 'text-red-700' => $count && $tone === 'danger', 'text-amber-700' => $count && $tone === 'warning', 'text-brand-700' => $count && $tone === 'info'])>{{ $count }}</span>
