@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Modules\Sales\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Location;
+use App\Modules\Inventory\Models\StockLevel;
+use App\Modules\Sales\Models\DeliveryNote;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Support\DeliveryService;
+use App\Support\CompanyContext;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class DeliveryController extends Controller
+{
+    public function __construct(private readonly CompanyContext $context, private readonly DeliveryService $service) {}
+
+    public function index(Request $request): View
+    {
+        abort_unless($request->user()->can('deliveries.view'), 403);
+        $filters = $request->validate(['status' => ['nullable', Rule::in(array_keys(DeliveryNote::STATUSES))], 'q' => ['nullable', 'string', 'max:60']]);
+        $term = trim($filters['q'] ?? '');
+
+        $notes = DeliveryNote::query()->forCurrentCompany()
+            ->when($filters['status'] ?? null, fn (Builder $q, $s) => $q->where('status', $s))
+            ->when($term !== '', fn (Builder $q) => $q->where(fn ($q) => $q->where('number', 'like', '%'.addcslashes($term, '%_\\').'%')
+                ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', '%'.addcslashes($term, '%_\\').'%'))))
+            ->with(['customer:id,name', 'order:id,number'])->latest('id')->paginate(25)->withQueryString();
+
+        return view('sales.deliveries.index', [
+            'notes' => $notes,
+            'companies' => collect([$this->context->current()]),
+            'filters' => $filters + ['status' => null, 'q' => null, 'company' => null],
+            'ready' => SalesOrder::query()->forCurrentCompany()->where('status', 'confirmed')->where('channel', '!=', 'pos')->with('customer:id,name')
+                ->orderByRaw('delivery_date is null')->orderBy('delivery_date')->orderBy('id')->limit(30)->get(),
+        ]);
+    }
+
+    public function create(Request $request, SalesOrder $order): View
+    {
+        abort_unless($request->user()->can('deliveries.create'), 403);
+        $order->abortUnlessInCurrentCompany()->load('lines.variant.product', 'customer');
+        abort_unless($order->status === 'confirmed', 403);
+
+        $locations = Location::query()->forCompany($this->context->id())->get();
+        $location = $locations->firstWhere('id', $request->integer('location')) ?? $locations->first();
+        $stock = $location ? StockLevel::query()->where('location_id', $location->id)->whereIn('variant_id', $order->lines->pluck('variant_id'))->pluck('quantity', 'variant_id') : collect();
+
+        return view('sales.deliveries.dispatch', ['order' => $order, 'locations' => $locations, 'location' => $location, 'stock' => $stock]);
+    }
+
+    public function store(Request $request, SalesOrder $order): RedirectResponse
+    {
+        abort_unless($request->user()->can('deliveries.create'), 403);
+        $order->abortUnlessInCurrentCompany();
+        $data = $request->validate([
+            'location_id' => ['required', 'integer'],
+            'notes' => ['nullable', 'string', 'max:300'],
+            'quantities' => ['required', 'array'],
+            'quantities.*' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:999999'],
+        ], ['location_id.required' => 'Choose where the goods leave from.']);
+
+        $location = Location::query()->findOrFail($data['location_id']);
+        $done = $this->service->dispatch($this->context->current(), $order, $location, $data['quantities'], $data['notes'] ?? null, $request->user());
+
+        return to_route('sales.deliveries.show', $done['note'])->with('status', "{$done['note']->number} dispatched. Invoice {$done['invoice']->number} issued for {$done['invoice']->total}.");
+    }
+
+    public function show(Request $request, DeliveryNote $note): View
+    {
+        abort_unless($request->user()->can('deliveries.view'), 403);
+        $note->abortUnlessInCurrentCompany()->load(['lines', 'order', 'customer', 'location', 'dispatcher:id,name', 'invoice']);
+
+        return view('sales.deliveries.show', ['note' => $note, 'canComplete' => $note->status === 'dispatched' && $request->user()->can('deliveries.create')]);
+    }
+
+    public function delivered(Request $request, DeliveryNote $note): RedirectResponse
+    {
+        abort_unless($request->user()->can('deliveries.create'), 403);
+        $note->abortUnlessInCurrentCompany();
+        $data = $request->validate(['received_by' => ['nullable', 'string', 'max:80']]);
+        $this->service->markDelivered($note, $data['received_by'] ?? null, $request->user());
+
+        return to_route('sales.deliveries.show', $note)->with('status', "{$note->number} marked as delivered.");
+    }
+
+    public function pdf(Request $request, DeliveryNote $note)
+    {
+        abort_unless($request->user()->can('deliveries.view'), 403);
+        $note->abortUnlessInCurrentCompany()->load(['lines', 'order', 'customer', 'location']);
+
+        return Pdf::loadView('sales.deliveries.pdf', ['note' => $note, 'company' => $this->context->current()])->setPaper('a4')->stream("Delivery {$note->number}.pdf");
+    }
+}

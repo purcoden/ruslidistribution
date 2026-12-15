@@ -25,6 +25,8 @@ class StockMovement extends Model
         'adjustment' => 'Adjustment',
         'count' => 'Stock count',
         'cost' => 'Cost update',
+        'sale' => 'Sold',
+        'sale_return' => 'Returned by customer',
     ];
 
     protected $guarded = [];

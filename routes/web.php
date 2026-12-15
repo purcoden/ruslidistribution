@@ -33,9 +33,13 @@ use App\Modules\Purchasing\Http\Controllers\SuggestionController;
 use App\Modules\Purchasing\Http\Controllers\SupplierController;
 use App\Modules\Purchasing\Http\Controllers\SupplierReturnController;
 use App\Modules\Sales\Http\Controllers\CustomerPricingController;
+use App\Modules\Sales\Http\Controllers\DeliveryController;
+use App\Modules\Sales\Http\Controllers\InvoiceController;
+use App\Modules\Sales\Http\Controllers\PaymentController;
 use App\Modules\Sales\Http\Controllers\PaymentTermController;
 use App\Modules\Sales\Http\Controllers\PriceLevelController;
 use App\Modules\Sales\Http\Controllers\PricingItemController;
+use App\Modules\Sales\Http\Controllers\ReceivablesController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
@@ -230,6 +234,26 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/orders/{order}/reject', [SalesOrderController::class, 'reject'])->name('orders.reject');
             Route::post('/orders/{order}/cancel', [SalesOrderController::class, 'cancel'])->name('orders.cancel');
             Route::get('/orders/{order}/pdf', [SalesOrderController::class, 'pdf'])->name('orders.pdf');
+            Route::get('/orders/{order}/dispatch', [DeliveryController::class, 'create'])->name('orders.dispatch');
+            Route::post('/orders/{order}/dispatch', [DeliveryController::class, 'store'])->middleware('throttle:30,1')->name('orders.dispatch.store');
+
+            Route::get('/deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
+            Route::get('/deliveries/{note}', [DeliveryController::class, 'show'])->name('deliveries.show');
+            Route::get('/deliveries/{note}/pdf', [DeliveryController::class, 'pdf'])->name('deliveries.pdf');
+            Route::post('/deliveries/{note}/delivered', [DeliveryController::class, 'delivered'])->name('deliveries.delivered');
+
+            Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+            Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+            Route::get('/invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit');
+            Route::post('/invoices/{invoice}/credit', [InvoiceController::class, 'storeCredit'])->name('invoices.credit.store');
+
+            Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
+            Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:60,1')->name('payments.store');
+
+            Route::get('/receivables', [ReceivablesController::class, 'index'])->name('receivables.index');
+            Route::get('/receivables/{customer}/statement', [ReceivablesController::class, 'statement'])->name('receivables.statement');
         });
 
         Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');

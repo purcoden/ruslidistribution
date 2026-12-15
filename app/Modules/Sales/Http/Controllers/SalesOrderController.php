@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\ProductBarcode;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Sales\Models\DeliveryNote;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
 use App\Modules\Sales\Support\CreditCheck;
@@ -75,10 +76,12 @@ class SalesOrderController extends Controller
 
         return view('sales.orders.show', [
             'order' => $order,
+            'notes' => DeliveryNote::query()->where('sales_order_id', $order->id)->with('invoice:id,delivery_note_id,number,total')->orderBy('id')->get(),
             'profile' => CustomerProfile::query()->where('company_id', $order->company_id)->where('customer_id', $order->customer_id)->first(),
             'can' => [
                 'edit' => $order->isEditable() && $user->can('orders.update'),
                 'decide' => $order->status === 'pending' && $user->can('orders.approve'),
+                'dispatch' => $order->status === 'confirmed' && $user->can('deliveries.create'),
                 'cancel' => $order->isOpen() && $order->lines->sum('shipped_base') == 0 && $user->can('orders.delete'),
             ],
         ]);

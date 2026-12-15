@@ -20,6 +20,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('sales.orders.pdf', $order) }}" target="_blank" rel="noopener" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Confirmation PDF</a>
+            @if ($can['dispatch'])<a href="{{ route('sales.orders.dispatch', $order) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Dispatch</a>@endif
             @if ($can['edit'])<a href="{{ route('sales.orders.edit', $order) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Change</a>@endif
             @if ($can['cancel'])
                 <form method="POST" action="{{ route('sales.orders.cancel', $order) }}" data-confirm-title="Cancel {{ $order->number }}?" data-confirm-message="The stock held for this order is freed. Nothing has been delivered yet." data-confirm-ok="Cancel order" data-danger>
@@ -74,6 +75,20 @@
             <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>
         </dl>
     </section>
+
+    @if ($notes->isNotEmpty())
+        <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="dn-title">
+            <h2 id="dn-title" class="border-b border-line px-4 py-3 font-semibold">Deliveries & invoices</h2>
+            <ul class="divide-y divide-line text-sm">
+                @foreach ($notes as $n)
+                    <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                        <span><a href="{{ route('sales.deliveries.show', $n) }}" class="font-mono font-semibold hover:underline">{{ $n->number }}</a> <span class="text-muted">· {{ $n->dispatched_at->format('d/m/Y') }} · {{ $n->statusLabel() }}</span></span>
+                        @if ($n->invoice && auth()->user()->can('invoices.view'))<a href="{{ route('sales.invoices.show', $n->invoice) }}" class="font-mono font-semibold text-brand-700 hover:underline">{{ $n->invoice->number }} · {{ Money::format($n->invoice->total) }}</a>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     @if ($can['decide'])
         <div class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:left-[240px]">

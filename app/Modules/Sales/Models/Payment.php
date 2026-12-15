@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Modules\Sales\Models;
+
+use App\Models\User;
+use App\Modules\Customers\Models\Customer;
+use App\Support\BelongsToCompany;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Money received from a customer. Allocations tie it to invoices; what is left over is the customer's credit.
+ */
+class Payment extends Model
+{
+    use BelongsToCompany;
+
+    public const METHODS = ['bank_transfer' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque', 'card' => 'Card'];
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['paid_on' => 'date', 'amount' => 'decimal:2'];
+    }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(PaymentAllocation::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function unallocated(): float
+    {
+        return round((float) $this->amount - (float) $this->allocations->sum('amount'), 2);
+    }
+}

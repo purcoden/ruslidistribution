@@ -21,6 +21,8 @@
         @endif
     </header>
 
+    <x-section-tabs group="sales" active="sales.orders.index" />
+
     @if ($waiting && auth()->user()->can('orders.approve'))
         <a href="{{ route('sales.orders.index', ['status' => 'pending']) }}" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span class="font-semibold">{{ $waiting }} {{ Str::plural('order', $waiting) }}</span> waiting for your approval.

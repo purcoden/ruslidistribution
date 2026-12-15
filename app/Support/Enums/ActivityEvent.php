@@ -68,6 +68,12 @@ enum ActivityEvent: string
     case SalesOrderApproved = 'sales_order.approved';
     case SalesOrderRejected = 'sales_order.rejected';
     case SalesOrderCancelled = 'sales_order.cancelled';
+    case DeliveryDispatched = 'delivery.dispatched';
+    case DeliveryCompleted = 'delivery.completed';
+    case InvoiceIssued = 'invoice.issued';
+    case CreditNoteIssued = 'credit_note.issued';
+    case PaymentRecorded = 'payment.recorded';
+    case PosSale = 'pos.sale';
     case PriceLevelSaved = 'price_level.saved';
     case PaymentTermSaved = 'payment_term.saved';
     case CreditPolicyChanged = 'credit.policy_changed';
@@ -150,6 +156,12 @@ enum ActivityEvent: string
             self::SalesOrderApproved => 'Sales order approved',
             self::SalesOrderRejected => 'Sales order rejected',
             self::SalesOrderCancelled => 'Sales order cancelled',
+            self::DeliveryDispatched => 'Delivery dispatched',
+            self::DeliveryCompleted => 'Delivery completed',
+            self::InvoiceIssued => 'Invoice issued',
+            self::CreditNoteIssued => 'Credit note issued',
+            self::PaymentRecorded => 'Payment recorded',
+            self::PosSale => 'POS sale',
             self::PriceLevelSaved => 'Price level saved',
             self::PaymentTermSaved => 'Payment term saved',
             self::CreditPolicyChanged => 'Credit policy changed',
@@ -175,7 +187,7 @@ enum ActivityEvent: string
         return match ($this) {
             self::AdjustmentRejected, self::PurchaseOrderRejected, self::SalesOrderRejected, self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
             self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived, self::TransferCancelled, self::CountCancelled, self::PurchaseOrderCancelled, self::SalesOrderCancelled => 'warning',
-            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved, self::PurchaseOrderApproved, self::GoodsReceived, self::SalesOrderCreated, self::SalesOrderApproved => 'success',
+            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved, self::PurchaseOrderApproved, self::GoodsReceived, self::SalesOrderCreated, self::SalesOrderApproved, self::PaymentRecorded, self::DeliveryCompleted => 'success',
             default => 'neutral',
         };
     }

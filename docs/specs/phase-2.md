@@ -129,3 +129,11 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
 4. Tidak ada sistem salesman.
 5. Minimum order & ongkir: fleksibel, per perusahaan dan per pelanggan.
 6. Mutasi bank: format CSV umum dulu.
+
+## Stages 3–4 notes: delivery, invoices, payments, receivables
+
+- Dispatch (`sales.orders.dispatch`) locks the order, takes stock out FEFO via `StockLedger` (`sale`), completes the order and issues the invoice at dispatch.
+- Credit notes are `invoices` rows with `type=credit_note`; optional restock (not for batch-tracked items).
+- Payments allocate oldest-first or to chosen invoices; unallocated amounts offset what a customer owes.
+- Receivables: aging buckets and a per-customer statement PDF.
+- [Asumsi] Invoice layout and GST wording need an accountant's review.
