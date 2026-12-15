@@ -20,6 +20,12 @@ final class DocumentNumber
         'GR' => 'Goods receipts',
         'RS' => 'Supplier returns',
         'LC' => 'Import costs',
+        'SO' => 'Sales orders',
+        'DN' => 'Delivery notes',
+        'INV' => 'Tax invoices',
+        'CN' => 'Credit notes',
+        'RC' => 'Payments received',
+        'POS' => 'POS sales',
     ];
 
     public static function next(Company $company, string $type): string

@@ -109,7 +109,14 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
      Status pelanggan baru: "On hold" (order perlu persetujuan, dipakai di tahap 2).
    - Halaman produk: tabel "Prices by level". Izin baru `pricing.view/update` (default hanya Administrator).
    - [Asumsi] Pemakaian limit & tempo saat order/invoice dikerjakan di tahap 2 dan 5.
-2. Sales order: harga otomatis, cadangan stok, cek kredit & persetujuan, minimum order & ongkir, PDF konfirmasi pesanan. Role Sales.
+2. Sales order: harga otomatis, cadangan stok, cek kredit & persetujuan, PDF konfirmasi pesanan. Role Sales. **Selesai (versi sederhana).**
+   - Menu Sales → Sales orders. Pelanggan dicari dari nama/kode/email/ABN; alamat kirim, tanggal kirim, PO pelanggan.
+   - Harga, GST, total, stok tersedia dan posisi kredit dihitung di server (`OrderPricer`, `CreditCheck`); form hanya menampilkan hasil preview.
+   - Harga bisa diubah manual (tercatat "manual" + harga yang ditawarkan). Harga di bawah HPP, pelanggan On hold, atau lewat limit kredit (kebijakan "needs approval") membuat order **Waiting for approval**; pemegang `orders.approve` yang menyimpan sendiri otomatis disetujui.
+   - Kebijakan "Not allowed" menolak simpan; pelanggan Blocked tidak bisa order; "Warn only" tetap disimpan dengan catatan di log.
+   - Cadangan stok = sisa order terbuka (tanpa kolom terpisah): tersedia = stok − reservasi. Stok kurang tetap bisa dipesan (backorder) dan ditandai "Short".
+   - Order bisa diubah/dibatalkan selama belum ada barang terkirim. PDF konfirmasi (bukan tax invoice). Role baru: Sales, Finance, Cashier; izin baru `orders`, `deliveries`, `invoices`, `pos`.
+   - Disederhanakan: minimum order & ongkir ditunda; kewajiban piutang (`Receivables`) bernilai 0 sampai invoice ada (tahap 4).
 3. Picking & dispatch: pick list per rak, FEFO, scan, backorder, stok keluar dengan HPP.
 4. Trip pengiriman & aplikasi sopir: bukti terima, barang ditolak. Role Driver.
 5. Invoice & piutang: tax invoice PDF/email, credit note, pembayaran & alokasi, statement, aging, pengingat, CSV mutasi bank. Role Accounts.

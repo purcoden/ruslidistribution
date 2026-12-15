@@ -18,6 +18,10 @@
 | purchasing.view + stock.update.
 | Labels: view = print labels and clear the reprint list; update = manage label templates.
 | Prices & credit: view = price levels, special prices and customer credit; update = change them and payment terms.
+| Sales orders: create = take orders; update = change open orders; delete = cancel; approve = approve orders held
+| for credit or a price below cost.
+| Deliveries: create = pick and dispatch. Invoices: create = issue credit notes and record payments.
+| POS: view = open the till; create = make sales.
 | Data import: create = import products, suppliers or customers from a spreadsheet (also needs that module's
 | create permission).
 |
@@ -43,6 +47,10 @@ return [
         'suppliers' => ['Suppliers', 'vcud'],
         'customers' => ['Customers', 'vcud'],
         'pricing' => ['Prices & credit', 'vu'],
+        'orders' => ['Sales orders', 'vcuda'],
+        'deliveries' => ['Deliveries', 'vc'],
+        'invoices' => ['Invoices & payments', 'vcd'],
+        'pos' => ['POS', 'vc'],
         'labels' => ['Labels', 'vu'],
         'imports' => ['Data import', 'c'],
         'users' => ['Users & Roles', 'vcud'],
@@ -52,8 +60,11 @@ return [
 
     // built-in role => [module => action letters]. Administrator always holds every permission and is locked.
     'roles' => [
-        'administrator' => ['dashboard' => 'v', 'products' => 'vcudk', 'stock' => 'vcua', 'purchasing' => 'vcuda', 'suppliers' => 'vcud', 'customers' => 'vcud', 'pricing' => 'vu', 'labels' => 'vu', 'imports' => 'c', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
+        'administrator' => ['dashboard' => 'v', 'products' => 'vcudk', 'stock' => 'vcua', 'purchasing' => 'vcuda', 'suppliers' => 'vcud', 'customers' => 'vcud', 'pricing' => 'vu', 'orders' => 'vcuda', 'deliveries' => 'vc', 'invoices' => 'vcd', 'pos' => 'vc', 'labels' => 'vu', 'imports' => 'c', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
         'purchasing' => ['dashboard' => 'v', 'products' => 'vk', 'stock' => 'v', 'purchasing' => 'vcud', 'suppliers' => 'vcu'],
-        'warehouse' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'vcu', 'purchasing' => 'v', 'labels' => 'v'],
+        'warehouse' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'vcu', 'purchasing' => 'v', 'orders' => 'v', 'deliveries' => 'vc', 'labels' => 'v'],
+        'sales' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'v', 'customers' => 'vcu', 'pricing' => 'v', 'orders' => 'vcu', 'invoices' => 'v'],
+        'finance' => ['dashboard' => 'v', 'products' => 'v', 'customers' => 'v', 'pricing' => 'v', 'orders' => 'va', 'invoices' => 'vcd'],
+        'cashier' => ['products' => 'v', 'stock' => 'v', 'customers' => 'v', 'pos' => 'vc'],
     ],
 ];

@@ -63,6 +63,11 @@ enum ActivityEvent: string
     case LabelTemplateDeleted = 'label_template.deleted';
     case LabelReprintsCleared = 'labels.reprints_cleared';
     case DataImported = 'data.imported';
+    case SalesOrderCreated = 'sales_order.created';
+    case SalesOrderUpdated = 'sales_order.updated';
+    case SalesOrderApproved = 'sales_order.approved';
+    case SalesOrderRejected = 'sales_order.rejected';
+    case SalesOrderCancelled = 'sales_order.cancelled';
     case PriceLevelSaved = 'price_level.saved';
     case PaymentTermSaved = 'payment_term.saved';
     case CreditPolicyChanged = 'credit.policy_changed';
@@ -140,6 +145,11 @@ enum ActivityEvent: string
             self::LabelTemplateDeleted => 'Label template deleted',
             self::LabelReprintsCleared => 'Reprint list cleared',
             self::DataImported => 'Data imported',
+            self::SalesOrderCreated => 'Sales order created',
+            self::SalesOrderUpdated => 'Sales order updated',
+            self::SalesOrderApproved => 'Sales order approved',
+            self::SalesOrderRejected => 'Sales order rejected',
+            self::SalesOrderCancelled => 'Sales order cancelled',
             self::PriceLevelSaved => 'Price level saved',
             self::PaymentTermSaved => 'Payment term saved',
             self::CreditPolicyChanged => 'Credit policy changed',
@@ -163,9 +173,9 @@ enum ActivityEvent: string
     public function tone(): string
     {
         return match ($this) {
-            self::AdjustmentRejected, self::PurchaseOrderRejected, self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
-            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived, self::TransferCancelled, self::CountCancelled, self::PurchaseOrderCancelled => 'warning',
-            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved, self::PurchaseOrderApproved, self::GoodsReceived => 'success',
+            self::AdjustmentRejected, self::PurchaseOrderRejected, self::SalesOrderRejected, self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
+            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived, self::TransferCancelled, self::CountCancelled, self::PurchaseOrderCancelled, self::SalesOrderCancelled => 'warning',
+            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved, self::PurchaseOrderApproved, self::GoodsReceived, self::SalesOrderCreated, self::SalesOrderApproved => 'success',
             default => 'neutral',
         };
     }

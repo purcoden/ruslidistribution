@@ -45,6 +45,9 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Import: products (variants, units, barcodes, categories, brands), suppliers and customers from an .xlsx or .csv
   template, with a preview of every problem per row and all-or-nothing saving.
 - Daily low-stock and weekly expiry summaries in the notification bell.
+- Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
+  the server, stock held for open orders, approval when over the credit limit, on hold or priced below cost, and a
+  confirmation PDF. Roles Sales, Finance and Cashier are included.
 - Prices & credit (B2B): price levels (3 to start, up to 10) with a % off and fixed or % prices per item and unit,
   special prices per customer with an end date, payment terms (days, end of month, COD) with a default, and a credit
   limit plus over-limit rule (warn, needs approval, not allowed) per company and per customer.

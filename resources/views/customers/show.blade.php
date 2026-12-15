@@ -18,6 +18,7 @@
             </p>
         </div>
         <div class="flex gap-2">
+            @can('orders.create')<a href="{{ route('sales.orders.create', ['customer' => $customer->id]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">New order</a>@endcan
             @if ($canUpdate)<a href="{{ route('customers.edit', $customer) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Edit</a>@endif
             @if ($canDelete)
                 <form method="POST" action="{{ route('customers.destroy', $customer) }}" data-confirm-title="Remove {{ e($customer->name) }} from {{ e($activeCompany->name) }}?"

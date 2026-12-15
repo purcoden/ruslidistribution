@@ -60,7 +60,7 @@ class UserManagementTest extends TestCase
     {
         $admin = $this->userWith(['SHOP' => Role::Administrator]);
 
-        $this->actingAs($admin)->post('/admin-panel/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => 'sales', 'companies' => [$this->company('SHOP')->id]])
+        $this->actingAs($admin)->post('/admin-panel/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => 'astronaut', 'companies' => [$this->company('SHOP')->id]])
             ->assertSessionHasErrors('role');
         $this->post('/admin-panel/users', ['name' => 'X', 'email' => 'x@example.test', 'role' => Role::Administrator->value])
             ->assertSessionHasErrors('companies');

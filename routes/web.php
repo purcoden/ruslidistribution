@@ -36,6 +36,7 @@ use App\Modules\Sales\Http\Controllers\CustomerPricingController;
 use App\Modules\Sales\Http\Controllers\PaymentTermController;
 use App\Modules\Sales\Http\Controllers\PriceLevelController;
 use App\Modules\Sales\Http\Controllers\PricingItemController;
+use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
 use Illuminate\Support\Facades\Route;
@@ -213,6 +214,22 @@ Route::prefix('admin-panel')->group(function () {
             Route::put('/{address}', [CustomerAddressController::class, 'update'])->name('update');
             Route::post('/{address}/default', [CustomerAddressController::class, 'makeDefault'])->name('default');
             Route::delete('/{address}', [CustomerAddressController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('sales')->name('sales.')->group(function () {
+            Route::get('/orders', [SalesOrderController::class, 'index'])->name('orders.index');
+            Route::get('/orders/create', [SalesOrderController::class, 'create'])->name('orders.create');
+            Route::post('/orders', [SalesOrderController::class, 'store'])->middleware('throttle:60,1')->name('orders.store');
+            Route::post('/orders/preview', [SalesOrderController::class, 'preview'])->middleware('throttle:120,1')->name('orders.preview');
+            Route::get('/customers', [SalesOrderController::class, 'customers'])->middleware('throttle:120,1')->name('customers');
+            Route::get('/items', [SalesOrderController::class, 'items'])->middleware('throttle:120,1')->name('items');
+            Route::get('/orders/{order}', [SalesOrderController::class, 'show'])->name('orders.show');
+            Route::get('/orders/{order}/edit', [SalesOrderController::class, 'edit'])->name('orders.edit');
+            Route::put('/orders/{order}', [SalesOrderController::class, 'update'])->name('orders.update');
+            Route::post('/orders/{order}/approve', [SalesOrderController::class, 'approve'])->name('orders.approve');
+            Route::post('/orders/{order}/reject', [SalesOrderController::class, 'reject'])->name('orders.reject');
+            Route::post('/orders/{order}/cancel', [SalesOrderController::class, 'cancel'])->name('orders.cancel');
+            Route::get('/orders/{order}/pdf', [SalesOrderController::class, 'pdf'])->name('orders.pdf');
         });
 
         Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');

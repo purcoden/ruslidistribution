@@ -1,0 +1,94 @@
+@extends('layouts.app')
+
+@section('title', $order->number)
+
+@section('content')
+@php
+    use App\Modules\Inventory\Support\StockLedger;
+    use App\Support\Money;
+    $bar = $can['decide'];
+@endphp
+<div class="mx-auto flex max-w-4xl flex-col gap-5 {{ $bar ? 'pb-28' : '' }}">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+            <a href="{{ route('sales.orders.index') }}" class="text-sm text-muted underline">← Sales orders</a>
+            <h1 class="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight"><span class="font-mono">{{ $order->number }}</span> <x-status :tone="$order->statusTone()">{{ $order->statusLabel() }}</x-status></h1>
+            <p class="text-muted">
+                @if ($order->customer)<a href="{{ route('customers.show', $order->customer) }}" class="font-medium text-ink underline">{{ $order->customer->name }}</a>@else Walk-in customer @endif
+                · {{ $order->order_date->format('d/m/Y') }} · {{ \App\Modules\Sales\Models\SalesOrder::CHANNELS[$order->channel] }}
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('sales.orders.pdf', $order) }}" target="_blank" rel="noopener" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Confirmation PDF</a>
+            @if ($can['edit'])<a href="{{ route('sales.orders.edit', $order) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Change</a>@endif
+            @if ($can['cancel'])
+                <form method="POST" action="{{ route('sales.orders.cancel', $order) }}" data-confirm-title="Cancel {{ $order->number }}?" data-confirm-message="The stock held for this order is freed. Nothing has been delivered yet." data-confirm-ok="Cancel order" data-danger>
+                    @csrf
+                    <button class="min-h-11 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Cancel order</button>
+                </form>
+            @endif
+        </div>
+    </header>
+
+    @if ($order->status === 'pending')
+        <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status"><strong>Waiting for approval:</strong> {{ $order->approval_reason }}.</p>
+    @elseif ($order->status === 'rejected')
+        <p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="status"><strong>Rejected</strong> by {{ $order->decider?->name }}{{ $order->decision_note ? ': '.$order->decision_note : '.' }}</p>
+    @elseif ($order->approval_reason)
+        <p class="rounded-lg border border-line bg-white px-4 py-3 text-sm text-muted" role="status">Was held for: {{ $order->approval_reason }}. Approved by {{ $order->decider?->name }}.</p>
+    @endif
+
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
+        <div><dt class="text-muted">Delivery date</dt><dd class="font-medium">{{ $order->delivery_date?->format('d/m/Y') ?? 'Not set' }}</dd></div>
+        <div><dt class="text-muted">Payment terms</dt><dd class="font-medium">{{ $order->payment_term_name ?? '—' }}</dd></div>
+        <div><dt class="text-muted">Customer’s PO</dt><dd class="font-medium">{{ $order->customer_reference ?? '—' }}</dd></div>
+        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">{{ $order->delivery_address ?? 'No address (collect or add later)' }}@if ($order->delivery_instructions)<span class="block font-normal text-muted">{{ $order->delivery_instructions }}</span>@endif</dd></div>
+        <div><dt class="text-muted">Taken by</dt><dd class="font-medium">{{ $order->creator?->name ?? '—' }}</dd></div>
+        @if ($order->notes)<div class="col-span-2"><dt class="text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $order->notes }}</dd></div>@endif
+    </dl>
+
+    <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="lines-title">
+        <div class="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
+            <h2 id="lines-title" class="font-semibold">Items <span class="text-sm font-normal text-muted">· {{ $order->lines->count() }}</span></h2>
+            <span class="text-xs text-muted">Prices {{ $activeCompany->gst_registered ? ($activeCompany->prices_include_gst ? 'incl. GST' : 'excl. GST') : '(no GST)' }}</span>
+        </div>
+        <ul class="divide-y divide-line">
+            @foreach ($order->lines as $line)
+                <li class="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:gap-4">
+                    <div class="min-w-0">
+                        <p class="truncate font-semibold">{{ $line->description }}</p>
+                        <p class="text-[13px] text-muted">
+                            <span class="font-mono">{{ $line->sku }}</span> · {{ StockLedger::qty($line->quantity) }} {{ $line->unit_name }}@if ($line->unit_factor > 1) (× {{ $line->unit_factor }})@endif
+                            @ {{ Money::format($line->unit_price) }}
+                            @if ($line->price_source === 'manual') · <span class="font-medium text-amber-700">price changed by hand (quoted {{ Money::format($line->list_price) }})</span>@endif
+                        </p>
+                        @if ((float) $line->shipped_base > 0)<p class="text-[13px] text-emerald-700">Delivered {{ StockLedger::qty($line->shipped_base) }} of {{ StockLedger::qty($line->quantity_base) }}</p>@endif
+                    </div>
+                    <p class="font-semibold tabular-nums sm:text-right">{{ Money::format($line->total) }}</p>
+                </li>
+            @endforeach
+        </ul>
+        <dl class="ml-auto grid max-w-xs gap-1 border-t border-line px-4 py-3 text-sm">
+            <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd class="tabular-nums">{{ Money::format($order->subtotal) }}</dd></div>
+            @if ($activeCompany->gst_registered)<div class="flex justify-between"><dt class="text-muted">GST</dt><dd class="tabular-nums">{{ Money::format($order->gst) }}</dd></div>@endif
+            <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>
+        </dl>
+    </section>
+
+    @if ($can['decide'])
+        <div class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:left-[240px]">
+            <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-2">
+                <form method="POST" action="{{ route('sales.orders.reject', $order) }}" x-data="{ note: '' }" data-confirm-title="Reject {{ $order->number }}?" data-confirm-message="The order is closed and its stock is freed. The person who took it is told." data-confirm-ok="Reject" data-danger>
+                    @csrf
+                    <input name="note" x-model="note" maxlength="300" placeholder="Reason (optional)" aria-label="Reason" class="mr-2 h-11 w-44 rounded-lg border border-line px-3 text-sm focus:border-brand-600 focus:ring-0 max-sm:hidden">
+                    <button class="min-h-11 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Reject</button>
+                </form>
+                <form method="POST" action="{{ route('sales.orders.approve', $order) }}" data-confirm-title="Approve {{ $order->number }}?" data-confirm-message="{{ $order->approval_reason }}." data-confirm-ok="Approve">
+                    @csrf
+                    <button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Approve</button>
+                </form>
+            </div>
+        </div>
+    @endif
+</div>
+@endsection
