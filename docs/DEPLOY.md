@@ -12,6 +12,10 @@ sudo apt install nginx mysql-server supervisor git unzip \
 
 PHP 8.3 is also supported. The `intl` and `mbstring` extensions are required.
 
+Product photos: the browser shrinks phone photos before upload, but allow some room. In
+`/etc/php/8.4/fpm/php.ini` set `upload_max_filesize = 10M`, `post_max_size = 40M` and `max_file_uploads = 20`,
+then `sudo systemctl reload php8.4-fpm`.
+
 ## 2. Database
 
 ```sql
@@ -31,6 +35,7 @@ cp .env.example .env && php artisan key:generate
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force --seed        # companies, roles, initial admin
+php artisan storage:link                  # product photos are served from public/storage
 chmod -R ug+rwX storage bootstrap/cache
 php artisan crm:doctor
 ```
@@ -49,7 +54,7 @@ server {
     ssl_certificate     /etc/letsencrypt/live/example.com.au/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/example.com.au/privkey.pem;
 
-    client_max_body_size 12M;
+    client_max_body_size 40M;
 
     location / { try_files $uri $uri/ /index.php?$query_string; }
     location ~ \.php$ {
@@ -102,7 +107,7 @@ cd /var/www/rusli && ./scripts/deploy.sh
 
 ## 8. Backup and restore
 
-`scripts/backup.sh` creates a database dump and an archive of private files (`storage/app/private`), kept for 14 days.
+`scripts/backup.sh` creates a database dump and an archive of private files and product photos (`storage/app/private`, `storage/app/public`), kept for 14 days.
 **Copy the output somewhere else** (rclone/S3/a second server) and test restores regularly:
 
 ```bash

@@ -4,12 +4,16 @@ import notificationBell from './notifications';
 import registerIosAlert from './ios-alert';
 import sheet from './sheet';
 import cardList from './card-list';
+import productForm from './product-form';
+import customerLookup from './customer-lookup';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
 Alpine.data('notificationBell', notificationBell);
 Alpine.data('sheet', sheet);
 Alpine.data('cardList', cardList);
+Alpine.data('productForm', productForm);
+Alpine.data('customerLookup', customerLookup);
 registerIosAlert(Alpine);
 Alpine.start();
 

@@ -1,0 +1,304 @@
+<?php
+
+namespace App\Modules\Catalog\Support;
+
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Catalog\Models\Brand;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductCategory;
+use App\Modules\Catalog\Models\ProductUnit;
+use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Organization\Models\Company;
+use App\Modules\Settings\Models\TaxCode;
+use App\Support\ChangeSummary;
+use App\Support\Enums\ActivityEvent;
+use App\Support\Money;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Saves a product with its units, SKUs, barcodes and photos in one transaction, and logs what changed,
+ * including every price, cost and tax code change.
+ */
+final class ProductSaver
+{
+    public function __construct(private readonly ActivityLogger $logger) {}
+
+    /**
+     * @param  array<string, mixed>  $data  validated SaveProductRequest data
+     * @param  list<UploadedFile>  $uploads
+     */
+    public function save(Company $company, ?Product $product, array $data, array $uploads, bool $canSeeCosts): Product
+    {
+        $paths = [];
+
+        try {
+            return DB::transaction(function () use ($company, $product, $data, $uploads, $canSeeCosts, &$paths) {
+                $creating = $product === null;
+                $product ??= new Product;
+                $product->company_id = $company->getKey();
+                $isService = $data['type'] === 'service';
+
+                $product->fill([
+                    'name' => trim($data['name']),
+                    'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
+                    'category_id' => $data['category_id'] ?? null,
+                    'brand_id' => $data['brand_id'] ?? null,
+                    'tax_code_id' => $data['tax_code_id'],
+                    'type' => $data['type'],
+                    'has_variants' => (bool) ($data['has_variants'] ?? false),
+                    'track_expiry' => ! $isService && (bool) ($data['track_expiry'] ?? false),
+                ]);
+
+                $changes = $creating ? [] : ChangeSummary::of($product, [
+                    'name' => 'name', 'description' => 'description', 'category_id' => 'category', 'brand_id' => 'brand',
+                    'tax_code_id' => 'tax code', 'type' => 'type', 'has_variants' => 'has variants', 'track_expiry' => 'tracks expiry',
+                ], [
+                    'description' => fn ($v) => filled($v) ? Str::limit((string) $v, 40) : '—',
+                    'category_id' => fn ($id) => $id ? (ProductCategory::query()->find($id)?->name ?? '—') : '—',
+                    'brand_id' => fn ($id) => $id ? (Brand::query()->find($id)?->name ?? '—') : '—',
+                    'tax_code_id' => fn ($id) => TaxCode::query()->find($id)?->code ?? '—',
+                    'type' => fn ($v) => $v === 'service' ? 'service' : 'stock item',
+                    'has_variants' => ChangeSummary::yesNo(...),
+                    'track_expiry' => ChangeSummary::yesNo(...),
+                ]);
+                $product->save();
+
+                $units = $this->syncUnits($product, $data['units'], $changes);
+                $this->syncVariants($company, $product, $data, $units, $isService, $canSeeCosts, $changes);
+                $paths = $this->syncPhotos($product, $data, $uploads, $changes);
+
+                $product->load('variants');
+                $skus = $product->variants->pluck('sku')->implode(', ');
+
+                if ($creating) {
+                    $this->logger->log(ActivityEvent::ProductCreated, "Added product {$product->name} ({$skus}).");
+                } elseif ($changes !== []) {
+                    $this->logger->log(ActivityEvent::ProductUpdated, "Updated product {$product->name}: ".implode('; ', $changes).'.');
+                } else {
+                    $this->logger->log(ActivityEvent::ProductUpdated, "Saved product {$product->name} with no changes.");
+                }
+
+                return $product;
+            });
+        } catch (\Throwable $e) {
+            // Files stored before the transaction failed would otherwise be orphaned.
+            foreach ($paths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  list<array{key: string, id?: int|null, name: string, factor: int|string}>  $rows
+     * @param  list<string>  $changes
+     * @return array<string, ProductUnit> form key => unit
+     */
+    private function syncUnits(Product $product, array $rows, array &$changes): array
+    {
+        $existing = $product->units()->get()->keyBy('id');
+        $byKey = [];
+
+        foreach (array_values($rows) as $sort => $row) {
+            $unit = isset($row['id']) && $existing->has($row['id']) ? $existing->pull($row['id']) : new ProductUnit;
+            $before = $unit->exists ? "{$unit->name} × {$unit->factor}" : null;
+            $unit->fill(['name' => trim($row['name']), 'factor' => (int) $row['factor'], 'sort' => $sort]);
+            $unit->product()->associate($product);
+            $after = "{$unit->name} × {$unit->factor}";
+            $unit->save();
+
+            if ($product->wasRecentlyCreated) {
+                // New product: units are part of the "added" entry.
+            } elseif ($before === null) {
+                $changes[] = "added unit {$after}";
+            } elseif ($before !== $after) {
+                $changes[] = "unit ‘{$before}’ → ‘{$after}’";
+            }
+
+            $byKey[$row['key']] = $unit;
+        }
+
+        foreach ($existing as $removed) {
+            $changes[] = "removed unit {$removed->name}";
+            $removed->delete();
+        }
+
+        return $byKey;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, ProductUnit>  $units
+     * @param  list<string>  $changes
+     */
+    private function syncVariants(Company $company, Product $product, array $data, array $units, bool $isService, bool $canSeeCosts, array &$changes): void
+    {
+        $existing = $product->variants()->with('barcodes')->get()->keyBy('id');
+        $hasVariants = (bool) ($data['has_variants'] ?? false);
+        $baseUnit = collect($units)->first(fn (ProductUnit $u) => $u->factor === 1);
+        $pendingSkus = [];
+
+        foreach (array_values($data['variants']) as $sort => $row) {
+            $variant = isset($row['id']) && $existing->has($row['id']) ? $existing->pull($row['id']) : new ProductVariant;
+            $isNew = ! $variant->exists;
+            $variant->company_id = $company->getKey();
+            $variant->product()->associate($product);
+
+            $attributes = [
+                'options' => $hasVariants ? $row['options'] : null,
+                'price' => $row['price'],
+                'content_quantity' => $row['content_quantity'] ?? null,
+                'content_unit' => $row['content_unit'] ?? null,
+                'weight_kg' => $row['weight_kg'] ?? null,
+                'length_cm' => $row['length_cm'] ?? null,
+                'width_cm' => $row['width_cm'] ?? null,
+                'height_cm' => $row['height_cm'] ?? null,
+                'sort' => $sort,
+            ];
+
+            if ($canSeeCosts) {
+                $attributes['initial_cost'] = $row['initial_cost'] ?? null;
+            }
+
+            if (filled($row['sku'] ?? null)) {
+                $attributes['sku'] = $row['sku'];
+            } elseif ($isNew) {
+                $attributes['sku'] = 'TMP-'.Str::random(12);
+                $pendingSkus[] = $variant;
+            }
+
+            $variant->fill($attributes);
+            $label = $variant->sku;
+
+            if (! $isNew) {
+                foreach (ChangeSummary::of($variant, ['sku' => 'SKU', 'price' => 'price', 'initial_cost' => 'purchase price'], [
+                    'price' => fn ($v) => Money::format($v),
+                    'initial_cost' => fn ($v) => Money::cost($v),
+                ]) as $line) {
+                    $changes[] = "{$label}: {$line}";
+                }
+            }
+
+            $variant->save();
+
+            if ($isNew && ! $product->wasRecentlyCreated && ! in_array($variant, $pendingSkus, true)) {
+                $changes[] = "added SKU {$variant->sku} at ".Money::format($variant->price);
+            }
+
+            $this->syncBarcodes($company, $variant, $row['barcodes'] ?? [], $units, $baseUnit, $isService, $changes, ! $product->wasRecentlyCreated);
+        }
+
+        foreach ($pendingSkus as $i => $variant) {
+            // Automatic SKU: company code + product number, plus a suffix for each variant.
+            $base = $company->code.'-'.str_pad((string) $product->getKey(), 5, '0', STR_PAD_LEFT);
+            $variant->sku = $hasVariants ? $this->freeSku($company, "{$base}-".($variant->sort + 1)) : $this->freeSku($company, $base);
+            $variant->save();
+
+            if (! $product->wasRecentlyCreated) {
+                $changes[] = "added SKU {$variant->sku} at ".Money::format($variant->price);
+            }
+        }
+
+        foreach ($existing as $removed) {
+            $changes[] = "removed SKU {$removed->sku}";
+            $removed->delete();
+        }
+    }
+
+    private function freeSku(Company $company, string $sku): string
+    {
+        $candidate = $sku;
+
+        for ($n = 2; ProductVariant::query()->where('company_id', $company->getKey())->where('sku', $candidate)->exists(); $n++) {
+            $candidate = "{$sku}-{$n}";
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * @param  array<string, string|null>  $codes  unit key => code
+     * @param  array<string, ProductUnit>  $units
+     * @param  list<string>  $changes
+     */
+    private function syncBarcodes(Company $company, ProductVariant $variant, array $codes, array $units, ?ProductUnit $baseUnit, bool $isService, array &$changes, bool $logChanges): void
+    {
+        $current = $variant->barcodes()->get()->keyBy('unit_id');
+
+        foreach ($units as $key => $unit) {
+            $code = $codes[$key] ?? null;
+            $barcode = $current->pull($unit->getKey());
+
+            // Goods without a manufacturer barcode get an internal one on the base unit, kept from then on.
+            if ($code === null && $unit->is($baseUnit) && ! $isService) {
+                $code = $barcode?->internal ? $barcode->code : InternalBarcode::generate($company->getKey());
+                $internal = true;
+            } else {
+                $internal = $barcode !== null && $barcode->internal && $barcode->code === $code;
+            }
+
+            if ($code === null) {
+                if ($barcode) {
+                    $logChanges && $changes[] = "{$variant->sku}: removed {$unit->name} barcode {$barcode->code}";
+                    $barcode->delete();
+                }
+
+                continue;
+            }
+
+            if ($barcode?->code === $code) {
+                continue;
+            }
+
+            if ($logChanges) {
+                $changes[] = "{$variant->sku}: {$unit->name} barcode ‘".($barcode->code ?? '—')."’ → ‘{$code}’";
+            }
+
+            $barcode?->delete();
+            $variant->barcodes()->create(['company_id' => $company->getKey(), 'unit_id' => $unit->getKey(), 'code' => $code, 'internal' => $internal]);
+        }
+
+        // Barcodes of units that no longer exist were removed with the unit.
+        $current->each->delete();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<UploadedFile>  $uploads
+     * @param  list<string>  $changes
+     * @return list<string> stored paths, for clean-up if the transaction fails
+     */
+    private function syncPhotos(Product $product, array $data, array $uploads, array &$changes): array
+    {
+        $remove = array_map('intval', $data['remove_photos'] ?? []);
+
+        foreach ($product->photos()->whereIn('id', $remove)->get() as $photo) {
+            $photo->delete();
+            $changes[] = 'removed a photo';
+        }
+
+        $sort = (int) $product->photos()->max('sort');
+        $paths = [];
+
+        foreach ($uploads as $file) {
+            $path = $file->store("products/{$product->company_id}", 'public');
+            $paths[] = $path;
+            $product->photos()->create(['path' => $path, 'sort' => ++$sort]);
+        }
+
+        if ($uploads !== [] && ! $product->wasRecentlyCreated) {
+            $changes[] = 'added '.count($uploads).' '.Str::plural('photo', count($uploads));
+        }
+
+        if (($main = $data['main_photo'] ?? null) && $product->photos()->whereKey($main)->exists()) {
+            $ordered = $product->photos()->get()->sortBy(fn ($p) => $p->getKey() === (int) $main ? -1 : $p->sort)->values();
+            $ordered->each(fn ($photo, $i) => $photo->update(['sort' => $i]));
+        }
+
+        return $paths;
+    }
+}

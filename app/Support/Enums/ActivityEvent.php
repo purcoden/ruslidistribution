@@ -23,6 +23,17 @@ enum ActivityEvent: string
     case CompanyUpdated = 'company.updated';
     case TaxCodeCreated = 'tax_code.created';
     case TaxCodeUpdated = 'tax_code.updated';
+    case ProductCreated = 'product.created';
+    case ProductUpdated = 'product.updated';
+    case ProductArchived = 'product.archived';
+    case ProductRestored = 'product.restored';
+    case CategoryChanged = 'catalog.category_changed';
+    case BrandChanged = 'catalog.brand_changed';
+    case SupplierCreated = 'supplier.created';
+    case SupplierUpdated = 'supplier.updated';
+    case CustomerCreated = 'customer.created';
+    case CustomerUpdated = 'customer.updated';
+    case CustomerAddressChanged = 'customer.address_changed';
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserPasswordReset = 'user.password_reset';
@@ -56,6 +67,17 @@ enum ActivityEvent: string
             self::CompanyUpdated => 'Company updated',
             self::TaxCodeCreated => 'Tax code added',
             self::TaxCodeUpdated => 'Tax code updated',
+            self::ProductCreated => 'Product added',
+            self::ProductUpdated => 'Product updated',
+            self::ProductArchived => 'Product archived',
+            self::ProductRestored => 'Product restored',
+            self::CategoryChanged => 'Category changed',
+            self::BrandChanged => 'Brand changed',
+            self::SupplierCreated => 'Supplier added',
+            self::SupplierUpdated => 'Supplier updated',
+            self::CustomerCreated => 'Customer added',
+            self::CustomerUpdated => 'Customer updated',
+            self::CustomerAddressChanged => 'Customer address changed',
             self::UserCreated => 'User added',
             self::UserUpdated => 'User updated',
             self::UserPasswordReset => 'Password reset by admin',
@@ -76,8 +98,8 @@ enum ActivityEvent: string
     {
         return match ($this) {
             self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
-            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut => 'warning',
-            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated => 'success',
+            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived => 'warning',
+            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated => 'success',
             default => 'neutral',
         };
     }

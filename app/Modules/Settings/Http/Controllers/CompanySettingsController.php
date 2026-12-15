@@ -5,6 +5,7 @@ namespace App\Modules\Settings\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Activity\Support\Notifier;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Organization\Models\Company;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
@@ -15,6 +16,7 @@ use App\Support\Enums\AustralianState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -36,6 +38,7 @@ class CompanySettingsController extends Controller
             'company' => $this->context->current(),
             'canUpdate' => $request->user()->can('companies.update'),
             'states' => AustralianState::options(),
+            'pricesLocked' => $this->hasPricedProducts(),
         ]);
     }
 
@@ -83,6 +86,26 @@ class CompanySettingsController extends Controller
         return to_route('settings.company')->with('status', 'Business details saved.');
     }
 
+    public function updateProducts(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('companies.update'), 403);
+
+        $data = $request->validate(['track_expiry_default' => ['required', 'boolean']]);
+        $company = $this->context->current();
+        $company->forceFill(['track_expiry_default' => (bool) $data['track_expiry_default']]);
+
+        $this->saveAndRecord($company, 'product settings', [
+            'track_expiry_default' => 'track expiry for new products',
+        ], ['track_expiry_default' => ChangeSummary::yesNo(...)]);
+
+        return to_route('settings.company')->with('status', 'Product settings saved.');
+    }
+
+    private function hasPricedProducts(): bool
+    {
+        return ProductVariant::query()->where('company_id', $this->context->id())->exists();
+    }
+
     public function updateGst(Request $request): RedirectResponse
     {
         abort_unless($request->user()->can('companies.update'), 403);
@@ -93,6 +116,14 @@ class CompanySettingsController extends Controller
         ]);
 
         $company = $this->context->current();
+
+        // Product prices are stored as entered, so switching between incl. and excl. GST would change every price by the GST.
+        if ((bool) $data['prices_include_gst'] !== $company->prices_include_gst && $this->hasPricedProducts()) {
+            throw ValidationException::withMessages([
+                'prices_include_gst' => 'Products already have prices. Changing whether prices include GST would change them all by the GST amount.',
+            ]);
+        }
+
         $company->forceFill([
             'gst_registered' => (bool) $data['gst_registered'],
             'prices_include_gst' => (bool) $data['prices_include_gst'],

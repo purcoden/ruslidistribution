@@ -242,7 +242,11 @@ Semua aksi tercatat di Activity log (user, email, IP, keterangan), termasuk peru
 Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda coba sebelum lanjut ke tahap berikutnya. Pengaturan ditambahkan bersama fitur yang memakainya, supaya tidak ada pengaturan yang belum berfungsi.
 
 1. `/admin-panel` dan landing page; pengaturan perusahaan (ABN, alamat, kontak) & GST; kode pajak; standar `renderMobileCard` (termasuk halaman lama). **Selesai.**
-2. Produk (kategori, merek, varian, satuan, barcode, foto), supplier, pelanggan. Pengaturan: lacak kedaluwarsa untuk produk baru.
+2. Produk (kategori, merek, varian, satuan, barcode, foto), supplier, pelanggan. Pengaturan: lacak kedaluwarsa untuk produk baru. **Selesai.** Catatan pelaksanaan:
+   - Lacak kedaluwarsa disimpan per **produk** (berlaku untuk semua SKU-nya), bukan per SKU. Lebih sederhana untuk input; bisa dipecah per SKU nanti jika dibutuhkan.
+   - Scan barcode dengan kamera HP menyusul di tahap 3 (komponen scan bersama untuk stok & penerimaan). Tahap 2 mendukung scanner USB/Bluetooth dan ketik manual.
+   - Harga disimpan sesuai mode GST perusahaan. Setelah ada produk berharga, pilihan "harga termasuk GST" dikunci agar harga tidak bergeser 10%.
+   - Kategori & merek dikelola dengan izin ubah produk; hapus kategori/merek yang tidak dipakai dan arsip produk memakai izin hapus produk.
 3. Lokasi & rak, mutasi stok, transfer, penyesuaian, stock opname (termasuk stok awal). Pengaturan: penomoran dokumen, batas persetujuan penyesuaian.
 4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur. Pengaturan: batas persetujuan PO.
 5. Label & template PDF, template import, notifikasi, dashboard.

@@ -74,8 +74,10 @@
                         <span class="block text-[13px] text-muted">On: prices are entered and shown with GST, as in a shop. Off: prices exclude GST, as on a trade price list.</span>
                     </span>
                     <input type="hidden" name="prices_include_gst" value="0">
-                    <input type="checkbox" name="prices_include_gst" value="1" class="switch" @checked($company->prices_include_gst)>
+                    @if ($pricesLocked)<input type="hidden" name="prices_include_gst" value="{{ (int) $company->prices_include_gst }}">@endif
+                    <input type="checkbox" name="prices_include_gst" value="1" class="switch" @checked($company->prices_include_gst) @disabled($pricesLocked)>
                 </label>
+                @if ($pricesLocked)<p x-show="registered" class="-mt-1 pb-2 text-[13px] text-muted">Locked because products already have prices. Changing it would shift every price by the GST.</p>@endif
                 <div class="pt-3"><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save GST settings</button></div>
             </form>
         @else
@@ -84,6 +86,31 @@
                 @if ($company->gst_registered)
                     <div class="flex justify-between gap-4 py-3"><dt class="text-muted">Prices include GST</dt><dd>{{ $company->prices_include_gst ? 'Yes' : 'No' }}</dd></div>
                 @endif
+            </dl>
+        @endif
+    </section>
+
+    <section class="rounded-xl border border-line bg-white" aria-labelledby="products-title">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="products-title" class="font-semibold">Products</h2>
+            <p class="text-sm text-muted">Defaults for new products. Each product can still be changed.</p>
+        </div>
+        @if ($canUpdate)
+            <form method="POST" action="{{ route('settings.company.products') }}" class="flex flex-col px-5 pb-5 pt-1" data-no-confirm data-loading-text="Saving…">
+                @csrf @method('PUT')
+                <label class="flex items-center justify-between gap-4 py-3.5">
+                    <span>
+                        <span class="block text-sm font-medium">Track batch & expiry for new products</span>
+                        <span class="block text-[13px] text-muted">Usual for food and groceries. Furniture usually doesn't need it.</span>
+                    </span>
+                    <input type="hidden" name="track_expiry_default" value="0">
+                    <input type="checkbox" name="track_expiry_default" value="1" class="switch" @checked($company->track_expiry_default)>
+                </label>
+                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save product settings</button></div>
+            </form>
+        @else
+            <dl class="px-5 text-sm">
+                <div class="flex justify-between gap-4 py-3"><dt class="text-muted">Track expiry for new products</dt><dd>{{ $company->track_expiry_default ? 'Yes' : 'No' }}</dd></div>
             </dl>
         @endif
     </section>

@@ -2,6 +2,9 @@
     // [label, permission, route, active route pattern, icon]
     $menu = collect([
         ['Dashboard', 'dashboard.view', 'dashboard', 'dashboard', 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],
+        ['Products', 'products.view', 'products.index', ['products.*', 'categories.*', 'brands.*'], 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8'],
+        ['Suppliers', 'suppliers.view', 'suppliers.index', 'suppliers.*', 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'],
+        ['Customers', 'customers.view', 'customers.index', 'customers.*', 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a4 4 0 100-8 4 4 0 000 8zM21 20v-1a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8'],
         ['Companies', 'companies.view', 'companies.index', 'companies.*', 'M3 21h18M5 21V5h8v16M13 9h6v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01'],
         ['Users & Roles', 'users.view', 'users.index', ['users.*', 'roles.*'], 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4'],
         ['Activity log', 'activity.view', 'activity.index', 'activity.*', 'M12 8v4l3 2M3.05 11a9 9 0 11.5 4M3 4v5h5'],

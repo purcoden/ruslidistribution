@@ -19,6 +19,15 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Settings per company: business details (trading and legal name, ABN with check-digit validation, address,
   phone, email), GST (registered or not, prices including or excluding GST) and tax codes (GST 10% and
   GST-free to start; codes are deactivated, never deleted).
+- Products per company: categories (two levels), brands, units with pack sizes (Carton = 24 Pcs), variants
+  generated from options (Size, Colour…), one SKU each with price, starting cost, content (for unit pricing),
+  weight and size, barcodes per unit (an internal `29…` EAN-13 when there is no factory barcode), up to 8 photos
+  (resized in the browser), archive/restore and duplicate. Scanning a barcode into the search box opens the
+  product. Costs are only shown with the `products.costs` permission.
+- Suppliers per company (local with ABN, or overseas with country and currency; payment terms) and customers
+  shared by the group: one record per person or business, with a profile (code, status, notes) and delivery
+  addresses per company. The form warns when the email, phone or ABN already exists and offers to add that
+  customer to the current company.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission) and custom
   roles with a permission matrix, plus extra per-user permissions.
@@ -50,7 +59,8 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    php artisan migrate:fresh --seed
    ```
 
-3. Open `APP_URL/admin-panel` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
+3. Run `php artisan storage:link` once, so product photos show.
+4. Open `APP_URL/admin-panel` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
 
 ## Tests
 

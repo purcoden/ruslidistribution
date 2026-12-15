@@ -11,12 +11,12 @@ use Illuminate\Database\Seeder;
  */
 class CompanySeeder extends Seeder
 {
-    /** @var array<string, array{name: string, logo: string, prices_include_gst: bool}> */
+    /** @var array<string, array{name: string, logo: string, prices_include_gst: bool, track_expiry: bool}> */
     private const COMPANIES = [
-        'SHOP' => ['name' => 'ANA Shop', 'logo' => 'images/brand/ana-shop.png', 'prices_include_gst' => true],
+        'SHOP' => ['name' => 'ANA Shop', 'logo' => 'images/brand/ana-shop.png', 'prices_include_gst' => true, 'track_expiry' => true],
         // Trade price lists are usually quoted ex-GST.
-        'FOOD' => ['name' => 'ANA Food', 'logo' => 'images/brand/ana-food.png', 'prices_include_gst' => false],
-        'FURN' => ['name' => 'ANA Furniture', 'logo' => 'images/brand/ana-furniture.png', 'prices_include_gst' => true],
+        'FOOD' => ['name' => 'ANA Food', 'logo' => 'images/brand/ana-food.png', 'prices_include_gst' => false, 'track_expiry' => true],
+        'FURN' => ['name' => 'ANA Furniture', 'logo' => 'images/brand/ana-furniture.png', 'prices_include_gst' => true, 'track_expiry' => false],
     ];
 
     public function run(): void
@@ -28,6 +28,7 @@ class CompanySeeder extends Seeder
                 'active' => true,
                 'gst_registered' => true,
                 'prices_include_gst' => $data['prices_include_gst'],
+                'track_expiry_default' => $data['track_expiry'],
             ]);
         }
     }

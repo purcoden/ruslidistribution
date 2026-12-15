@@ -14,6 +14,7 @@ npm ci --no-audit --no-fund
 npm run build
 
 php artisan migrate --force
+[ -e public/storage ] || php artisan storage:link
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

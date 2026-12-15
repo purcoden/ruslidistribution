@@ -9,9 +9,15 @@ use App\Modules\Account\Http\Controllers\SecurityController;
 use App\Modules\Account\Http\Controllers\TwoFactorChallengeController;
 use App\Modules\Activity\Http\Controllers\ActivityLogController;
 use App\Modules\Activity\Http\Controllers\NotificationController;
+use App\Modules\Catalog\Http\Controllers\BrandController;
+use App\Modules\Catalog\Http\Controllers\CategoryController;
+use App\Modules\Catalog\Http\Controllers\ProductController;
+use App\Modules\Customers\Http\Controllers\CustomerAddressController;
+use App\Modules\Customers\Http\Controllers\CustomerController;
 use App\Modules\Organization\Http\Controllers\CompanyController;
 use App\Modules\Organization\Http\Controllers\RoleController;
 use App\Modules\Organization\Http\Controllers\UserController;
+use App\Modules\Purchasing\Http\Controllers\SupplierController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +57,49 @@ Route::prefix('admin-panel')->group(function () {
             Route::delete('/sessions', [SecurityController::class, 'signOutOthers'])->name('sessions.destroy');
         });
 
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('products.show');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+        Route::post('/products/{product}/archive', [ProductController::class, 'archive'])->whereNumber('product')->name('products.archive');
+        Route::post('/products/{product}/restore', [ProductController::class, 'restore'])->whereNumber('product')->name('products.restore');
+
+        Route::get('/products/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('/products/categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('/products/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/products/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('/products/brands', [BrandController::class, 'index'])->name('brands.index');
+        Route::post('/products/brands', [BrandController::class, 'store'])->name('brands.store');
+        Route::put('/products/brands/{brand}', [BrandController::class, 'update'])->name('brands.update');
+        Route::delete('/products/brands/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
+
+        Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
+        Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+
+        Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->middleware('throttle:60,1')->name('customers.lookup');
+        Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+        Route::post('/customers/{customer}/attach', [CustomerController::class, 'attach'])->name('customers.attach');
+        Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
+        Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+        Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+        Route::prefix('/customers/{customer}/addresses')->name('customers.addresses.')->group(function () {
+            Route::get('/create', [CustomerAddressController::class, 'create'])->name('create');
+            Route::post('/', [CustomerAddressController::class, 'store'])->name('store');
+            Route::get('/{address}/edit', [CustomerAddressController::class, 'edit'])->name('edit');
+            Route::put('/{address}', [CustomerAddressController::class, 'update'])->name('update');
+            Route::post('/{address}/default', [CustomerAddressController::class, 'makeDefault'])->name('default');
+            Route::delete('/{address}', [CustomerAddressController::class, 'destroy'])->name('destroy');
+        });
+
         Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
 
         Route::redirect('/settings', '/admin-panel/settings/company')->name('settings');
@@ -58,6 +107,7 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/company', [CompanySettingsController::class, 'edit'])->name('company');
             Route::put('/company/details', [CompanySettingsController::class, 'updateDetails'])->name('company.details');
             Route::put('/company/gst', [CompanySettingsController::class, 'updateGst'])->name('company.gst');
+            Route::put('/company/products', [CompanySettingsController::class, 'updateProducts'])->name('company.products');
 
             Route::get('/tax-codes', [TaxCodeController::class, 'index'])->name('tax-codes.index');
             Route::get('/tax-codes/create', [TaxCodeController::class, 'create'])->name('tax-codes.create');
