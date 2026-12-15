@@ -13,6 +13,7 @@ class RbacDefaultsTest extends TestCase
             'dashboard.view',
             'products.view', 'products.create', 'products.update', 'products.delete', 'products.costs',
             'stock.view', 'stock.create', 'stock.update', 'stock.approve',
+            'purchasing.view', 'purchasing.create', 'purchasing.update', 'purchasing.delete', 'purchasing.approve',
             'suppliers.view', 'suppliers.create', 'suppliers.update', 'suppliers.delete',
             'customers.view', 'customers.create', 'customers.update', 'customers.delete',
             'users.view', 'users.create', 'users.update', 'users.delete',

@@ -34,6 +34,7 @@ class Company extends Model
             'prices_include_gst' => 'boolean',
             'track_expiry_default' => 'boolean',
             'adjustment_approval_limit' => 'decimal:2',
+            'po_approval_limit' => 'decimal:2',
         ];
     }
 

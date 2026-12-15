@@ -4,7 +4,9 @@ namespace App\Modules\Purchasing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Modules\Purchasing\Models\Supplier;
+use App\Modules\Purchasing\Models\SupplierVariant;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
 use App\Support\ChangeSummary;
@@ -81,6 +83,23 @@ class SupplierController extends Controller
         return to_route('suppliers.index')->with('status', "{$supplier->name} added.");
     }
 
+    public function show(Request $request, Supplier $supplier): View
+    {
+        abort_unless($request->user()->can('suppliers.view'), 403);
+        $supplier->abortUnlessInCurrentCompany();
+        $canSeeOrders = $request->user()->can('purchasing.view');
+
+        return view('suppliers.show', [
+            'supplier' => $supplier,
+            'openOrders' => $canSeeOrders ? PurchaseOrder::query()->where('supplier_id', $supplier->id)->whereIn('status', PurchaseOrder::OPEN)
+                ->with('location:id,name')->latest('id')->limit(50)->get() : null,
+            'prices' => $request->user()->can('products.costs') ? SupplierVariant::query()->where('supplier_id', $supplier->id)
+                ->with(['variant.product', 'unit'])->orderByDesc('last_ordered_at')->limit(200)->get() : null,
+            'canUpdate' => $request->user()->can('suppliers.update'),
+            'canOrder' => $request->user()->can('purchasing.create') && $supplier->active,
+        ]);
+    }
+
     public function edit(Request $request, Supplier $supplier): View
     {
         abort_unless($request->user()->can('suppliers.update'), 403);
@@ -103,7 +122,7 @@ class SupplierController extends Controller
             ? "Updated supplier {$supplier->name}: ".implode('; ', $changes).'.'
             : "Saved supplier {$supplier->name} with no changes.");
 
-        return to_route('suppliers.index')->with('status', "{$supplier->name} saved.");
+        return to_route('suppliers.show', $supplier)->with('status', "{$supplier->name} saved.");
     }
 
     /**

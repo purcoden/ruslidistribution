@@ -129,11 +129,14 @@
                 </div>
                 <x-field name="adjustment_approval_limit" label="Adjustments need approval above ($)" type="number" min="0" step="1" inputmode="decimal"
                          :value="(float) $company->adjustment_approval_limit" hint="Value at cost. 0 = never needs approval." />
+                <x-field name="po_approval_limit" label="Purchase orders need approval above ($)" type="number" min="0" step="1" inputmode="decimal"
+                         :value="(float) $company->po_approval_limit" hint="Order total in AUD, including GST. 0 = never needs approval." />
                 <div class="sm:col-span-2"><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save</button></div>
             </form>
         @else
             <dl class="px-5 text-sm">
                 <div class="flex justify-between gap-4 border-b border-line py-3"><dt class="text-muted">Document prefix</dt><dd class="font-mono">{{ $prefix }}</dd></div>
+                <div class="flex justify-between gap-4 border-b border-line py-3"><dt class="text-muted">Purchase order approval above</dt><dd>{{ (float) $company->po_approval_limit > 0 ? \App\Support\Money::format($company->po_approval_limit) : 'Never' }}</dd></div>
                 <div class="flex justify-between gap-4 py-3"><dt class="text-muted">Adjustment approval above</dt><dd>{{ (float) $company->adjustment_approval_limit > 0 ? \App\Support\Money::format($company->adjustment_approval_limit) : 'Never' }}</dd></div>
             </dl>
         @endif

@@ -31,7 +31,7 @@
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">Less was received than sent on some lines. The shortfall is recorded below and administrators were notified.</p>
     @endif
 
-    <dl class="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
         <div><dt class="text-muted">Created</dt><dd class="font-medium">{{ $transfer->created_at->format('j M Y, g:i a') }} · {{ $transfer->creator?->name }}</dd></div>
         <div><dt class="text-muted">Sent</dt><dd class="font-medium">{{ $transfer->sent_at ? $transfer->sent_at->format('j M Y, g:i a').' · '.$transfer->sender?->name : '—' }}</dd></div>
         <div><dt class="text-muted">Received</dt><dd class="font-medium">{{ $transfer->received_at ? $transfer->received_at->format('j M Y, g:i a').' · '.$transfer->receiver?->name : '—' }}</dd></div>

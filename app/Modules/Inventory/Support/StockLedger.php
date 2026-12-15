@@ -37,6 +37,42 @@ final class StockLedger
     }
 
     /**
+     * Adds a cost (e.g. freight that arrived after the goods) to the stock on hand of a SKU: the average
+     * cost rises by amount / quantity on hand. Recorded as a "cost" movement with no quantity.
+     * Returns null when nothing is on hand to carry the cost.
+     */
+    public function revalue(ProductVariant $variant, int $locationId, float $amount, Model $document, string $number, ?string $note = null): ?StockMovement
+    {
+        return DB::transaction(function () use ($variant, $locationId, $amount, $document, $number, $note) {
+            $variant = ProductVariant::query()->whereKey($variant->id)->lockForUpdate()->firstOrFail();
+            $onHand = (float) StockLevel::query()->where('variant_id', $variant->id)->sum('quantity');
+
+            if ($onHand <= 0 || round($amount, 2) == 0) {
+                return null;
+            }
+
+            $variant->average_cost = round(self::costOf($variant) + $amount / $onHand, 4);
+            $variant->save();
+
+            return StockMovement::query()->create([
+                'company_id' => $variant->company_id,
+                'location_id' => $locationId,
+                'variant_id' => $variant->id,
+                'type' => 'cost',
+                'quantity' => 0,
+                'unit_cost' => $variant->average_cost,
+                'value' => round($amount, 2),
+                'balance_after' => (float) StockLevel::query()->where('variant_id', $variant->id)->where('location_id', $locationId)->value('quantity'),
+                'document_type' => $document->getMorphClass(),
+                'document_id' => $document->getKey(),
+                'document_number' => $number,
+                'note' => $note,
+                'user_id' => auth()->id(),
+            ]);
+        });
+    }
+
+    /**
      * Current average cost of a SKU, falling back to its starting cost.
      */
     public static function costOf(ProductVariant $variant): float

@@ -109,6 +109,7 @@ class CompanySettingsController extends Controller
         $data = $request->validate([
             'document_prefix' => ['nullable', 'string', 'max:10', 'regex:/^[A-Z0-9]+$/'],
             'adjustment_approval_limit' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999'],
+            'po_approval_limit' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
         ], ['document_prefix.regex' => 'Use capital letters and numbers only in the prefix.']);
 
         $company = $this->context->current();
@@ -117,9 +118,10 @@ class CompanySettingsController extends Controller
         $this->saveAndRecord($company, 'stock settings', [
             'document_prefix' => 'document prefix',
             'adjustment_approval_limit' => 'adjustment approval limit',
+            'po_approval_limit' => 'purchase order approval limit',
         ]);
 
-        return to_route('settings.company')->with('status', 'Stock settings saved.');
+        return to_route('settings.company')->with('status', 'Document settings saved.');
     }
 
     private function hasPricedProducts(): bool

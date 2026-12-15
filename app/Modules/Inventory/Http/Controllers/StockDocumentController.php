@@ -16,6 +16,9 @@ use Illuminate\Support\Collection;
  */
 abstract class StockDocumentController extends Controller
 {
+    /** Lists show the companies where the user holds this permission. */
+    protected string $viewPermission = 'stock.view';
+
     public function __construct(protected readonly CompanyContext $context, protected readonly CompanyAccess $access) {}
 
     /**
@@ -23,7 +26,7 @@ abstract class StockDocumentController extends Controller
      */
     protected function visibleCompanies(Request $request): Collection
     {
-        $companies = $this->access->companiesWith($request->user(), 'stock.view');
+        $companies = $this->access->companiesWith($request->user(), $this->viewPermission);
         abort_if($companies->isEmpty(), 403);
 
         return $companies;

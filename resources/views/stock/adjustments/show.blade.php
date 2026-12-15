@@ -14,7 +14,7 @@
         <p class="text-muted">{{ $adjustment->reasonLabel() }} · {{ $adjustment->location->name }} · {{ $adjustment->company->name }}</p>
     </header>
 
-    <dl class="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
         <div><dt class="text-muted">Created</dt><dd class="font-medium">{{ $adjustment->created_at->format('j M Y, g:i a') }} · {{ $adjustment->creator?->name }}</dd></div>
         <div><dt class="text-muted">{{ $adjustment->status === 'rejected' ? 'Rejected' : 'Approved / posted' }}</dt><dd class="font-medium">{{ $adjustment->decided_at ? $adjustment->decided_at->format('j M Y, g:i a').' · '.$adjustment->decider?->name : '—' }}</dd></div>
         @if ($canSeeCosts)<div><dt class="text-muted">Value at cost</dt><dd class="font-medium tabular-nums">{{ Money::format($adjustment->total_value) }}</dd></div>@endif

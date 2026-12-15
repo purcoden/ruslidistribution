@@ -255,7 +255,16 @@ Fase 1 dikerjakan dalam lima tahap. Setiap tahap dites, di-push, dan bisa Anda c
    - Opname stok awal memakai harga pokok awal produk (initial cost) sebagai nilai.
    - Scan kamera memakai BarcodeDetector bawaan browser, atau ZXing sebagai cadangan (iPhone). Kamera hanya jalan di **https** (atau localhost).
    - Peran bawaan baru: **Purchasing** dan **Warehouse** (bisa diubah di Roles).
-4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur. Pengaturan: batas persetujuan PO.
+4. Pembelian: PO, persetujuan, PDF & email, penerimaan, impor & biaya impor, retur. Pengaturan: batas persetujuan PO. **Selesai.** Catatan pelaksanaan:
+   - Batas persetujuan dibandingkan dengan total PO dalam **AUD termasuk GST**. PO dari pengguna yang punya izin setuju langsung disetujui saat diajukan.
+   - PO yang sudah disetujui/dikirim lalu diubah kembali ke **draft** (revisi +1) dan perlu disetujui ulang.
+   - Kurs disimpan sebagai **mata uang asing per 1 AUD** (mis. USD 0.65). Harga pokok penerimaan memakai kurs pada PO/penerimaan; PO tidak bisa diterima melebihi sisa pesanan.
+   - Jika perusahaan tidak terdaftar GST, GST pembelian masuk ke harga pokok.
+   - Biaya impor (freight, insurance, duty, broker, lainnya) dibagi per nilai, jumlah, berat, atau volume. Hanya bagian untuk stok yang **masih ada** yang menaikkan harga rata-rata; sisanya dicatat "unapplied" untuk dibukukan di Fase 5. GST impor dicatat terpisah (bukan biaya).
+   - Retur ke supplier mengeluarkan stok pada harga rata-rata.
+   - Kode barang supplier diisi di baris PO dan diingat per supplier bersama harga terakhir.
+   - Penerimaan butuh izin lihat pembelian + ubah stok (peran Warehouse). Email PO butuh pengaturan `MAIL_*`.
+   - Tawaran cetak label setelah penerimaan menyusul di tahap 5.
 5. Label & template PDF, template import, notifikasi, dashboard.
 
 ## 12. Asumsi (bisa diubah)

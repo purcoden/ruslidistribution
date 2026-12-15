@@ -35,6 +35,10 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   minimum per location, expiry list (30/60/90 days). Warehouse screens list every company the user can access.
   Gap-free document numbers such as `FOOD-TR-2026-00001` (prefix per company in Settings). Camera barcode scanning
   on stock screens, product search and product barcodes (needs https).
+- Purchasing: purchase orders in any currency (rate per 1 AUD), approval limit on the AUD total incl. GST, PDF
+  and email to the supplier (needs `MAIL_*`), revisions after approval, partial receiving by barcode with batch and
+  expiry, delivery note photo, import costs (freight, duty, broker…) spread by value, quantity, weight or volume into
+  average cost, supplier returns, last price and supplier code per item, and reorder suggestions from minimum stock.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission), **Purchasing** and **Warehouse** starter roles, and custom
   roles with a permission matrix, plus extra per-user permissions.

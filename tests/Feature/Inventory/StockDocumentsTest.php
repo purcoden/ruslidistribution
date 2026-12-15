@@ -232,11 +232,12 @@ class StockDocumentsTest extends TestCase
     public function test_document_settings_are_saved(): void
     {
         $this->as(Role::Administrator);
-        $this->put(route('settings.company.stock'), ['document_prefix' => 'ana', 'adjustment_approval_limit' => 250])->assertRedirect();
+        $this->put(route('settings.company.stock'), ['document_prefix' => 'ana', 'adjustment_approval_limit' => 250, 'po_approval_limit' => 8000])->assertRedirect();
 
         $company = $this->company('SHOP');
         $this->assertSame('ANA', $company->document_prefix);
         $this->assertSame('250.00', $company->adjustment_approval_limit);
+        $this->assertSame('8000.00', $company->po_approval_limit);
 
         $this->put(route('settings.company.stock'), ['document_prefix' => 'A B'])->assertSessionHasErrors('document_prefix');
     }

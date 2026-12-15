@@ -53,7 +53,7 @@
                         @foreach ($suppliers as $supplier)
                             <tr class="hover:bg-canvas/40">
                                 <td class="px-4 py-3">
-                                    <div class="font-semibold">{{ $supplier->name }}</div>
+                                    <a href="{{ route('suppliers.show', $supplier) }}" class="font-semibold hover:underline">{{ $supplier->name }}</a>
                                     <div class="font-mono text-xs text-muted">{{ $supplier->code }}@if ($supplier->abn) · ABN {{ $supplier->formattedAbn() }}@endif</div>
                                 </td>
                                 <td class="px-4 py-3">
@@ -72,7 +72,7 @@
 
             <x-card-list id="supplier-cards" label="Suppliers" :paginator="$suppliers">
                 @foreach ($suppliers as $supplier)
-                    <x-mobile-card :href="$canUpdate ? route('suppliers.edit', $supplier) : null" :title="$supplier->name"
+                    <x-mobile-card :href="route('suppliers.show', $supplier)" :title="$supplier->name"
                                    :subtitle="collect([$supplier->contact_name, $supplier->phone])->filter()->join(' · ') ?: $supplier->email"
                                    :status="$supplier->active ? null : 'Inactive'"
                                    :meta="[$supplier->code, collect([$supplier->city, $supplier->state])->filter()->join(', '), $supplier->isLocal() ? null : $supplier->countryName().' · '.$supplier->currency, $supplier->payment_terms_days ? $supplier->payment_terms_days.' days' : null]" />

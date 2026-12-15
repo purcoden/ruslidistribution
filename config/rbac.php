@@ -13,6 +13,9 @@
 | Matrix letters: v c u d a e k. "costs" = may see purchase prices and average cost.
 | Stock: create = draft transfers, adjustments and counts, and count; update = send and receive transfers;
 | approve = approve adjustments and counts.
+| Purchasing: create = draft purchase orders; update = send orders, landed costs, supplier returns;
+| delete = cancel and close orders; approve = approve orders above the limit. Receiving goods needs
+| purchasing.view + stock.update.
 |
 */
 
@@ -32,6 +35,7 @@ return [
         'dashboard' => ['Dashboard', 'v'],
         'products' => ['Products', 'vcudk'],
         'stock' => ['Stock', 'vcua'],
+        'purchasing' => ['Purchasing', 'vcuda'],
         'suppliers' => ['Suppliers', 'vcud'],
         'customers' => ['Customers', 'vcud'],
         'users' => ['Users & Roles', 'vcud'],
@@ -41,8 +45,8 @@ return [
 
     // built-in role => [module => action letters]. Administrator always holds every permission and is locked.
     'roles' => [
-        'administrator' => ['dashboard' => 'v', 'products' => 'vcudk', 'stock' => 'vcua', 'suppliers' => 'vcud', 'customers' => 'vcud', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
-        'purchasing' => ['dashboard' => 'v', 'products' => 'vk', 'stock' => 'v', 'suppliers' => 'vcu'],
-        'warehouse' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'vcu'],
+        'administrator' => ['dashboard' => 'v', 'products' => 'vcudk', 'stock' => 'vcua', 'purchasing' => 'vcuda', 'suppliers' => 'vcud', 'customers' => 'vcud', 'users' => 'vcud', 'companies' => 'vu', 'activity' => 've'],
+        'purchasing' => ['dashboard' => 'v', 'products' => 'vk', 'stock' => 'v', 'purchasing' => 'vcud', 'suppliers' => 'vcu'],
+        'warehouse' => ['dashboard' => 'v', 'products' => 'v', 'stock' => 'vcu', 'purchasing' => 'v'],
     ],
 ];

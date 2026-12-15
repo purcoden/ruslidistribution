@@ -22,7 +22,12 @@ use App\Modules\Inventory\Http\Controllers\TransferController;
 use App\Modules\Organization\Http\Controllers\CompanyController;
 use App\Modules\Organization\Http\Controllers\RoleController;
 use App\Modules\Organization\Http\Controllers\UserController;
+use App\Modules\Purchasing\Http\Controllers\LandedCostController;
+use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
+use App\Modules\Purchasing\Http\Controllers\ReceiptController;
+use App\Modules\Purchasing\Http\Controllers\SuggestionController;
 use App\Modules\Purchasing\Http\Controllers\SupplierController;
+use App\Modules\Purchasing\Http\Controllers\SupplierReturnController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
 use Illuminate\Support\Facades\Route;
@@ -116,9 +121,45 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/counts/{count}/cancel', [CountController::class, 'cancel'])->name('counts.cancel');
         });
 
+        Route::prefix('purchasing')->name('purchasing.')->group(function () {
+            Route::get('/orders', [PurchaseOrderController::class, 'index'])->name('orders.index');
+            Route::get('/orders/create', [PurchaseOrderController::class, 'create'])->name('orders.create');
+            Route::get('/orders/items', [PurchaseOrderController::class, 'items'])->middleware('throttle:120,1')->name('orders.items');
+            Route::post('/orders', [PurchaseOrderController::class, 'store'])->name('orders.store');
+            Route::get('/orders/{order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
+            Route::get('/orders/{order}/edit', [PurchaseOrderController::class, 'edit'])->name('orders.edit');
+            Route::put('/orders/{order}', [PurchaseOrderController::class, 'update'])->name('orders.update');
+            Route::get('/orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->name('orders.pdf');
+            Route::post('/orders/{order}/submit', [PurchaseOrderController::class, 'submit'])->name('orders.submit');
+            Route::post('/orders/{order}/approve', [PurchaseOrderController::class, 'approve'])->name('orders.approve');
+            Route::post('/orders/{order}/reject', [PurchaseOrderController::class, 'reject'])->name('orders.reject');
+            Route::post('/orders/{order}/send', [PurchaseOrderController::class, 'send'])->middleware('throttle:20,1')->name('orders.send');
+            Route::post('/orders/{order}/cancel', [PurchaseOrderController::class, 'cancel'])->name('orders.cancel');
+            Route::post('/orders/{order}/close', [PurchaseOrderController::class, 'close'])->name('orders.close');
+
+            Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts.index');
+            Route::get('/orders/{order}/receive', [ReceiptController::class, 'create'])->name('receipts.create');
+            Route::post('/orders/{order}/receive', [ReceiptController::class, 'store'])->name('receipts.store');
+            Route::get('/receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
+            Route::get('/receipts/{receipt}/photo', [ReceiptController::class, 'photo'])->name('receipts.photo');
+
+            Route::get('/orders/{order}/costs/create', [LandedCostController::class, 'create'])->name('costs.create');
+            Route::post('/orders/{order}/costs', [LandedCostController::class, 'store'])->name('costs.store');
+            Route::get('/costs/{cost}', [LandedCostController::class, 'show'])->name('costs.show');
+
+            Route::get('/returns', [SupplierReturnController::class, 'index'])->name('returns.index');
+            Route::get('/returns/create', [SupplierReturnController::class, 'create'])->name('returns.create');
+            Route::post('/returns', [SupplierReturnController::class, 'store'])->name('returns.store');
+            Route::get('/returns/{return}', [SupplierReturnController::class, 'show'])->name('returns.show');
+
+            Route::get('/suggestions', [SuggestionController::class, 'index'])->name('suggestions.index');
+            Route::post('/suggestions', [SuggestionController::class, 'store'])->name('suggestions.store');
+        });
+
         Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
         Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('/suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
         Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
         Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
 

@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Modules\Inventory\Models\StockAdjustment;
 use App\Modules\Inventory\Models\StockCount;
 use App\Modules\Inventory\Models\StockTransfer;
+use App\Modules\Purchasing\Models\GoodsReceipt;
+use App\Modules\Purchasing\Models\LandedCost;
+use App\Modules\Purchasing\Models\SupplierReturn;
 use App\Support\CompanyAccess;
 use App\Support\CompanyContext;
 use App\Support\ShellData;
@@ -37,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
             'transfer' => StockTransfer::class,
             'adjustment' => StockAdjustment::class,
             'count' => StockCount::class,
+            'receipt' => GoodsReceipt::class,
+            'landed_cost' => LandedCost::class,
+            'supplier_return' => SupplierReturn::class,
         ]);
 
         if ($this->app->isProduction()) {

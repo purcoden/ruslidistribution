@@ -47,6 +47,17 @@ enum ActivityEvent: string
     case CountApproved = 'count.approved';
     case CountCancelled = 'count.cancelled';
     case StockSettingsChanged = 'stock.settings_changed';
+    case PurchaseOrderCreated = 'purchase_order.created';
+    case PurchaseOrderUpdated = 'purchase_order.updated';
+    case PurchaseOrderSubmitted = 'purchase_order.submitted';
+    case PurchaseOrderApproved = 'purchase_order.approved';
+    case PurchaseOrderRejected = 'purchase_order.rejected';
+    case PurchaseOrderSent = 'purchase_order.sent';
+    case PurchaseOrderCancelled = 'purchase_order.cancelled';
+    case PurchaseOrderClosed = 'purchase_order.closed';
+    case GoodsReceived = 'goods_receipt.posted';
+    case LandedCostPosted = 'landed_cost.posted';
+    case SupplierReturnPosted = 'supplier_return.posted';
     case UserCreated = 'user.created';
     case UserUpdated = 'user.updated';
     case UserPasswordReset = 'user.password_reset';
@@ -104,6 +115,17 @@ enum ActivityEvent: string
             self::CountApproved => 'Stock count approved',
             self::CountCancelled => 'Stock count cancelled',
             self::StockSettingsChanged => 'Stock settings changed',
+            self::PurchaseOrderCreated => 'Purchase order created',
+            self::PurchaseOrderUpdated => 'Purchase order changed',
+            self::PurchaseOrderSubmitted => 'Purchase order submitted',
+            self::PurchaseOrderApproved => 'Purchase order approved',
+            self::PurchaseOrderRejected => 'Purchase order rejected',
+            self::PurchaseOrderSent => 'Purchase order sent',
+            self::PurchaseOrderCancelled => 'Purchase order cancelled',
+            self::PurchaseOrderClosed => 'Purchase order closed',
+            self::GoodsReceived => 'Goods received',
+            self::LandedCostPosted => 'Import costs added',
+            self::SupplierReturnPosted => 'Returned to supplier',
             self::UserCreated => 'User added',
             self::UserUpdated => 'User updated',
             self::UserPasswordReset => 'Password reset by admin',
@@ -123,9 +145,9 @@ enum ActivityEvent: string
     public function tone(): string
     {
         return match ($this) {
-            self::AdjustmentRejected, self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
-            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived, self::TransferCancelled, self::CountCancelled => 'warning',
-            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved => 'success',
+            self::AdjustmentRejected, self::PurchaseOrderRejected, self::LoginFailed, self::Lockout, self::AccessDenied, self::PasswordResetFailed, self::RoleDeleted, self::TwoFactorFailed, self::TwoFactorDisabled, self::UserTwoFactorReset => 'danger',
+            self::PasswordChanged, self::PasswordReset, self::UserPasswordReset, self::PasswordResetRequested, self::Rejected, self::RecoveryCodeUsed, self::RecoveryCodesRegenerated, self::OtherSessionsSignedOut, self::ProductArchived, self::TransferCancelled, self::CountCancelled, self::PurchaseOrderCancelled => 'warning',
+            self::Login, self::UserCreated, self::RoleCreated, self::TwoFactorEnabled, self::TaxCodeCreated, self::ProductCreated, self::SupplierCreated, self::CustomerCreated, self::TransferReceived, self::AdjustmentApproved, self::CountApproved, self::PurchaseOrderApproved, self::GoodsReceived => 'success',
             default => 'neutral',
         };
     }
