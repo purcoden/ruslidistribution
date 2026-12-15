@@ -137,3 +137,11 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
 - Payments allocate oldest-first or to chosen invoices; unallocated amounts offset what a customer owes.
 - Receivables: aging buckets and a per-customer statement PDF.
 - [Asumsi] Invoice layout and GST wording need an accountant's review.
+
+## POS notes
+
+- `/admin-panel/pos`: full-screen cashier (F2 focus search, F4 pay). Prices come from the server; the browser cannot change them.
+- Sale = completed order (channel `pos`) + paid tax invoice + payments; stock leaves the chosen location immediately.
+- Only cash can be over-paid (change). 80 mm receipt prints from the browser.
+- Locations are per company: the ANA Shop store serves ANA Shop only; ANA Food sells from the shared warehouse via orders.
+- [Asumsi] Walk-in sales may take stock reserved for B2B orders.

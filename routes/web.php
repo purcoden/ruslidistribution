@@ -37,6 +37,7 @@ use App\Modules\Sales\Http\Controllers\DeliveryController;
 use App\Modules\Sales\Http\Controllers\InvoiceController;
 use App\Modules\Sales\Http\Controllers\PaymentController;
 use App\Modules\Sales\Http\Controllers\PaymentTermController;
+use App\Modules\Sales\Http\Controllers\PosController;
 use App\Modules\Sales\Http\Controllers\PriceLevelController;
 use App\Modules\Sales\Http\Controllers\PricingItemController;
 use App\Modules\Sales\Http\Controllers\ReceivablesController;
@@ -218,6 +219,14 @@ Route::prefix('admin-panel')->group(function () {
             Route::put('/{address}', [CustomerAddressController::class, 'update'])->name('update');
             Route::post('/{address}/default', [CustomerAddressController::class, 'makeDefault'])->name('default');
             Route::delete('/{address}', [CustomerAddressController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('pos')->name('pos.')->group(function () {
+            Route::get('/', [PosController::class, 'index'])->name('index');
+            Route::get('/items', [PosController::class, 'items'])->middleware('throttle:240,1')->name('items');
+            Route::post('/preview', [PosController::class, 'preview'])->middleware('throttle:240,1')->name('preview');
+            Route::post('/sales', [PosController::class, 'store'])->middleware('throttle:60,1')->name('store');
+            Route::get('/receipts/{order}', [PosController::class, 'receipt'])->name('receipt');
         });
 
         Route::prefix('sales')->name('sales.')->group(function () {

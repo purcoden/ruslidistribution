@@ -5,6 +5,7 @@
         ['Products', 'products.view', 'products.index', ['products.*', 'categories.*', 'brands.*'], 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8'],
         ['Stock', 'stock.view', 'stock.index', 'stock.*', 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7.5 5l9 4'],
         ['Sales', 'orders.view', 'sales.orders.index', 'sales.*', 'M3 4h2l2.4 11h10.2l2-8H6.2M10 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'],
+        ['POS', 'pos.view', 'pos.index', 'pos.*', 'M4 5h16v10H4zM8 19h8M12 15v4M7 9h4'],
         ['Purchasing', 'purchasing.view', 'purchasing.orders.index', 'purchasing.*', 'M6 3h9l3 3v15H6zM15 3v3h3M9 10h6M9 14h6M9 18h3'],
         ['Labels', 'labels.view', 'labels.print', 'labels.*', 'M3 12V4h8l9 9-8 8zM7.5 8.5v.01'],
         ['Suppliers', 'suppliers.view', 'suppliers.index', 'suppliers.*', 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'],

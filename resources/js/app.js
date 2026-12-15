@@ -14,6 +14,7 @@ import goodsReceipt from './goods-receipt';
 import labelPrint from './label-print';
 import priceLines from './price-lines';
 import orderForm from './order-form';
+import pos from './pos';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
@@ -30,6 +31,7 @@ Alpine.data('goodsReceipt', goodsReceipt);
 Alpine.data('labelPrint', labelPrint);
 Alpine.data('priceLines', priceLines);
 Alpine.data('orderForm', orderForm);
+Alpine.data('pos', pos);
 registerIosAlert(Alpine);
 Alpine.start();
 
