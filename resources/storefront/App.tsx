@@ -77,6 +77,7 @@ const STAFF_VIEWS: AppView[] = ['pos', 'partners'];
 export default function App() {
   const initial = readRoute();
   const [activeView, setActiveView] = useState<AppView>(initial.view);
+  const [accountTab, setAccountTab] = useState<string | null>(initial.tab);
   const [previousView, setPreviousView] = useState<AppView>('home');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(initial.productId);
   const [resetLink, setResetLink] = useState(initial.reset);
@@ -213,13 +214,22 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : null);
-  }, [activeView, selectedProductId]);
+    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : null, activeView === 'account' ? accountTab : null);
+  }, [activeView, selectedProductId, accountTab]);
+
+  // Signed-in customers keep their wishlist under My Account; guests use the stand-alone page.
+  useEffect(() => {
+    if (customer && activeView === 'wishlist') {
+      setAccountTab('wishlist');
+      setActiveView('account');
+    }
+  }, [customer, activeView]);
 
   useEffect(() => {
     const onPop = () => {
       const route = readRoute();
       setActiveView(route.view);
+      setAccountTab(route.tab);
       if (route.productId) setSelectedProductId(route.productId);
       if (route.reset) setResetLink(route.reset);
     };
@@ -802,6 +812,22 @@ export default function App() {
             onAddAddress={handleAddAddress}
             onInspectOrder={setActiveReceiptOrder}
             onNavigate={navigateFromChrome}
+            tab={accountTab}
+            onTabChange={(next) => setAccountTab(next === 'dashboard' ? null : next)}
+            wishlistPanel={
+              <WishlistView
+                embedded
+                products={products}
+                favoriteIds={favoriteIds}
+                customerTier={customerTier}
+                currentUser={customer}
+                onToggleFavorite={requestRemoveFavorite}
+                onSelectProduct={openProduct}
+                onAddToCart={addToOnlineCart}
+                onBackHome={() => navigate('home')}
+                onGoToAccount={() => navigate('account')}
+              />
+            }
           />
         )}
         </Suspense>
