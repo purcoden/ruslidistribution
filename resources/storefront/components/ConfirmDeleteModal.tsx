@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { LogOut, Trash2, X } from 'lucide-react';
 
 export interface DeleteConfirmationRequest {
   title: string;
   message: string;
   confirmLabel?: string;
+  /** Icon in the corner; defaults to a bin. */
+  icon?: 'delete' | 'logout';
   onConfirm: () => void;
 }
 
@@ -45,13 +47,17 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
       <div className="relative z-10 w-full max-w-sm bg-white border border-[#EAE6DC] rounded-[26px] p-6 shadow-[0_24px_48px_-12px_rgba(9,36,18,0.35)] space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
-            <Trash2 className="w-5 h-5" aria-hidden="true" />
+            {request.icon === 'logout' ? (
+              <LogOut className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Trash2 className="w-5 h-5" aria-hidden="true" />
+            )}
           </div>
 
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Cancel delete"
+            aria-label="Cancel"
             className="w-9 h-9 rounded-full text-[#73847A] hover:bg-[#FAF8F3] hover:text-[#102A1C] inline-flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />

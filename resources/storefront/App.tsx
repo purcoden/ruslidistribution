@@ -500,6 +500,18 @@ export default function App() {
     navigate('home');
   };
 
+  const requestLogout = () =>
+    setPendingDelete({
+      title: 'Log out?',
+      message: 'You will need to sign in again to see your prices, cart and orders.',
+      confirmLabel: 'Log out',
+      icon: 'logout',
+      onConfirm: () => {
+        setPendingDelete(null);
+        void handleLogout();
+      },
+    });
+
   const handleRegister = async (input: RegisterInput) => (await api<{ message: string }>('/register', { body: input })).message;
   const handleForgot = async (email: string) => {
     await api('/password/forgot', { body: { email } });
@@ -824,7 +836,7 @@ export default function App() {
               setResetLink(null);
               writeRoute('account', null);
             }}
-            onLogout={handleLogout}
+            onLogout={requestLogout}
             onUpdateProfile={handleUpdateProfile}
             onChangePassword={handleChangePassword}
             onAddAddress={handleAddAddress}
