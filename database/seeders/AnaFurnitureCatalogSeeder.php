@@ -8,6 +8,8 @@ use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Store\Models\StoreArticle;
+use App\Modules\Store\Models\StoreTestimonial;
 use App\Support\CompanyContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
@@ -76,6 +78,74 @@ class AnaFurnitureCatalogSeeder extends Seeder
         }
 
         $this->command?->info("ANA Furniture catalogue: {$added} products added, photos updated on {$refreshed} for {$company->name}.");
+        $this->seedContent($company);
+    }
+
+    /**
+     * Published guides for the Articles section, and hidden sample testimonials that show staff the format: only
+     * publish testimonials with a real customer's words.
+     */
+    private function seedContent(Company $company): void
+    {
+        $articles = 0;
+        foreach ($this->articles() as $i => $row) {
+            $slug = StoreArticle::uniqueSlug($company->id, $row['title']);
+            if (StoreArticle::query()->where('company_id', $company->id)->where('title', $row['title'])->exists()) {
+                continue;
+            }
+            $article = new StoreArticle(['title' => $row['title'], 'slug' => $slug, 'category' => $row['category'], 'excerpt' => $row['excerpt'], 'body' => $row['body']]);
+            $article->company_id = $company->id;
+            $article->published_at = now()->subDays(3 + $i * 9);
+            $cover = $this->upload($row['cover']);
+            $article->cover_path = $cover?->store("store-content/{$company->id}", 'public');
+            $article->save();
+            $articles++;
+        }
+
+        $samples = 0;
+        if (! StoreTestimonial::query()->where('company_id', $company->id)->exists()) {
+            foreach ([
+                ['Sample review', 'Replace with a real customer', 'Write the customer\'s own words here, then turn on “Show on the shop”.', 5],
+                ['Sample review', 'Replace with a real customer', 'Ask happy customers if you may quote them, and how they\'d like to be named.', 5],
+                ['Sample review', 'Replace with a real customer', 'Link the product they bought so shoppers can open it from the review.', 4],
+            ] as $sort => [$name, $location, $quote, $rating]) {
+                $testimonial = new StoreTestimonial(['name' => $name, 'location' => $location, 'quote' => $quote, 'rating' => $rating, 'published' => false, 'sort' => $sort]);
+                $testimonial->company_id = $company->id;
+                $testimonial->save();
+                $samples++;
+            }
+        }
+
+        $this->command?->info("Web content: {$articles} articles published, {$samples} hidden sample testimonials added.");
+    }
+
+    /**
+     * @return list<array{title: string, category: string, excerpt: string, cover: string, body: string}>
+     */
+    private function articles(): array
+    {
+        return [
+            [
+                'title' => 'How to Choose the Right Sofa Size', 'category' => 'Buying guide', 'cover' => 'sofa-tan-leather',
+                'excerpt' => 'Measure twice, buy once: a simple way to find a sofa that fits your room, your doorways and the way you sit.',
+                'body' => "A sofa is the piece you use most, so it is worth ten minutes with a tape measure before you fall for one.\n\n## Measure the room\nMark the sofa's footprint on the floor with masking tape. Leave about 75 to 90 cm to walk past it, and 40 to 50 cm between the sofa and a coffee table so knees and cups both fit.\n\n## Measure the way in\nCheck the width of every door, hallway and turn on the way to the room. Compare them with the sofa's depth and height, not only its width: most sofas go through a door on their side.\n\n## Think about how you sit\n- Seat depth of 55 cm or more suits lounging and tucking your feet up.\n- A shallower seat and firmer cushions are easier for getting up and down.\n- Count the people who sit there every evening, not the number at Christmas.\n\nOur product pages list width, height and depth for every sofa. If you are unsure, send us your measurements and we will help you choose.",
+            ],
+            [
+                'title' => 'Caring for Timber Furniture', 'category' => 'Care', 'cover' => 'table-walnut-dining',
+                'excerpt' => 'A few easy habits keep timber tables, chairs and cabinets looking good for years.',
+                'body' => "Timber is a natural material. It moves a little with the seasons and it rewards a bit of care.\n\n## Everyday cleaning\nDust with a soft, dry cloth. For marks, use a cloth just damp with water and a drop of mild soap, then dry straight away. Avoid sprays with silicone or ammonia.\n\n## Heat, water and sun\n- Use coasters and placemats for hot dishes and glasses.\n- Wipe up spills quickly so they do not leave rings.\n- Keep pieces out of strong direct sun, which fades and dries the finish.\n- Leave some space from heaters and air-conditioning vents.\n\n## Now and then\nOiled finishes like a fresh coat of the same oil once or twice a year. Lacquered finishes only need cleaning. Check screws and bolts on chairs and tables every few months and tighten them gently.",
+            ],
+            [
+                'title' => 'Five Ways to Make a Small Living Room Feel Bigger', 'category' => 'Ideas', 'cover' => 'storage-floating-shelves',
+                'excerpt' => 'Light colours, raised legs and storage on the wall: small changes that make a compact room feel open.',
+                'body' => "You do not need more square metres to make a room feel roomier. These ideas work in apartments and small houses alike.\n\n## 1. Choose furniture on legs\nSofas, chairs and cabinets on slim legs show more floor, and the eye reads more floor as more space.\n\n## 2. Go up the wall\nFloating shelves and wall cabinets keep things off the floor. Hang them a little higher to draw the eye up.\n\n## 3. Keep a light palette\nLight walls and a pale rug bounce light around. Add colour with cushions and a throw that are easy to change.\n\n## 4. Pick pieces that do two jobs\nA coffee table with a shelf, a bed with storage underneath or nesting side tables earn their place.\n\n## 5. Leave clear paths\nKeep the walkway from the door to the window free. A room you can move through easily feels bigger.",
+            ],
+            [
+                'title' => 'Choosing a Bed Frame and Mattress Size', 'category' => 'Buying guide', 'cover' => 'bed-sage',
+                'excerpt' => 'Single, double, queen or king: what the standard Australian sizes are and how to choose between them.',
+                'body' => "Bed frames are made to fit standard mattress sizes, so start with the mattress.\n\n## Standard Australian mattress sizes\n- Single: 92 × 188 cm\n- King single: 107 × 203 cm\n- Double: 138 × 188 cm\n- Queen: 153 × 203 cm\n- King: 183 × 203 cm\n\n## Which size suits you\nA queen suits most couples and fits most main bedrooms. Choose a king if you share with a restless sleeper or children who visit in the morning. A king single gives a growing teenager more length than a single.\n\n## Leave room around the bed\nAim for about 60 cm on each side and at the foot to make the bed and open drawers. Remember that the frame is larger than the mattress: our product pages list the frame's own width and length.",
+            ],
+        ];
     }
 
     private function upload(string $photo): ?UploadedFile

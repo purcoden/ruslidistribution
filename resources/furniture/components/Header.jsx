@@ -9,6 +9,7 @@ import { CartButton } from './ui';
 const LINKS = [
   { page: 'home', label: 'Home' },
   { page: 'shop', label: 'Shop' },
+  { page: 'articles', label: 'Articles' },
   { page: 'about', label: 'About' },
   { page: 'contact', label: 'Contact' },
 ];
@@ -50,7 +51,7 @@ export function Header({ page }) {
         <Logo compact />
         <nav aria-label="Main" className="flex items-center gap-1">
           {LINKS.map((link) => {
-            const active = page === link.page || (link.page === 'shop' && page === 'product');
+            const active = page === link.page || (link.page === 'shop' && page === 'product') || (link.page === 'articles' && page === 'article');
             return (
               <a
                 key={link.page}

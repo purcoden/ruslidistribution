@@ -17,6 +17,7 @@ export function ShopProvider({ children }) {
   const [booted, setBooted] = useState(false);
   const [bootError, setBootError] = useState(null);
   const [shop, setShop] = useState(null);
+  const [content, setContent] = useState({ articles: [], testimonials: [] });
   const [customer, setCustomer] = useState(null);
   const [items, setItems] = useState([]);
   const [cart, setCart] = useState(() => storage.get(KEYS.cart, []));
@@ -66,6 +67,7 @@ export function ShopProvider({ children }) {
     const session = await api('/session');
     setCsrfToken(session.csrfToken);
     setShop(session.shop);
+    setContent(session.content ?? { articles: [], testimonials: [] });
     setCustomer(session.customer);
     // A basket filled as a guest carries into sign-in; it never shows to a different account.
     const owner = session.customer?.id ?? null;
@@ -283,6 +285,7 @@ export function ShopProvider({ children }) {
     booted,
     bootError,
     shop,
+    content,
     customer,
     products,
     variants,

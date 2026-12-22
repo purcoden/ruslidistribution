@@ -12,6 +12,7 @@ import { AuthPage } from './pages/AuthPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { ContactPage } from './pages/ContactPage';
+import { ArticlePage, ArticlesPage } from './pages/ArticlesPage';
 import { HomePage } from './pages/HomePage';
 import { ProductPage } from './pages/ProductPage';
 import { ShopPage } from './pages/ShopPage';
@@ -19,7 +20,7 @@ import { WishlistPage } from './pages/WishlistPage';
 
 const AUTH = ['login', 'register', 'forgot', 'reset'];
 // Pages with their own action bar at the bottom on phones.
-const NO_TABS = ['product', 'checkout', ...AUTH];
+const NO_TABS = ['product', 'checkout', 'article', ...AUTH];
 
 function Page({ route }) {
   const { page, param, query } = route;
@@ -37,6 +38,10 @@ function Page({ route }) {
       return <CheckoutPage />;
     case 'account':
       return <AccountPage tab={param} />;
+    case 'articles':
+      return <ArticlesPage query={query} />;
+    case 'article':
+      return <ArticlePage slug={param} />;
     case 'about':
       return <AboutPage />;
     case 'contact':

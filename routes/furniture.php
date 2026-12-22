@@ -3,6 +3,7 @@
 use App\Modules\Store\Http\Controllers\Api\AccountController;
 use App\Modules\Store\Http\Controllers\Api\AuthController;
 use App\Modules\Store\Http\Controllers\Api\CartController;
+use App\Modules\Store\Http\Controllers\Api\ContentController;
 use App\Modules\Store\Http\Controllers\Api\EnquiryController;
 use App\Modules\Store\Http\Controllers\Api\SessionController;
 use App\Modules\Store\Http\Controllers\FurnitureStoreController;
@@ -22,6 +23,8 @@ Route::prefix(trim(config('store.furniture.path'), '/'))->name('furniture.')->mi
         Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,10')->name('register');
         Route::post('/password/forgot', [AuthController::class, 'forgot'])->middleware('throttle:5,10')->name('password.forgot');
         Route::post('/password/reset', [AuthController::class, 'reset'])->middleware('throttle:10,10')->name('password.reset');
+        Route::get('/articles', [ContentController::class, 'articles'])->middleware('throttle:120,1')->name('articles');
+        Route::get('/articles/{slug}', [ContentController::class, 'article'])->middleware('throttle:120,1')->where('slug', '[a-z0-9-]+')->name('articles.show');
         Route::post('/enquiry', EnquiryController::class)->middleware('throttle:5,10')->name('enquiry');
 
         Route::middleware('store.company:auth,furniture')->group(function () {

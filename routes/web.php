@@ -46,6 +46,7 @@ use App\Modules\Sales\Http\Controllers\ReceivablesController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
+use App\Modules\Store\Http\Controllers\Admin\StoreContentController;
 use App\Modules\Store\Http\Controllers\Admin\StoreSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -306,6 +307,17 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/store/promos', [StoreSettingsController::class, 'storePromo'])->name('store.promos.store');
             Route::get('/store/promos/{promo}/edit', [StoreSettingsController::class, 'editPromo'])->whereNumber('promo')->name('store.promos.edit');
             Route::put('/store/promos/{promo}', [StoreSettingsController::class, 'updatePromo'])->whereNumber('promo')->name('store.promos.update');
+
+            Route::get('/content', [StoreContentController::class, 'index'])->name('content');
+            Route::get('/content/articles/create', [StoreContentController::class, 'createArticle'])->name('content.articles.create');
+            Route::post('/content/articles', [StoreContentController::class, 'storeArticle'])->name('content.articles.store');
+            Route::get('/content/articles/{article}/edit', [StoreContentController::class, 'editArticle'])->whereNumber('article')->name('content.articles.edit');
+            Route::put('/content/articles/{article}', [StoreContentController::class, 'updateArticle'])->whereNumber('article')->name('content.articles.update');
+            Route::delete('/content/articles/{article}', [StoreContentController::class, 'destroyArticle'])->whereNumber('article')->name('content.articles.destroy');
+            Route::post('/content/testimonials', [StoreContentController::class, 'storeTestimonial'])->name('content.testimonials.store');
+            Route::get('/content/testimonials/{testimonial}/edit', [StoreContentController::class, 'editTestimonial'])->whereNumber('testimonial')->name('content.testimonials.edit');
+            Route::put('/content/testimonials/{testimonial}', [StoreContentController::class, 'updateTestimonial'])->whereNumber('testimonial')->name('content.testimonials.update');
+            Route::delete('/content/testimonials/{testimonial}', [StoreContentController::class, 'destroyTestimonial'])->whereNumber('testimonial')->name('content.testimonials.destroy');
 
             Route::get('/payment-terms', [PaymentTermController::class, 'index'])->name('payment-terms.index');
             Route::get('/payment-terms/create', [PaymentTermController::class, 'create'])->name('payment-terms.create');
