@@ -42,6 +42,8 @@ import {
 // Baskets and parked bills stay in this browser; prices, stock and orders always come from the server.
 const STORAGE_KEYS = {
   onlineCart: 'anafoods_cart_v1',
+  // Which customer the saved basket belongs to: it is never shown to a guest or another account.
+  cartOwner: 'anafoods_cart_owner_v1',
   posCart: 'anafoods_pos_cart_v1',
   heldOrders: 'anafoods_held_orders_v1',
   favorites: 'anafoods_favorites_v1',
@@ -137,6 +139,12 @@ export default function App() {
     setShop(session.shop);
     setCustomer(session.customer);
     setStaff(session.staff);
+    const owner = session.customer?.id ?? null;
+    if (owner === null || load<string | null>(STORAGE_KEYS.cartOwner, null) !== owner) {
+      setOnlineCart([]);
+      save(STORAGE_KEYS.onlineCart, []);
+    }
+    save(STORAGE_KEYS.cartOwner, owner);
     clearQuotes();
     await loadCatalog();
     return session;
@@ -260,6 +268,15 @@ export default function App() {
 
   /** Adds to the web cart within the stock on hand (cartons and packs draw on the same stock), then says how it went. */
   const addToOnlineCart = (productId: string, unit: WholesaleUnit, qty: number): boolean => {
+    if (!customer) {
+      setCartAlert({
+        kind: 'error',
+        title: 'Sign in to order',
+        message: 'Sign in with your trade account to see prices and add products to your cart.',
+        action: { label: 'Sign in', run: () => navigate('account') },
+      });
+      return false;
+    }
     const product = products.find((p) => p.id === productId);
     if (!product || !Number.isInteger(qty) || qty < 1) {
       setCartAlert({ kind: 'error', title: "Couldn't add to cart", message: product ? 'Choose a quantity of at least 1.' : 'This product is no longer available.' });
@@ -475,6 +492,7 @@ export default function App() {
       // Signed out on the server already, or offline: reload the session either way.
     }
     setCustomer(null);
+    setOnlineCart([]);
     setOrders([]);
     setPromoCode('');
     setFavoriteIds([]);
