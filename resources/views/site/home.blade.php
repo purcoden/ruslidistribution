@@ -174,7 +174,7 @@
                             <h2 id="trade-title" class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Buying for a shop or wholesale business?</h2>
                             <p class="mt-4 text-[17px] leading-relaxed text-brand-text">Trade accounts are with {{ $storeName }}, our distribution business. Open one to see your trade prices, order by the carton and keep track of your orders.</p>
                             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                                <a href="{{ $shopUrl }}#account" class="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-[15px] font-semibold text-brand-900 transition hover:-translate-y-0.5 hover:bg-brand-50">Open a {{ $storeName }} trade account</a>
+                                <a href="{{ $shopUrl }}#account" class="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-[15px] font-semibold text-brand-900 transition hover:-translate-y-0.5 hover:bg-brand-50">Open a trade account</a>
                                 <a href="{{ $shopUrl }}#account" class="inline-flex min-h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white ring-1 ring-white/30 hover:bg-white/10">I already have one</a>
                             </div>
                         </div>
