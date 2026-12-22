@@ -611,7 +611,7 @@ export default function App() {
           onlineCartCount={onlineCartCount}
           wishlistCount={favoriteIds.length}
           heldOrdersCount={heldOrders.length}
-          currentUser={currentUser}
+          currentUser={customer}
           onOpenHeldOrders={() => setIsHeldModalOpen(true)}
           isStaff={Boolean(staff)}
         />

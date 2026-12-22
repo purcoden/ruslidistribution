@@ -572,7 +572,7 @@ export const PosView: React.FC<PosViewProps> = ({
               src={logoUrl}
               alt="ANA Foods Logo"
               referrerPolicy="no-referrer"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl object-cover border border-[#E2DFD6] bg-white p-0.5 shrink-0"
+              className="h-10 w-[30px] sm:h-12 sm:w-9 object-contain shrink-0"
             />
             <div className="min-w-0">
               <h1 className="font-display text-[12.5px] sm:text-lg font-bold tracking-tight text-[#18211C] whitespace-nowrap">

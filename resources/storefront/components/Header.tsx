@@ -24,6 +24,7 @@ interface HeaderProps {
   onlineCartCount: number;
   wishlistCount: number;
   heldOrdersCount: number;
+  /** The signed-in customer. Staff signed in to the admin panel still see Login / Register. */
   currentUser: AuthUser | null;
   onOpenHeldOrders: () => void;
   /** Staff signed in: show the cashier and partner links. */
@@ -133,7 +134,9 @@ export const Header: React.FC<HeaderProps> = ({
                 src={logoUrl}
                 alt="ANA Food Logo"
                 referrerPolicy="no-referrer"
-                className="h-9 w-9 rounded-xl object-cover border border-[#D4E2C3] bg-white p-0.5 shadow-2xs shrink-0"
+                width={30}
+                height={40}
+                className="h-10 w-[30px] object-contain shrink-0"
               />
               <span className="font-display text-lg font-bold tracking-tight text-[#0B3E1D] whitespace-nowrap">
                 ANA Foods
@@ -261,7 +264,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#3D7B1B] hover:bg-[#2E6113] text-white text-xs font-semibold shrink-0 shadow-xs transition-colors whitespace-nowrap"
                   >
                     <User className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{currentUser ? 'My Account' : 'Sign In'}</span>
+                    <span>{currentUser ? 'My Account' : 'Login / Register'}</span>
                   </button>
                 </div>
               </div>
@@ -283,7 +286,9 @@ export const Header: React.FC<HeaderProps> = ({
               src={logoUrl}
               alt="ANA Food Logo"
               referrerPolicy="no-referrer"
-              className="h-11 w-11 rounded-xl object-cover border border-[#D4E2C3] bg-white p-0.5 shadow-xs group-hover:scale-105 transition-transform shrink-0"
+              width={42}
+              height={56}
+              className="h-14 w-[42px] object-contain shrink-0 transition-transform group-hover:scale-105"
             />
             <span className="font-display text-[21px] font-bold tracking-tight text-[#0B3E1D] whitespace-nowrap">
               ANA Foods
@@ -400,7 +405,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('account')}
-                aria-label="Profile / Sign In"
+                aria-label="Login or register"
                 className={`inline-flex items-center gap-1.5 px-4 h-10 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] ${
                   isProfileActive
                     ? 'bg-[#3D7B1B] text-white'
@@ -408,7 +413,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
               >
                 <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Sign In</span>
+                <span>Login / Register</span>
               </button>
             )}
           </div>
@@ -501,7 +506,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <User className="w-5 h-5" aria-hidden="true" />
           <span className="mt-0.5">
-            {currentUser ? 'My Account' : 'Sign In'}
+            {currentUser ? 'Account' : 'Login'}
           </span>
         </button>
       </nav>
