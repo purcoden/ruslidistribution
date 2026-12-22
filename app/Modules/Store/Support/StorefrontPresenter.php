@@ -124,7 +124,7 @@ final class StorefrontPresenter
     /**
      * Photos on this app's own disk as a path, so they load whichever host name the shop is opened on.
      */
-    private static function localUrl(?string $url): ?string
+    public static function localUrl(?string $url): ?string
     {
         if ($url === null) {
             return null;
