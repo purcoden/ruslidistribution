@@ -73,6 +73,7 @@ class SessionController extends Controller
                     'endsAt' => $promo->valid_until->copy()->endOfDay()->toIso8601String(),
                 ] : null,
             ],
+            'content' => ContentController::homeContent($company->id),
         ]);
     }
 

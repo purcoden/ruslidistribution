@@ -33,6 +33,7 @@ export function Footer() {
             <li><a href="#account" className="hover:text-white">My account</a></li>
             <li><a href="#account/orders" className="hover:text-white">Orders</a></li>
             <li><a href="#wishlist" className="hover:text-white">Wishlist</a></li>
+            <li><a href="#articles" className="hover:text-white">Articles</a></li>
             <li><a href="#about" className="hover:text-white">About us</a></li>
             <li><a href="#contact" className="hover:text-white">Contact</a></li>
           </ul>

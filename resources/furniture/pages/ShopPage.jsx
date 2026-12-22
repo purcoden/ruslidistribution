@@ -15,27 +15,29 @@ export function ShopPage({ query }) {
   const category = query.c ?? '';
   const sort = SORTS.some((s) => s.id === query.sort) ? query.sort : 'featured';
   const inStockOnly = query.stock === '1';
+  const saleOnly = query.sale === '1';
   const [text, setText] = useState(query.q ?? '');
   const [shown, setShown] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(query.filters === '1');
 
   useEffect(() => setText(query.q ?? ''), [query.q]);
-  useEffect(() => setShown(PAGE), [category, sort, query.q, inStockOnly]);
+  useEffect(() => setShown(PAGE), [category, sort, query.q, inStockOnly, saleOnly]);
 
-  const update = (changes) => go('shop', null, { c: category, q: query.q, sort: sort === 'featured' ? '' : sort, stock: inStockOnly ? '1' : '', ...changes });
+  const update = (changes) => go('shop', null, { c: category, q: query.q, sort: sort === 'featured' ? '' : sort, stock: inStockOnly ? '1' : '', sale: saleOnly ? '1' : '', ...changes });
 
   const results = useMemo(() => {
     let list = category ? products.filter((p) => p.category === category) : products;
     if (inStockOnly) list = list.filter((p) => p.inStock);
+    if (saleOnly) list = list.filter((p) => p.onSale);
     return sortProducts(searchProducts(list, query.q ?? ''), sort);
-  }, [products, category, inStockOnly, query.q, sort]);
+  }, [products, category, inStockOnly, saleOnly, query.q, sort]);
 
   const submit = (event) => {
     event.preventDefault();
     update({ q: text.trim() });
   };
 
-  const title = category || (query.q ? `“${query.q}”` : 'All furniture');
+  const title = category || (query.q ? `“${query.q}”` : saleOnly ? 'On sale' : 'All furniture');
 
   return (
     <div className="pb-8">
