@@ -13,7 +13,7 @@
     <section class="relative overflow-hidden rounded-2xl bg-brand-900 p-6 text-white sm:p-8" aria-labelledby="group-title">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-4">
-                <img src="{{ asset(config('group.logo')) }}" alt="" class="size-16 shrink-0 rounded-2xl bg-white object-contain p-1.5">
+                <img src="{{ \App\Support\BrandAsset::url(config('group.logo')) }}" alt="" class="size-16 shrink-0 rounded-2xl bg-white object-contain p-1.5">
                 <div>
                     <h2 id="group-title" class="text-xl font-bold sm:text-2xl">{{ config('group.name') }}</h2>
                     <p class="mt-0.5 text-sm uppercase tracking-[0.2em] text-brand-mute">{{ config('group.tagline') }}</p>
@@ -52,7 +52,7 @@
             @foreach ($userCompanies as $company)
                 @php($active = $company->is($activeCompany))
                 <article @class(['flex items-center gap-4 rounded-xl border bg-white p-4', 'border-brand-600 ring-1 ring-brand-600' => $active, 'border-line' => ! $active])>
-                    <img src="{{ asset($company->logo_path) }}" alt="" class="h-20 w-auto shrink-0 rounded-lg">
+                    <img src="{{ \App\Support\BrandAsset::url($company->logo_path) }}" alt="" class="h-20 w-auto shrink-0 rounded-lg">
                     <div class="flex min-w-0 flex-1 flex-col gap-2">
                         <h3 class="font-semibold leading-tight">{{ $company->name }}</h3>
                         @if ($active)
