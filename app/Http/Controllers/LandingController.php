@@ -11,6 +11,7 @@ class LandingController extends Controller
     {
         return view('site.home', [
             'companies' => Company::query()->where('active', true)->orderBy('id')->get(['code', 'name', 'logo_path']),
+            'storeCompany' => config('store.company'),
         ]);
     }
 }
