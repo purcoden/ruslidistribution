@@ -9,15 +9,17 @@ use App\Modules\Store\Http\Controllers\Api\StaffController;
 use App\Modules\Store\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
-// The ANA Foods web store: a React app at /store and its JSON API at /store/api.
+// The ANA Foods web store: a React app at /ana-food (config store.path) and its JSON API at /ana-food/api.
 // Trade customers use their own guard; staff signed in to the admin panel get the cashier screen.
-Route::prefix('store')->name('store.')->middleware(['web', 'store.company'])->group(function () {
+$path = trim(config('store.path'), '/');
+
+Route::prefix($path)->name('store.')->middleware(['web', 'store.company'])->group(function () use ($path) {
     Route::get('/', StorefrontController::class)->name('app');
     Route::get('/staff', [StorefrontController::class, 'staff'])->middleware('auth')->name('staff');
     // Old Blade store links.
-    Route::redirect('/login', '/store#account', 301)->name('legacy.login');
-    Route::redirect('/register', '/store#account', 301)->name('legacy.register');
-    Route::redirect('/orders', '/store#orders', 301)->name('legacy.orders');
+    Route::redirect('/login', "/{$path}#account", 301)->name('legacy.login');
+    Route::redirect('/register', "/{$path}#account", 301)->name('legacy.register');
+    Route::redirect('/orders', "/{$path}#orders", 301)->name('legacy.orders');
 
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/session', [SessionController::class, 'show'])->name('session');
@@ -51,3 +53,9 @@ Route::prefix('store')->name('store.')->middleware(['web', 'store.company'])->gr
         });
     });
 });
+
+// The shop used to live at /store: keep old links and bookmarks working.
+if ($path !== 'store') {
+    Route::get('/store/{rest?}', fn (?string $rest = null) => redirect('/'.$path.($rest ? '/'.$rest : ''), 301))
+        ->where('rest', '.*')->middleware('public')->name('store.legacy');
+}

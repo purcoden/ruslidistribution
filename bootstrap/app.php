@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class, EnforceSessionAge::class, RecordActivity::class]);
         $middleware->authenticateSessions();
-        $middleware->redirectUsersTo(fn (Request $request) => $request->is('store', 'store/*') ? route('store.app') : route('dashboard'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is(config('store.path'), config('store.path').'/*') ? route('store.app') : route('dashboard'));
 
         // Behind nginx/a load balancer: set TRUSTED_PROXIES (comma-separated IPs, or * if the proxy address isn't fixed).
         if ($proxies = env('TRUSTED_PROXIES')) {

@@ -148,7 +148,7 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
 
 ## Web store notes
 
-- `/store` is a React app (`resources/storefront`, built by Vite) talking to a JSON API at `/store/api`. Session cookies + CSRF token; no tokens in the browser. The design came from the `design-ana-food` repo; mock data and client-side pricing were removed.
+- `/ana-food` is a React app (`resources/storefront`, built by Vite) talking to a JSON API at `/ana-food/api`. Session cookies + CSRF token; no tokens in the browser. The design came from the `design-ana-food` repo; mock data and client-side pricing were removed.
 - Trade customers apply in the app (business name, ABN optional, address, password of 10+ characters with letters and numbers). Staff approve under Customers → Web logins. Applications never attach to an existing customer record (email match, or ABN match when one is given, is refused). New customers start "on hold", so their orders need approval until staff set them Active.
 - The browser sends only item, unit (pack or carton) and quantity. Prices, quantity prices, promo code, delivery fee, GST, credit and approval are worked out on the server (same `SalesOrderService` as staff orders, channel `web`). Guests see the catalogue without prices.
 - Price level 1/2/3 (by sort order) show as Trade / Reseller / Wholesale in the app.
@@ -156,8 +156,8 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
 - Promo codes (Settings → Web store): % off the goods, optional minimum, dates and maximum uses. The one ending soonest shows on the home page with a countdown; none is shown without an end date.
 - Delivery fee and "free from" per company; it goes on the first invoice as a Delivery line. Pick-up is free.
 - Payment methods offered: on account (only when the customer's term is not prepaid), bank transfer, PayID, cash on delivery. No card payments online.
-- Customers: password reset by email (link to `/store#reset`), profile, addresses, wishlist (kept per account), orders with invoice PDFs, CSV price list.
-- Staff signed in to the admin panel get the cashier screen at `/store#pos` (`/store/staff`): partner prices, discount up to the company's limit (more needs `orders.approve`), cash/card/PayID/bank transfer, or on account with a credit check. It sells from `STORE_POS_LOCATION` (default `WH`).
+- Customers: password reset by email (link to `/ana-food#reset`), profile, addresses, wishlist (kept per account), orders with invoice PDFs, CSV price list.
+- Staff signed in to the admin panel get the cashier screen at `/ana-food#pos` (`/ana-food/staff`): partner prices, discount up to the company's limit (more needs `orders.approve`), cash/card/PayID/bank transfer, or on account with a credit check. It sells from `STORE_POS_LOCATION` (default `WH`).
 - "Ask about pricing" forms notify staff with `customers.update` in the bell.
 - The web store serves one company: `STORE_COMPANY` (default `FOOD`).
 - Demo catalogue: `php artisan db:seed --class=AnaFoodsCatalogSeeder` adds the 8 ANA Foods products with photos and carton prices (no stock, costs or factory barcodes; GST tax code — check with your accountant).
