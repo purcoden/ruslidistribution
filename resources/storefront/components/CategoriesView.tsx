@@ -41,7 +41,8 @@ interface CategoriesViewProps {
   ) => void;
   onBackToCategories: () => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => void;
+  /** False when it could not be added; the app explains why. */
+  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onNavigate: (view: AppView) => void;
   onBackHome: () => void;
 }
@@ -148,7 +149,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   );
 
   const handleQuickAdd = (product: Product) => {
-    onAddToCart(product.id, 'carton', 1);
+    if (!onAddToCart(product.id, 'carton', 1)) return;
     setJustAddedId(product.id);
     setTimeout(() => {
       setJustAddedId((curr) => (curr === product.id ? null : curr));

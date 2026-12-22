@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AboutView } from './components/AboutView';
 import { AddressInput, AuthAccountView, RegisterInput } from './components/AuthAccountView';
+import { CartAlert, CartAlertState } from './components/CartAlert';
 import { CartBottomSheet } from './components/CartBottomSheet';
 import { CartView } from './components/CartView';
 import { CategoriesView } from './components/CategoriesView';
@@ -23,6 +24,7 @@ import { api, ApiError, setCsrfToken } from './lib/api';
 import { clearQuotes } from './lib/useQuote';
 import { readRoute, writeRoute } from './lib/route';
 import { ShopContext } from './lib/shop';
+import { plural } from './utils/wholesale';
 import {
   AppView,
   AuthUser,
@@ -241,6 +243,43 @@ export default function App() {
       }
       return [...prev, { productId, unit, quantity: qty }];
     });
+  };
+
+  const [cartAlert, setCartAlert] = useState<CartAlertState | null>(null);
+  const closeCartAlert = useCallback(() => setCartAlert(null), []);
+
+  /** Adds to the web cart within the stock on hand (cartons and packs draw on the same stock), then says how it went. */
+  const addToOnlineCart = (productId: string, unit: WholesaleUnit, qty: number): boolean => {
+    const product = products.find((p) => p.id === productId);
+    if (!product || !Number.isInteger(qty) || qty < 1) {
+      setCartAlert({ kind: 'error', title: "Couldn't add to cart", message: product ? 'Choose a quantity of at least 1.' : 'This product is no longer available.' });
+      return false;
+    }
+
+    const name = unit === 'carton' ? product.cartonUnitName : product.packUnitName;
+    const packsPer = (u: WholesaleUnit) => (u === 'carton' ? Math.max(1, product.packsPerCarton) : 1);
+    const packsInCart = onlineCart.filter((i) => i.productId === productId).reduce((sum, i) => sum + i.quantity * packsPer(i.unit), 0);
+    const room = Math.floor((product.stockPacks - packsInCart) / packsPer(unit));
+
+    if (product.stockPacks <= 0) {
+      setCartAlert({ kind: 'error', title: 'Out of stock', message: `${product.name} is out of stock right now. Please check again soon.` });
+      return false;
+    }
+    if (qty > room) {
+      setCartAlert({
+        kind: 'error',
+        title: 'Not enough stock',
+        message:
+          room > 0
+            ? `Only ${room} more ${plural(name, room)} of ${product.name} can be added.`
+            : `Your cart already holds all the stock we have of ${product.name}.`,
+      });
+      return false;
+    }
+
+    upsertCartItem(setOnlineCart, productId, unit, qty);
+    setCartAlert({ kind: 'success', title: 'Added to cart', message: `${qty} ${plural(name, qty)} of ${product.name}.` });
+    return true;
   };
 
   const updateCartQty = (setter: React.Dispatch<React.SetStateAction<CartItem[]>>, productId: string, unit: WholesaleUnit, delta: number) => {
@@ -561,7 +600,7 @@ export default function App() {
             promo={shop?.promo ?? null}
             customerTier={customerTier}
             currentUser={customer}
-            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onAddToCart={addToOnlineCart}
             onSelectProduct={openProduct}
             onOpenCategories={(cat = 'All', query = '') => {
               setInitialCategory(cat);
@@ -593,7 +632,7 @@ export default function App() {
               setShowCategoryProducts(false);
             }}
             onSelectProduct={openProduct}
-            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onAddToCart={addToOnlineCart}
             onNavigate={navigateFromChrome}
             onBackHome={() => navigateFromChrome('home')}
           />
@@ -613,7 +652,7 @@ export default function App() {
             onToggleFavorite={toggleFavorite}
             onSelectProduct={openProduct}
             onBack={() => navigate(previousView === 'product-detail' ? 'home' : previousView)}
-            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onAddToCart={addToOnlineCart}
             onGoToCart={() => navigate('cart')}
             onGoToAccount={() => {
               setPreviousView('product-detail');
@@ -709,7 +748,7 @@ export default function App() {
             currentUser={customer}
             onToggleFavorite={requestRemoveFavorite}
             onSelectProduct={openProduct}
-            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onAddToCart={addToOnlineCart}
             onBackHome={() => navigate('home')}
             onGoToAccount={() => navigate('account')}
           />
@@ -770,6 +809,8 @@ export default function App() {
       />
 
       <ReceiptModal order={activeReceiptOrder} shop={shop} onClose={() => setActiveReceiptOrder(null)} />
+
+      <CartAlert alert={cartAlert} onClose={closeCartAlert} onViewCart={() => navigate('cart')} />
 
       <ConfirmDeleteModal request={pendingDelete} onCancel={() => setPendingDelete(null)} />
 

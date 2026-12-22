@@ -43,3 +43,24 @@
     border: none !important;
   }
 }
+
+/* Cart pop-up: a short scale-in, skipped for people who ask for less motion. */
+@keyframes cart-alert-pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes cart-alert-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cart-alert-icon {
+  0% { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.cart-alert-pop { animation: cart-alert-pop 180ms ease-out; }
+.cart-alert-fade { animation: cart-alert-fade 150ms ease-out; }
+.cart-alert-icon { animation: cart-alert-icon 360ms 80ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .cart-alert-pop, .cart-alert-fade, .cart-alert-icon { animation: none; }
+}

@@ -40,7 +40,8 @@ interface HomeStorefrontViewProps {
   promo: FeaturedPromo | null;
   customerTier: CustomerTier;
   currentUser: AuthUser | null;
-  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => void;
+  /** False when it could not be added; the app explains why. */
+  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onSelectProduct: (product: Product) => void;
   onOpenCategories: (category?: 'All' | ProductCategory, searchQuery?: string) => void;
   onNavigate: (view: AppView) => void;
@@ -123,7 +124,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
   );
 
   const handleQuickAdd = (product: Product) => {
-    onAddToCart(product.id, 'carton', 1);
+    if (!onAddToCart(product.id, 'carton', 1)) return;
     setJustAddedId(product.id);
     setTimeout(() => {
       setJustAddedId((curr) => (curr === product.id ? null : curr));

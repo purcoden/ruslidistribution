@@ -21,7 +21,8 @@ interface HomePromoCountdownSectionProps {
   promoProducts: Product[];
   canSeePrices: boolean;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => void;
+  /** False when it could not be added; the app explains why. */
+  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onSignIn: () => void;
 }
 
@@ -62,7 +63,7 @@ export const HomePromoCountdownSection: React.FC<
   };
 
   const handleQuickAdd = (product: Product) => {
-    onAddToCart(product.id, 'carton', 1);
+    if (!onAddToCart(product.id, 'carton', 1)) return;
     setAddedId(product.id);
     setTimeout(() => {
       setAddedId((curr) => (curr === product.id ? null : curr));
