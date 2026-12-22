@@ -47,7 +47,7 @@ interface CategoriesViewProps {
   onBackHome: () => void;
 }
 
-const PRODUCTS_PER_PAGE = 12;
+const PRODUCTS_PER_PAGE = 20;
 
 const KNOWN_CATEGORIES: {
   id: ProductCategory;
@@ -472,7 +472,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
               {pagination.pageItems.map((product) => {
                 const price = getUnitPrice(product, 'carton', 1, customerTier);
                 const nextBreak = product.tiers.find((t) => t.minQty > 1);
