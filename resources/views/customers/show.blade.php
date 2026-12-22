@@ -39,8 +39,37 @@
                 <div><dt class="text-xs text-muted">Phone</dt><dd class="font-medium">@if ($customer->phone)<a href="tel:{{ $customer->phone_digits }}" class="underline">{{ $customer->phone }}</a>@else — @endif</dd></div>
                 @if ($customer->abn)<div><dt class="text-xs text-muted">ABN</dt><dd class="font-medium">{{ $customer->formattedAbn() }}</dd></div>@endif
                 @if ($profile->notes)<div><dt class="text-xs text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $profile->notes }}</dd></div>@endif
+                <div>
+                    <dt class="text-xs text-muted">Status</dt>
+                    <dd class="mt-0.5"><x-status :tone="$profile->statusTone()">{{ CustomerProfile::STATUSES[$profile->status] }}</x-status></dd>
+                </div>
                 <div><dt class="text-xs text-muted">Customer since</dt><dd class="font-medium">{{ $profile->created_at->format('j M Y') }}@if ($otherCompanies) · also shops at {{ $otherCompanies }} other {{ Str::plural('store', $otherCompanies) }}@endif</dd></div>
             </dl>
+
+            @if ($webAccount)
+                <div class="mt-5 border-t border-line pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-semibold">Web store login</h3>
+                            <p class="text-sm text-muted">{{ $webAccount->email }}</p>
+                        </div>
+                        <x-status :tone="$webAccount->statusTone()">{{ $webAccount::STATUSES[$webAccount->status] }}</x-status>
+                    </div>
+                    @if ($webAccount->status === 'pending')
+                        <p class="mt-2 text-xs text-muted">They can't sign in to the web store until the login is approved. The customer status above is separate: it decides whether their orders need approval.</p>
+                    @endif
+                    @if ($canUpdate)
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            @if ($webAccount->status !== 'active')
+                                <form method="POST" action="{{ route('customers.accounts.approve', $webAccount) }}" data-confirm-title="Approve this login?" data-confirm-ok="Approve">@csrf<button class="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Approve login</button></form>
+                            @endif
+                            @if ($webAccount->status !== 'disabled')
+                                <form method="POST" action="{{ route('customers.accounts.disable', $webAccount) }}" data-confirm-title="Disable this login?" data-confirm-ok="Disable" data-danger>@csrf<button class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Disable login</button></form>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @endif
         </section>
 
         <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="addresses-title">

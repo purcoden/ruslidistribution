@@ -117,6 +117,20 @@ class StoreTest extends TestCase
         $this->getJson(route('store.api.session'))->assertJsonPath('customer.email', 'sam@cafe.test');
     }
 
+    public function test_customer_pages_show_the_web_login_status_and_approve_it(): void
+    {
+        $this->postJson(route('store.api.register'), $this->application())->assertOk();
+        $account = CustomerAccount::query()->firstOrFail();
+
+        $this->staff(Role::Administrator);
+        $this->get(route('customers.index'))->assertOk()->assertSee('Web login')->assertSee('Awaiting approval')->assertSee('1 to approve');
+        $this->get(route('customers.show', $account->customer))->assertOk()->assertSee('Web store login')->assertSee('Approve login');
+
+        $this->post(route('customers.accounts.approve', $account))->assertRedirect();
+        $this->assertSame('active', $account->fresh()->status);
+        $this->get(route('customers.show', $account->customer))->assertDontSee('Approve login')->assertSee('Disable login');
+    }
+
     public function test_registration_refuses_existing_email_or_abn_and_weak_passwords(): void
     {
         $this->activeAccount();
