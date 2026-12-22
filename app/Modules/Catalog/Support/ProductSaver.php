@@ -52,11 +52,17 @@ final class ProductSaver
                     'type' => $data['type'],
                     'has_variants' => (bool) ($data['has_variants'] ?? false),
                     'track_expiry' => ! $isService && (bool) ($data['track_expiry'] ?? false),
+                    'web_visible' => ! $isService && (bool) ($data['web_visible'] ?? true),
+                    'featured' => ! $isService && (bool) ($data['featured'] ?? false),
+                    'origin' => filled($data['origin'] ?? null) ? trim($data['origin']) : null,
+                    'allergens' => filled($data['allergens'] ?? null) ? trim($data['allergens']) : null,
+                    'ingredients' => filled($data['ingredients'] ?? null) ? trim($data['ingredients']) : null,
                 ]);
 
                 $changes = $creating ? [] : ChangeSummary::of($product, [
                     'name' => 'name', 'description' => 'description', 'category_id' => 'category', 'brand_id' => 'brand',
                     'tax_code_id' => 'tax code', 'type' => 'type', 'has_variants' => 'has variants', 'track_expiry' => 'tracks expiry',
+                    'web_visible' => 'in the online shop', 'featured' => 'best seller', 'origin' => 'origin', 'allergens' => 'allergens', 'ingredients' => 'ingredients',
                 ], [
                     'description' => fn ($v) => filled($v) ? Str::limit((string) $v, 40) : '—',
                     'category_id' => fn ($id) => $id ? (ProductCategory::query()->find($id)?->name ?? '—') : '—',
@@ -65,6 +71,9 @@ final class ProductSaver
                     'type' => fn ($v) => $v === 'service' ? 'service' : 'stock item',
                     'has_variants' => ChangeSummary::yesNo(...),
                     'track_expiry' => ChangeSummary::yesNo(...),
+                    'web_visible' => ChangeSummary::yesNo(...),
+                    'featured' => ChangeSummary::yesNo(...),
+                    'ingredients' => fn ($v) => filled($v) ? Str::limit((string) $v, 40) : '—',
                 ]);
                 $product->save();
 

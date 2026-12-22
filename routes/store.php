@@ -1,27 +1,53 @@
 <?php
 
-use App\Modules\Store\Http\Controllers\StoreAuthController;
-use App\Modules\Store\Http\Controllers\StoreController;
+use App\Modules\Store\Http\Controllers\Api\AccountController;
+use App\Modules\Store\Http\Controllers\Api\AuthController;
+use App\Modules\Store\Http\Controllers\Api\CartController;
+use App\Modules\Store\Http\Controllers\Api\EnquiryController;
+use App\Modules\Store\Http\Controllers\Api\SessionController;
+use App\Modules\Store\Http\Controllers\Api\StaffController;
+use App\Modules\Store\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
-// Web store for trade customers. Own guard and session; every page is scoped to the signed-in customer.
+// The ANA Foods web store: a React app at /store and its JSON API at /store/api.
+// Trade customers use their own guard; staff signed in to the admin panel get the cashier screen.
 Route::prefix('store')->name('store.')->middleware(['web', 'store.company'])->group(function () {
-    Route::middleware('guest:customer')->group(function () {
-        Route::get('/login', [StoreAuthController::class, 'login'])->name('login');
-        Route::post('/login', [StoreAuthController::class, 'authenticate'])->middleware('throttle:login')->name('login.store');
-        Route::get('/register', [StoreAuthController::class, 'register'])->name('register');
-        Route::post('/register', [StoreAuthController::class, 'store'])->middleware('throttle:5,10')->name('register.store');
-    });
+    Route::get('/', StorefrontController::class)->name('app');
+    Route::get('/staff', [StorefrontController::class, 'staff'])->middleware('auth')->name('staff');
+    // Old Blade store links.
+    Route::redirect('/login', '/store#account', 301)->name('legacy.login');
+    Route::redirect('/register', '/store#account', 301)->name('legacy.register');
+    Route::redirect('/orders', '/store#orders', 301)->name('legacy.orders');
 
-    Route::middleware('store.company:auth')->group(function () {
-        Route::post('/logout', [StoreAuthController::class, 'logout'])->name('logout');
-        Route::get('/', [StoreController::class, 'home'])->name('home');
-        Route::get('/items', [StoreController::class, 'items'])->middleware('throttle:120,1')->name('items');
-        Route::post('/preview', [StoreController::class, 'preview'])->middleware('throttle:120,1')->name('preview');
-        Route::post('/checkout', [StoreController::class, 'checkout'])->middleware('throttle:20,1')->name('checkout');
-        Route::get('/orders', [StoreController::class, 'orders'])->name('orders');
-        Route::get('/orders/{order}', [StoreController::class, 'order'])->name('orders.show');
-        Route::get('/invoices', [StoreController::class, 'invoices'])->name('invoices');
-        Route::get('/invoices/{invoice}/pdf', [StoreController::class, 'invoicePdf'])->name('invoices.pdf');
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('/session', [SessionController::class, 'show'])->name('session');
+        Route::get('/catalog', [SessionController::class, 'catalog'])->middleware('throttle:120,1')->name('catalog');
+
+        Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,10')->name('register');
+        Route::post('/password/forgot', [AuthController::class, 'forgot'])->middleware('throttle:5,10')->name('password.forgot');
+        Route::post('/enquiry', EnquiryController::class)->middleware('throttle:5,10')->name('enquiry');
+        Route::post('/password/reset', [AuthController::class, 'reset'])->middleware('throttle:10,10')->name('password.reset');
+
+        Route::middleware('store.company:auth')->group(function () {
+            Route::patch('/account', [AccountController::class, 'update'])->name('account.update');
+            Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10')->name('account.password');
+            Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10')->name('account.addresses');
+            Route::get('/favorites', [AccountController::class, 'favorites'])->name('favorites');
+            Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1')->name('favorites.toggle');
+            Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
+            Route::get('/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('invoices.pdf');
+            Route::post('/quote', [CartController::class, 'quote'])->middleware('throttle:180,1')->name('quote');
+            Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:20,1')->name('checkout');
+        });
+
+        Route::prefix('staff')->name('staff.')->group(function () {
+            Route::get('/partners', [StaffController::class, 'partners'])->name('partners');
+            Route::post('/partners', [StaffController::class, 'storePartner'])->middleware('throttle:30,10')->name('partners.store');
+            Route::post('/quote', [StaffController::class, 'quote'])->middleware('throttle:240,1')->name('quote');
+            Route::post('/sell', [StaffController::class, 'sell'])->middleware('throttle:60,1')->name('sell');
+            Route::get('/orders', [StaffController::class, 'orders'])->name('orders');
+        });
     });
 });

@@ -1,0 +1,788 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { AboutView } from './components/AboutView';
+import { AddressInput, AuthAccountView, RegisterInput } from './components/AuthAccountView';
+import { CartBottomSheet } from './components/CartBottomSheet';
+import { CartView } from './components/CartView';
+import { CategoriesView } from './components/CategoriesView';
+import { CheckoutPayload, CheckoutView } from './components/CheckoutView';
+import { ConfirmDeleteModal, DeleteConfirmationRequest } from './components/ConfirmDeleteModal';
+import { ContactView } from './components/ContactView';
+import { Footer } from './components/Footer';
+import { Header } from './components/Header';
+import { HomeStorefrontView } from './components/HomeStorefrontView';
+import { OrdersView } from './components/OrdersView';
+import type { NewPartnerInput } from './components/PartnersView';
+import { ProductDetailView } from './components/ProductDetailView';
+import { ReceiptModal } from './components/ReceiptModal';
+import { WishlistView } from './components/WishlistView';
+
+// Only staff open the cashier and partner screens, so customers don't download them.
+const PosView = lazy(() => import('./components/PosView').then((m) => ({ default: m.PosView })));
+const PartnersView = lazy(() => import('./components/PartnersView').then((m) => ({ default: m.PartnersView })));
+import { api, ApiError, setCsrfToken } from './lib/api';
+import { clearQuotes } from './lib/useQuote';
+import { readRoute, writeRoute } from './lib/route';
+import { ShopContext } from './lib/shop';
+import {
+  AppView,
+  AuthUser,
+  CartItem,
+  HeldOrder,
+  Order,
+  PartnerStore,
+  PosTender,
+  Product,
+  ProductCategory,
+  ShopInfo,
+  WholesaleUnit,
+} from './types/distributor';
+
+// Baskets and parked bills stay in this browser; prices, stock and orders always come from the server.
+const STORAGE_KEYS = {
+  onlineCart: 'anafoods_cart_v1',
+  posCart: 'anafoods_pos_cart_v1',
+  heldOrders: 'anafoods_held_orders_v1',
+  favorites: 'anafoods_favorites_v1',
+};
+
+function load<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage full or blocked: the basket just won't survive a reload.
+  }
+}
+
+interface SessionResponse {
+  customer: AuthUser | null;
+  staff: AuthUser | null;
+  csrfToken: string;
+  shop: ShopInfo;
+}
+
+const PRIVATE_VIEWS: AppView[] = ['checkout', 'orders'];
+const STAFF_VIEWS: AppView[] = ['pos', 'partners'];
+
+export default function App() {
+  const initial = readRoute();
+  const [activeView, setActiveView] = useState<AppView>(initial.view);
+  const [previousView, setPreviousView] = useState<AppView>('home');
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(initial.productId);
+  const [resetLink, setResetLink] = useState(initial.reset);
+  const [initialCategory, setInitialCategory] = useState<'All' | ProductCategory>('All');
+  const [showCategoryProducts, setShowCategoryProducts] = useState(false);
+  const [categorySearchQuery, setCategorySearchQuery] = useState('');
+  const [isCartSheetOpen, setIsCartSheetOpen] = useState(false);
+
+  const [booted, setBooted] = useState(false);
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [shop, setShop] = useState<ShopInfo | null>(null);
+  const [customer, setCustomer] = useState<AuthUser | null>(null);
+  const [staff, setStaff] = useState<AuthUser | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [posProducts, setPosProducts] = useState<Product[] | null>(null);
+  const [partners, setPartners] = useState<PartnerStore[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  const [onlineCart, setOnlineCart] = useState<CartItem[]>(() => load(STORAGE_KEYS.onlineCart, []));
+  const [posCart, setPosCart] = useState<CartItem[]>(() => load(STORAGE_KEYS.posCart, []));
+  const [heldOrders, setHeldOrders] = useState<HeldOrder[]>(() => load(STORAGE_KEYS.heldOrders, []));
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => load(STORAGE_KEYS.favorites, []));
+
+  const [posPartnerId, setPosPartnerId] = useState('walk-in');
+  const [promoCode, setPromoCode] = useState('');
+  const [isHeldModalOpen, setIsHeldModalOpen] = useState(false);
+  const [activeReceiptOrder, setActiveReceiptOrder] = useState<Order | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DeleteConfirmationRequest | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const currentUser = customer ?? staff;
+  const customerTier = customer?.tier ?? 'retail';
+
+  useEffect(() => save(STORAGE_KEYS.onlineCart, onlineCart), [onlineCart]);
+  useEffect(() => save(STORAGE_KEYS.posCart, posCart), [posCart]);
+  useEffect(() => save(STORAGE_KEYS.heldOrders, heldOrders), [heldOrders]);
+  useEffect(() => {
+    if (!customer) save(STORAGE_KEYS.favorites, favoriteIds);
+  }, [favoriteIds, customer]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // ----- Loading from the server -----
+
+  const loadCatalog = useCallback(async () => {
+    const data = await api<{ products: Product[] }>('/catalog');
+    setProducts(data.products);
+  }, []);
+
+  const loadSession = useCallback(async () => {
+    const session = await api<SessionResponse>('/session');
+    setCsrfToken(session.csrfToken);
+    setShop(session.shop);
+    setCustomer(session.customer);
+    setStaff(session.staff);
+    clearQuotes();
+    await loadCatalog();
+    return session;
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    loadSession()
+      .catch((error: ApiError) => setBootError(error.message))
+      .finally(() => setBooted(true));
+  }, [loadSession]);
+
+  // Signed-in customers keep their wishlist on the server; a guest's saved list is merged in on sign-in.
+  useEffect(() => {
+    if (!customer) return;
+    let live = true;
+    (async () => {
+      const local = load<string[]>(STORAGE_KEYS.favorites, []);
+      let ids = (await api<{ ids: string[] }>('/favorites')).ids;
+      for (const id of local.filter((id) => !ids.includes(id))) {
+        ids = (await api<{ ids: string[] }>('/favorites', { body: { productId: Number(id) } }).catch(() => ({ ids }))).ids;
+      }
+      save(STORAGE_KEYS.favorites, []);
+      if (live) setFavoriteIds(ids);
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [customer?.id]);
+
+  const loadOrders = useCallback(async () => {
+    if (customer) {
+      setOrders((await api<{ orders: Order[] }>('/orders')).orders);
+    } else if (staff?.canSeeOrders) {
+      setOrders((await api<{ orders: Order[] }>('/staff/orders')).orders);
+    } else {
+      setOrders([]);
+    }
+  }, [customer, staff]);
+
+  useEffect(() => {
+    if (activeView === 'orders' || activeView === 'account') loadOrders().catch((e: ApiError) => setToast(e.message));
+  }, [activeView, loadOrders]);
+
+  useEffect(() => {
+    if (!staff || !STAFF_VIEWS.includes(activeView)) return;
+    api<{ partners: PartnerStore[] }>('/staff/partners')
+      .then((data) => setPartners(data.partners))
+      .catch(() => setPartners([]));
+  }, [staff, activeView]);
+
+  // The cashier sees the selected partner's prices.
+  useEffect(() => {
+    if (!staff?.canSell || activeView !== 'pos') return;
+    let live = true;
+    const query = posPartnerId !== 'walk-in' ? `?partner=${encodeURIComponent(posPartnerId)}` : '';
+    api<{ products: Product[] }>(`/catalog${query}`)
+      .then((data) => live && setPosProducts(data.products))
+      .catch((e: ApiError) => live && setToast(e.message));
+    return () => {
+      live = false;
+    };
+  }, [staff, activeView, posPartnerId]);
+
+  // Drop basket lines whose product is no longer sold online.
+  useEffect(() => {
+    if (!products.length) return;
+    const ids = new Set(products.map((p) => p.id));
+    setOnlineCart((prev) => (prev.every((i) => ids.has(i.productId)) ? prev : prev.filter((i) => ids.has(i.productId))));
+  }, [products]);
+
+  // ----- Navigation (kept in the URL hash so Back and reload work) -----
+
+  const navigate = useCallback((view: AppView) => {
+    setActiveView(view);
+  }, []);
+
+  useEffect(() => {
+    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : null);
+  }, [activeView, selectedProductId]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const route = readRoute();
+      setActiveView(route.view);
+      if (route.productId) setSelectedProductId(route.productId);
+      if (route.reset) setResetLink(route.reset);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeView, selectedProductId, showCategoryProducts]);
+
+  // ----- Baskets -----
+
+  const upsertCartItem = (setter: React.Dispatch<React.SetStateAction<CartItem[]>>, productId: string, unit: WholesaleUnit, qty: number) => {
+    setter((prev) => {
+      const idx = prev.findIndex((i) => i.productId === productId && i.unit === unit);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], quantity: next[idx].quantity + qty };
+        return next;
+      }
+      return [...prev, { productId, unit, quantity: qty }];
+    });
+  };
+
+  const updateCartQty = (setter: React.Dispatch<React.SetStateAction<CartItem[]>>, productId: string, unit: WholesaleUnit, delta: number) => {
+    setter((prev) =>
+      prev
+        .map((item) => (item.productId === productId && item.unit === unit ? { ...item, quantity: item.quantity + delta } : item))
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const removeCartItem = (setter: React.Dispatch<React.SetStateAction<CartItem[]>>, productId: string, unit: WholesaleUnit) => {
+    setter((prev) => prev.filter((i) => !(i.productId === productId && i.unit === unit)));
+  };
+
+  const productName = (id: string, list: Product[] = products) => list.find((p) => p.id === id)?.name ?? 'this product';
+  const unitName = (id: string, unit: WholesaleUnit, list: Product[] = products) => {
+    const p = list.find((x) => x.id === id);
+    return p ? (unit === 'carton' ? p.cartonUnitName : p.packUnitName) : unit;
+  };
+
+  const requestRemoveOnlineCartItem = (productId: string, unit: WholesaleUnit) =>
+    setPendingDelete({
+      title: 'Remove Product?',
+      message: `Remove ${productName(productId)} (${unitName(productId, unit)}) from your cart?`,
+      confirmLabel: 'Remove',
+      onConfirm: () => {
+        removeCartItem(setOnlineCart, productId, unit);
+        setPendingDelete(null);
+      },
+    });
+
+  const requestClearOnlineCart = () => {
+    if (onlineCart.length === 0) return;
+    setPendingDelete({
+      title: 'Clear Shopping Cart?',
+      message: 'Remove all items currently in your shopping cart?',
+      confirmLabel: 'Clear Cart',
+      onConfirm: () => {
+        setOnlineCart([]);
+        setPromoCode('');
+        setPendingDelete(null);
+      },
+    });
+  };
+
+  const toggleFavorite = async (productId: string) => {
+    if (!customer) {
+      setFavoriteIds((prev) => (prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]));
+      return;
+    }
+    setFavoriteIds((prev) => (prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]));
+    try {
+      setFavoriteIds((await api<{ ids: string[] }>('/favorites', { body: { productId: Number(productId) } })).ids);
+    } catch (error) {
+      setToast((error as ApiError).message);
+    }
+  };
+
+  const requestRemoveFavorite = (productId: string) =>
+    setPendingDelete({
+      title: 'Remove from Wishlist?',
+      message: `Remove ${productName(productId)} from your saved wishlist?`,
+      confirmLabel: 'Remove',
+      onConfirm: () => {
+        toggleFavorite(productId);
+        setPendingDelete(null);
+      },
+    });
+
+  const posList = posProducts ?? products;
+
+  const requestRemovePosItem = (productId: string, unit: WholesaleUnit) =>
+    setPendingDelete({
+      title: 'Remove POS Item?',
+      message: `Remove ${productName(productId, posList)} (${unitName(productId, unit, posList)}) from the bill?`,
+      confirmLabel: 'Remove',
+      onConfirm: () => {
+        removeCartItem(setPosCart, productId, unit);
+        setPendingDelete(null);
+      },
+    });
+
+  const requestClearPosCart = () => {
+    if (posCart.length === 0) return;
+    setPendingDelete({
+      title: 'Clear POS Bill?',
+      message: 'Remove all items from the current bill?',
+      confirmLabel: 'Clear Bill',
+      onConfirm: () => {
+        setPosCart([]);
+        setPendingDelete(null);
+      },
+    });
+  };
+
+  const requestDeleteHeldOrder = (heldId: string) => {
+    const heldLabel = heldOrders.find((h) => h.id === heldId)?.label ?? 'this held order';
+    setPendingDelete({
+      title: 'Delete Held Order?',
+      message: `Permanently remove "${heldLabel}" from held orders?`,
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        setHeldOrders((prev) => prev.filter((h) => h.id !== heldId));
+        setPendingDelete(null);
+      },
+    });
+  };
+
+  const handleSetPosUnit = (productId: string, fromUnit: WholesaleUnit, toUnit: WholesaleUnit) => {
+    if (fromUnit === toUnit) return;
+    setPosCart((prev) => {
+      const source = prev.find((i) => i.productId === productId && i.unit === fromUnit);
+      if (!source) return prev;
+      const existing = prev.find((i) => i.productId === productId && i.unit === toUnit);
+      const filtered = prev.filter((i) => !(i.productId === productId && i.unit === fromUnit));
+      if (existing) {
+        return filtered.map((i) => (i.productId === productId && i.unit === toUnit ? { ...i, quantity: i.quantity + source.quantity } : i));
+      }
+      return [...filtered, { ...source, unit: toUnit }];
+    });
+  };
+
+  const handleHoldPosOrder = (discountPercent: number) => {
+    if (posCart.length === 0) return;
+    const partner = partners.find((p) => p.id === posPartnerId);
+    const time = new Date().toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
+    setHeldOrders((prev) => [
+      { id: `hold-${Date.now()}`, label: `${partner?.name ?? 'Walk-in Order'} · ${time}`, partnerId: posPartnerId, items: posCart, discountPercent, createdAt: new Date().toISOString() },
+      ...prev,
+    ]);
+    setPosCart([]);
+  };
+
+  const handleRecallHeldOrder = (heldId: string) => {
+    const target = heldOrders.find((h) => h.id === heldId);
+    if (!target) return null;
+    setPosCart(target.items);
+    setPosPartnerId(target.partnerId);
+    setHeldOrders((prev) => prev.filter((h) => h.id !== heldId));
+    return { discountPercent: target.discountPercent };
+  };
+
+  // ----- Accounts -----
+
+  const handleLogin = async (email: string, password: string) => {
+    await api('/login', { body: { email, password } });
+    const session = await loadSession();
+    setResetLink(null);
+    setToast(`Welcome back, ${session.customer?.name ?? ''}`.trim());
+    navigate(previousView === 'checkout' || previousView === 'cart' ? 'cart' : 'account');
+  };
+
+  const handleLogout = async () => {
+    try {
+      const result = await api<{ csrfToken: string }>('/logout', { body: {} });
+      setCsrfToken(result.csrfToken);
+    } catch {
+      // Signed out on the server already, or offline: reload the session either way.
+    }
+    setCustomer(null);
+    setOrders([]);
+    setPromoCode('');
+    setFavoriteIds([]);
+    await loadSession().catch(() => undefined);
+    navigate('home');
+  };
+
+  const handleRegister = async (input: RegisterInput) => (await api<{ message: string }>('/register', { body: input })).message;
+  const handleForgot = async (email: string) => {
+    await api('/password/forgot', { body: { email } });
+  };
+  const handleReset = async (input: { token: string; email: string; password: string; password_confirmation: string }) => {
+    await api('/password/reset', { body: input });
+  };
+
+  const refreshCustomer = async () => {
+    const session = await api<SessionResponse>('/session');
+    setCustomer(session.customer);
+  };
+
+  const handleUpdateProfile = async (input: { name: string; phone: string; city: string }) => {
+    await api('/account', { method: 'PATCH', body: input });
+    await refreshCustomer();
+  };
+
+  const handleChangePassword = async (input: { current_password: string; password: string; password_confirmation: string }) => {
+    await api('/account/password', { method: 'PUT', body: input });
+  };
+
+  const handleAddAddress = async (input: AddressInput) => {
+    await api('/account/addresses', { body: input });
+    await refreshCustomer();
+  };
+
+  // ----- Orders -----
+
+  const handleSubmitOnlineOrder = async (payload: CheckoutPayload) => {
+    const { order } = await api<{ order: Order }>('/checkout', {
+      body: {
+        items: onlineCart.map(({ productId, unit, quantity }) => ({ productId: Number(productId), unit, quantity })),
+        deliveryMethod: payload.deliveryMethod,
+        paymentMethod: payload.paymentMethod,
+        addressId: payload.addressId,
+        address: payload.address || null,
+        phone: payload.phone || null,
+        deliveryDate: payload.deliveryDate || null,
+        reference: payload.reference || null,
+        notes: payload.notes || null,
+        promoCode: payload.promoCode,
+      },
+    });
+    setOnlineCart([]);
+    setPromoCode('');
+    clearQuotes();
+    loadCatalog().catch(() => undefined);
+    refreshCustomer().catch(() => undefined);
+    navigate('orders');
+    setActiveReceiptOrder(order);
+  };
+
+  const handleCompletePosOrder = async (payload: { partnerId: string; tender: PosTender; amount: number; discountPercent: number; notes?: string }) => {
+    const { order } = await api<{ order: Order }>('/staff/sell', {
+      body: {
+        items: posCart.map(({ productId, unit, quantity }) => ({ productId: Number(productId), unit, quantity })),
+        partnerId: payload.partnerId === 'walk-in' ? null : Number(payload.partnerId),
+        discountPercent: payload.discountPercent,
+        tenders: [{ method: payload.tender, amount: payload.amount }],
+        notes: payload.notes ?? null,
+      },
+    });
+    setPosCart([]);
+    clearQuotes();
+    setActiveReceiptOrder(order);
+    const query = posPartnerId !== 'walk-in' ? `?partner=${encodeURIComponent(posPartnerId)}` : '';
+    api<{ products: Product[] }>(`/catalog${query}`).then((d) => setPosProducts(d.products)).catch(() => undefined);
+  };
+
+  const handleAddPartner = async (input: NewPartnerInput) => {
+    const { partner } = await api<{ partner: PartnerStore }>('/staff/partners', { body: input });
+    setPartners((prev) => [partner, ...prev]);
+    setToast(`${partner.name} added (${partner.code}).`);
+  };
+
+  // ----- Rendering -----
+
+  const onlineCartCount = onlineCart.reduce((sum, i) => sum + i.quantity, 0);
+  const selectedProduct = products.find((p) => p.id === selectedProductId) ?? null;
+  const isPosView = activeView === 'pos';
+
+  const openProduct = (product: Product) => {
+    if (activeView !== 'product-detail') setPreviousView(activeView);
+    setSelectedProductId(product.id);
+    navigate('product-detail');
+  };
+
+  const navigateFromChrome = (view: AppView) => {
+    if (view === 'home' || view === 'categories') {
+      setInitialCategory('All');
+      setCategorySearchQuery('');
+      setShowCategoryProducts(false);
+    }
+    setPreviousView(activeView);
+    navigate(view);
+  };
+
+  // Pages that need a sign-in fall back to the account page.
+  const effectiveView = useMemo<AppView>(() => {
+    if (!booted) return activeView;
+    if (PRIVATE_VIEWS.includes(activeView) && !currentUser) return 'account';
+    if (activeView === 'checkout' && !customer) return 'cart';
+    if (activeView === 'partners' && !staff) return 'account';
+    if (activeView === 'product-detail' && !selectedProduct) return 'home';
+    return activeView;
+  }, [booted, activeView, currentUser, customer, staff, selectedProduct]);
+
+  if (!booted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F3]" role="status" aria-live="polite">
+        <div className="w-8 h-8 rounded-full border-2 border-[#3D7B1B] border-t-transparent animate-spin" aria-hidden="true" />
+        <span className="sr-only">Loading the shop…</span>
+      </div>
+    );
+  }
+
+  if (bootError && !shop) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-[#FAF8F3]">
+        <p className="text-sm text-[#102A1C] max-w-sm">{bootError}</p>
+        <button type="button" onClick={() => window.location.reload()} className="px-5 py-2.5 rounded-full bg-[#3D7B1B] text-white text-sm font-semibold">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <ShopContext.Provider value={shop}>
+    <div className={isPosView ? 'min-h-screen flex flex-col bg-[#F5F4EF] text-[#18211C] pb-0' : 'min-h-screen flex flex-col bg-[#FAF8F3] text-[#102A1C] pb-24 md:pb-0'}>
+      {!isPosView && (
+        <Header
+          activeView={effectiveView}
+          onNavigate={navigateFromChrome}
+          onOpenCartSheet={() => setIsCartSheetOpen(true)}
+          onlineCartCount={onlineCartCount}
+          wishlistCount={favoriteIds.length}
+          heldOrdersCount={heldOrders.length}
+          currentUser={currentUser}
+          onOpenHeldOrders={() => setIsHeldModalOpen(true)}
+          isStaff={Boolean(staff)}
+        />
+      )}
+
+      <main className="flex-1">
+        <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
+        {effectiveView === 'home' && (
+          <HomeStorefrontView
+            products={products}
+            promo={shop?.promo ?? null}
+            customerTier={customerTier}
+            currentUser={customer}
+            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onSelectProduct={openProduct}
+            onOpenCategories={(cat = 'All', query = '') => {
+              setInitialCategory(cat);
+              setCategorySearchQuery(query);
+              setShowCategoryProducts(true);
+              navigate('categories');
+            }}
+            onNavigate={navigateFromChrome}
+          />
+        )}
+
+        {effectiveView === 'categories' && (
+          <CategoriesView
+            key={`${initialCategory}-${showCategoryProducts ? 'list' : 'dir'}-${categorySearchQuery}`}
+            products={products}
+            selectedCategory={initialCategory}
+            showProducts={showCategoryProducts}
+            initialSearchQuery={categorySearchQuery}
+            customerTier={customerTier}
+            currentUser={customer}
+            onOpenCategoryProducts={(cat, query = '') => {
+              setInitialCategory(cat);
+              setCategorySearchQuery(query);
+              setShowCategoryProducts(true);
+            }}
+            onBackToCategories={() => {
+              setInitialCategory('All');
+              setCategorySearchQuery('');
+              setShowCategoryProducts(false);
+            }}
+            onSelectProduct={openProduct}
+            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onNavigate={navigateFromChrome}
+            onBackHome={() => navigateFromChrome('home')}
+          />
+        )}
+
+        {effectiveView === 'about' && <AboutView currentUser={customer} onNavigate={navigateFromChrome} onBackHome={() => navigate('home')} />}
+
+        {effectiveView === 'contact' && <ContactView onNavigate={navigateFromChrome} onBackHome={() => navigate('home')} />}
+
+        {effectiveView === 'product-detail' && selectedProduct && (
+          <ProductDetailView
+            product={selectedProduct}
+            allProducts={products}
+            customerTier={customerTier}
+            currentUser={customer}
+            isFavorite={favoriteIds.includes(selectedProduct.id)}
+            onToggleFavorite={toggleFavorite}
+            onSelectProduct={openProduct}
+            onBack={() => navigate(previousView === 'product-detail' ? 'home' : previousView)}
+            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onGoToCart={() => navigate('cart')}
+            onGoToAccount={() => {
+              setPreviousView('product-detail');
+              navigate('account');
+            }}
+          />
+        )}
+
+        {effectiveView === 'cart' && (
+          <CartView
+            items={onlineCart}
+            products={products}
+            currentUser={customer}
+            promoCode={promoCode}
+            onApplyPromoCode={setPromoCode}
+            onUpdateQty={(id, unit, delta) => updateCartQty(setOnlineCart, id, unit, delta)}
+            onRemoveItem={requestRemoveOnlineCartItem}
+            onClearCart={requestClearOnlineCart}
+            onBackHome={() => navigate('home')}
+            onProceedToCheckout={() => navigate('checkout')}
+            onGoToAccount={() => {
+              setPreviousView('cart');
+              navigate('account');
+            }}
+          />
+        )}
+
+        {effectiveView === 'checkout' && customer && (
+          <CheckoutView
+            items={onlineCart}
+            products={products}
+            promoCode={promoCode}
+            currentUser={customer}
+            shop={shop}
+            onBackToCart={() => navigate('cart')}
+            onPlaceOrder={handleSubmitOnlineOrder}
+          />
+        )}
+
+        {effectiveView === 'pos' && (
+          <PosView
+            products={posList}
+            partners={partners}
+            posItems={posCart}
+            posPartnerId={posPartnerId}
+            heldOrders={heldOrders}
+            isHeldModalOpen={isHeldModalOpen}
+            currentUser={staff}
+            onOpenHeldOrders={() => setIsHeldModalOpen(true)}
+            onCloseHeldModal={() => setIsHeldModalOpen(false)}
+            onBackHome={() => navigate('home')}
+            onSelectPartner={setPosPartnerId}
+            onAddPosItem={(id, unit, qty = 1) => upsertCartItem(setPosCart, id, unit, qty)}
+            onUpdatePosQty={(id, unit, delta) => updateCartQty(setPosCart, id, unit, delta)}
+            onSetPosUnit={handleSetPosUnit}
+            onRemovePosItem={requestRemovePosItem}
+            onClearPosCart={requestClearPosCart}
+            onHoldOrder={handleHoldPosOrder}
+            onRecallHeldOrder={handleRecallHeldOrder}
+            onDeleteHeldOrder={requestDeleteHeldOrder}
+            onCompletePosOrder={handleCompletePosOrder}
+          />
+        )}
+
+        {effectiveView === 'orders' && (
+          <OrdersView
+            orders={orders}
+            currentUser={customer ?? staff}
+            onInspectOrder={setActiveReceiptOrder}
+            onBackHome={() => navigate('home')}
+            onGoToAccount={() => navigate('account')}
+          />
+        )}
+
+        {effectiveView === 'partners' && staff && (
+          <PartnersView
+            partners={partners}
+            canAdd={Boolean(staff.canManagePartners)}
+            onAddPartner={handleAddPartner}
+            onStartPosForPartner={(partnerId) => {
+              setPosPartnerId(partnerId);
+              navigate('pos');
+            }}
+            onBackHome={() => navigate('home')}
+          />
+        )}
+
+        {effectiveView === 'wishlist' && (
+          <WishlistView
+            products={products}
+            favoriteIds={favoriteIds}
+            customerTier={customerTier}
+            currentUser={customer}
+            onToggleFavorite={requestRemoveFavorite}
+            onSelectProduct={openProduct}
+            onAddToCart={(id, unit, qty) => upsertCartItem(setOnlineCart, id, unit, qty)}
+            onBackHome={() => navigate('home')}
+            onGoToAccount={() => navigate('account')}
+          />
+        )}
+
+        {effectiveView === 'account' && (
+          <AuthAccountView
+            currentUser={customer}
+            staffUser={staff}
+            orders={customer ? orders : []}
+            products={products}
+            wishlistCount={favoriteIds.length}
+            cartCount={onlineCartCount}
+            resetLink={resetLink}
+            onLogin={handleLogin}
+            onRegister={handleRegister}
+            onForgot={handleForgot}
+            onReset={handleReset}
+            onResetDone={() => {
+              setResetLink(null);
+              writeRoute('account', null);
+            }}
+            onLogout={handleLogout}
+            onUpdateProfile={handleUpdateProfile}
+            onChangePassword={handleChangePassword}
+            onAddAddress={handleAddAddress}
+            onInspectOrder={setActiveReceiptOrder}
+            onNavigate={navigateFromChrome}
+          />
+        )}
+        </Suspense>
+      </main>
+
+      {!isPosView && <Footer onNavigate={navigateFromChrome} />}
+
+      <CartBottomSheet
+        isOpen={isCartSheetOpen}
+        onClose={() => setIsCartSheetOpen(false)}
+        items={onlineCart}
+        products={products}
+        currentUser={customer}
+        promoCode={promoCode}
+        onApplyPromoCode={setPromoCode}
+        onUpdateQty={(id, unit, delta) => updateCartQty(setOnlineCart, id, unit, delta)}
+        onRemoveItem={requestRemoveOnlineCartItem}
+        onClearCart={requestClearOnlineCart}
+        onProceedToCheckout={() => navigate('checkout')}
+        onGoToAccount={() => {
+          setPreviousView('cart');
+          navigate('account');
+        }}
+        onBrowseCategories={() => {
+          setInitialCategory('All');
+          setCategorySearchQuery('');
+          setShowCategoryProducts(false);
+          navigate('categories');
+        }}
+      />
+
+      <ReceiptModal order={activeReceiptOrder} shop={shop} onClose={() => setActiveReceiptOrder(null)} />
+
+      <ConfirmDeleteModal request={pendingDelete} onCancel={() => setPendingDelete(null)} />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-[60] px-4 py-2.5 rounded-full bg-[#0B3E1D] text-white text-sm font-medium shadow-lg max-w-[90vw] text-center"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+    </ShopContext.Provider>
+  );
+}

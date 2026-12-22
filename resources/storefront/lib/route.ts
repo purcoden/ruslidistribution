@@ -1,0 +1,35 @@
+import { AppView } from '../types/distributor';
+
+const VIEWS: AppView[] = ['home', 'categories', 'about', 'contact', 'product-detail', 'pos', 'cart', 'checkout', 'orders', 'partners', 'wishlist', 'account'];
+
+export interface Route {
+  view: AppView;
+  productId: string | null;
+  reset: { token: string; email: string } | null;
+}
+
+/** "#product/12", "#cart", "#reset?token=…&email=…" */
+export function readRoute(): Route {
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  const [path, query = ''] = hash.split('?');
+  const [head, arg] = path.split('/');
+
+  if (head === 'product' && arg) return { view: 'product-detail', productId: decodeURIComponent(arg), reset: null };
+  if (head === 'reset') {
+    const params = new URLSearchParams(query);
+    const token = params.get('token');
+    const email = params.get('email');
+    return { view: 'account', productId: null, reset: token && email ? { token, email } : null };
+  }
+  const view = VIEWS.includes(head as AppView) && head !== 'product-detail' ? (head as AppView) : 'home';
+  return { view, productId: null, reset: null };
+}
+
+export function writeRoute(view: AppView, productId: string | null) {
+  const hash = view === 'product-detail' && productId ? `#product/${encodeURIComponent(productId)}` : view === 'home' ? '' : `#${view}`;
+  const current = window.location.hash;
+  // A reset link stays in the address bar until it has been used.
+  if (current.startsWith('#reset') && view === 'account') return;
+  if (current === hash || (hash === '' && current === '')) return;
+  history.pushState(null, '', hash || window.location.pathname + window.location.search);
+}

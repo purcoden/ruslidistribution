@@ -49,13 +49,24 @@ final class InvoiceService
                 'delivery_address' => $order->delivery_address, 'customer_reference' => $order->customer_reference, 'created_by' => $user->id,
             ]);
 
-            $this->fill($invoice, $company, $note->lines->map(function ($l, $i) use ($order) {
+            $lines = $note->lines->map(function ($l, $i) use ($order) {
                 $orderLine = $order->lines->firstWhere('id', $l->sales_order_line_id);
 
                 return ['variant_id' => $l->variant_id, 'source_line_id' => null, 'sku' => $l->sku, 'description' => $l->description, 'unit_name' => $l->unit_name,
                     'unit_factor' => $l->unit_factor, 'quantity' => (float) $l->quantity, 'quantity_base' => (float) $l->quantity_base,
                     'unit_price' => (float) $orderLine->unit_price, 'tax_rate' => (float) $orderLine->tax_rate, 'unit_cost' => (float) $l->unit_cost, 'sort' => $i];
-            })->all());
+            })->all();
+
+            // The delivery fee goes on the order's first invoice.
+            $firstInvoice = ! Invoice::query()->where('sales_order_id', $order->id)->where('type', 'invoice')->whereKeyNot($invoice->id)->exists();
+            if ($firstInvoice && (float) $order->delivery_fee > 0) {
+                $rate = (float) $order->delivery_gst > 0 ? CheckoutPricer::gstRate($company) : 0.0;
+                $price = $company->prices_include_gst ? (float) $order->delivery_fee + (float) $order->delivery_gst : (float) $order->delivery_fee;
+                $lines[] = ['variant_id' => null, 'source_line_id' => null, 'sku' => 'DELIVERY', 'description' => 'Delivery', 'unit_name' => 'each', 'unit_factor' => 1,
+                    'quantity' => 1.0, 'quantity_base' => 1.0, 'unit_price' => round($price, 2), 'tax_rate' => $rate, 'unit_cost' => 0.0, 'sort' => count($lines)];
+            }
+
+            $this->fill($invoice, $company, $lines);
 
             $this->logger->log(ActivityEvent::InvoiceIssued, "Issued tax invoice {$invoice->number} for {$order->number} (".Money::format($invoice->total).', due '.$invoice->due_date->format('d/m/Y').').');
 

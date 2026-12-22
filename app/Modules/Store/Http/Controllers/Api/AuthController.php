@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Modules\Store\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Activity\Support\Notifier;
+use App\Modules\Customers\Models\Customer;
+use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Customers\Models\CustomerProfile;
+use App\Rules\ValidAbn;
+use App\Support\Abn;
+use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
+use App\Support\Enums\AustralianState;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    /** Compared against when the email is unknown, so both answers take as long. */
+    private const DUMMY_HASH = '$2y$12$xP4civneHUxNQaKisOpQ.eoKEQHvQljJxC/QHHJRt3jRkApAm8z.C';
+
+    public function __construct(private readonly CompanyContext $context, private readonly ActivityLogger $logger, private readonly Notifier $notifier) {}
+
+    public function login(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string', 'max:200']]);
+        $account = CustomerAccount::query()->where('email', mb_strtolower($data['email']))->first();
+
+        $ok = Hash::check($data['password'], $account?->password ?? self::DUMMY_HASH);
+        if (! $account || ! $ok) {
+            throw ValidationException::withMessages(['email' => 'These details don’t match our records.']);
+        }
+        if ($account->status === 'pending') {
+            throw ValidationException::withMessages(['email' => 'Your account is waiting for approval. We’ll contact you once it’s ready.']);
+        }
+        if (! $account->isActive() || $account->company_id !== $this->context->id()) {
+            throw ValidationException::withMessages(['email' => 'This account is not active. Please contact us.']);
+        }
+
+        Auth::guard('customer')->login($account);
+        $request->session()->regenerate();
+        $account->forceFill(['last_login_at' => now()])->save();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        Auth::guard('customer')->logout();
+        // Keep a staff sign-in on the same browser; only the customer leaves.
+        if (! Auth::guard('web')->check()) {
+            $request->session()->invalidate();
+        }
+        $request->session()->regenerateToken();
+
+        return response()->json(['ok' => true, 'csrfToken' => csrf_token()]);
+    }
+
+    public function register(Request $request): JsonResponse
+    {
+        $company = $this->context->current();
+        $data = $request->validate([
+            'storeName' => ['required', 'string', 'max:190'],
+            'abn' => ['required', 'string', new ValidAbn],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
+            'address' => ['required', 'string', 'max:190'],
+            'suburb' => ['required', 'string', 'max:80'],
+            'state' => ['required', Rule::enum(AustralianState::class)],
+            'postcode' => ['required', 'digits:4'],
+            'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
+        ], [], ['storeName' => 'business name', 'abn' => 'ABN']);
+        $email = mb_strtolower($data['email']);
+        $abn = Abn::normalise($data['abn']);
+
+        // A new login never attaches to a customer we already have: staff link those by hand.
+        $taken = CustomerAccount::query()->where('email', $email)->exists()
+            || Customer::query()->where('email', $email)->orWhere('abn', $abn)->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['email' => 'We already have these details on file. Please contact us to get your login set up.']);
+        }
+
+        DB::transaction(function () use ($data, $email, $abn, $company) {
+            $customer = Customer::query()->create(['type' => 'business', 'name' => $data['storeName'], 'contact_name' => $data['name'], 'abn' => $abn, 'email' => $email, 'phone' => $data['phone']]);
+            // New trade customers start on hold: their first orders wait for a person to approve them.
+            $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'hold', 'notes' => 'Registered on the web store.']);
+            $customer->addresses()->create([
+                'company_id' => $company->id, 'label' => 'Delivery', 'recipient' => $data['storeName'], 'phone' => $data['phone'], 'address_line' => $data['address'],
+                'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => true,
+            ]);
+            CustomerAccount::query()->create([
+                'company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email,
+                'city' => "{$data['suburb']}, {$data['state']}", 'password' => $data['password'], 'status' => 'pending',
+            ]);
+        });
+
+        $this->logger->log(ActivityEvent::CustomerCreated, "Trade account requested on the web store: {$data['storeName']} ({$email}).", [], null, $email, $company->id);
+        $this->notifier->withPermission($company->id, 'customers.update', 'New trade account to approve', "{$data['storeName']} registered on the web store.", 'user', route('customers.accounts.index'));
+
+        return response()->json(['ok' => true, 'message' => 'Thanks — we’ll review your details and contact you once your account is approved.']);
+    }
+
+    public function forgot(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $account = CustomerAccount::query()->where('email', mb_strtolower($data['email']))->first();
+
+        // Only approved accounts get a link; the answer is the same either way.
+        if ($account?->isActive()) {
+            Password::broker('customer_accounts')->sendResetLink(['email' => $account->email]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function reset(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
+        ]);
+
+        $status = Password::broker('customer_accounts')->reset(
+            ['email' => mb_strtolower($data['email']), 'token' => $data['token'], 'password' => $data['password'], 'password_confirmation' => $request->input('password_confirmation')],
+            function (CustomerAccount $account, string $password) {
+                $account->forceFill(['password' => $password, 'remember_token' => null])->save();
+                event(new PasswordReset($account));
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['email' => 'This reset link is invalid or has expired. Ask for a new one.']);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+}

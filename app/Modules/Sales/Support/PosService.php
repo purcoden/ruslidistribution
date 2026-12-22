@@ -15,6 +15,7 @@ use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Models\PaymentAllocation;
+use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Support\Enums\ActivityEvent;
@@ -36,11 +37,19 @@ final class PosService
 
     /**
      * @param  list<array<string, mixed>>  $lines  variant_id, unit_id, quantity (prices are always the quoted ones)
-     * @param  list<array{method: string, amount: float|string}>  $tenders
+     * @param  list<array{method: string, amount: float|string}>  $tenders  method "account" (alone) charges a customer's account on its payment terms
      * @return array{order: SalesOrder, invoice: Invoice, change: float}
      */
-    public function sell(Company $company, Location $location, array $lines, array $tenders, ?Customer $customer, User $user): array
+    public function sell(Company $company, Location $location, array $lines, array $tenders, ?Customer $customer, User $user, float $discountPercent = 0, ?string $notes = null): array
     {
+        $discountPercent = round(max(0, $discountPercent), 2);
+        if ($discountPercent > (float) $company->pos_max_discount && ! $user->can('orders.approve')) {
+            throw ValidationException::withMessages(['discount_percent' => 'Discounts above '.PriceRule::percent($company->pos_max_discount).' need a manager.']);
+        }
+        $onAccount = collect($tenders)->contains(fn ($t) => $t['method'] === 'account');
+        if ($onAccount && (count($tenders) > 1 || ! $customer)) {
+            throw ValidationException::withMessages(['tenders' => 'An account sale needs a partner and can’t be split with other payments.']);
+        }
         if (! $location->servesCompany($company->id)) {
             throw ValidationException::withMessages(['location_id' => "{$location->name} doesn't hold stock for {$company->name}."]);
         }
@@ -50,13 +59,29 @@ final class PosService
         }
         $lines = array_map(fn ($l) => collect($l)->only(['variant_id', 'unit_id', 'quantity'])->all(), $lines);
 
-        $result = DB::transaction(function () use ($company, $location, $lines, $tenders, $customer, $profile, $user) {
-            $priced = $this->pricer->price($company, $profile, $lines);
+        $result = DB::transaction(function () use ($company, $location, $lines, $tenders, $customer, $profile, $user, $discountPercent, $onAccount, $notes) {
+            $priced = $this->pricer->price($company, $profile, $lines, null, true, $discountPercent, 'discount');
             $total = $priced['total'];
+            $term = null;
+
+            if ($onAccount) {
+                $term = ($profile->payment_term_id ? PaymentTerm::query()->find($profile->payment_term_id) : null) ?? PaymentTerm::defaultFor($company->id);
+                if (! $term || $term->type === 'prepaid') {
+                    throw ValidationException::withMessages(['tenders' => "{$customer->name} has no account terms; take payment now."]);
+                }
+                $check = CreditCheck::evaluate($profile, $company, $total);
+                $reasons = array_merge($check['approval'], $priced['below_cost']);
+                if ($check['refuse'] || $reasons) {
+                    throw ValidationException::withMessages(['tenders' => $check['refuse'] ?? 'Can’t sell on account: '.implode('; ', $reasons).'.']);
+                }
+                $tenders = [];
+            } elseif ($priced['below_cost'] && ! $user->can('orders.approve')) {
+                throw ValidationException::withMessages(['discount_percent' => 'That discount takes '.implode(', ', $priced['below_cost']).'.']);
+            }
 
             $paid = round(array_sum(array_map(fn ($t) => max(0, (float) $t['amount']), $tenders)), 2);
             $cash = round(array_sum(array_map(fn ($t) => $t['method'] === 'cash' ? max(0, (float) $t['amount']) : 0, $tenders)), 2);
-            if ($paid + 0.004 < $total) {
+            if (! $onAccount && $paid + 0.004 < $total) {
                 throw ValidationException::withMessages(['tenders' => 'Received '.Money::format($paid).' of '.Money::format($total).'.']);
             }
             $change = round($paid - $total, 2);
@@ -68,19 +93,21 @@ final class PosService
             $order = SalesOrder::query()->create([
                 'company_id' => $company->id, 'number' => $number, 'channel' => 'pos', 'customer_id' => $customer?->id, 'order_date' => today(),
                 'subtotal' => $priced['subtotal'], 'gst' => $priced['gst'], 'total' => $total, 'status' => 'completed', 'created_by' => $user->id,
+                'delivery_method' => 'pickup', 'payment_method' => $onAccount ? 'account' : null, 'discount_percent' => $discountPercent, 'notes' => $notes ?: null,
+                'payment_term_id' => $term?->id, 'payment_term_name' => $term?->name,
             ]);
 
             $entries = [];
             foreach ($priced['lines'] as $i => $line) {
                 $variant = $line['variant_id'];
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available'])->all() + ['sort' => $i, 'shipped_base' => $line['quantity_base']]));
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price'])->all() + ['sort' => $i, 'shipped_base' => $line['quantity_base']]));
                 $entries[] = new StockEntry(ProductVariant::query()->findOrFail($variant), $location->id, -$line['quantity_base'], null, null, false, "POS {$number}");
             }
             $this->ledger->post('sale', $order, $number, $entries);
 
             $invoice = Invoice::query()->create([
                 'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'INV'), 'type' => 'invoice', 'customer_id' => $customer?->id, 'sales_order_id' => $order->id,
-                'channel' => 'pos', 'invoice_date' => today(), 'due_date' => today(), 'customer_name' => $customer?->name, 'customer_abn' => $customer?->abn, 'created_by' => $user->id,
+                'channel' => 'pos', 'invoice_date' => today(), 'due_date' => $term ? $term->dueDate(today())->toDateString() : today(), 'payment_term_name' => $term?->name, 'customer_name' => $customer?->name, 'customer_abn' => $customer?->abn, 'created_by' => $user->id,
             ]);
             $this->invoices->fill($invoice, $company, $order->lines()->get()->map(fn ($l, $i) => [
                 'variant_id' => $l->variant_id, 'source_line_id' => null, 'sku' => $l->sku, 'description' => $l->description, 'unit_name' => $l->unit_name, 'unit_factor' => $l->unit_factor,

@@ -61,6 +61,11 @@ class SaveProductRequest extends FormRequest
             'tax_code_id' => ['required', 'integer', Rule::exists('tax_codes', 'id')->where('company_id', $companyId)
                 ->where(fn ($q) => $q->where('active', true)->orWhere('id', $currentTax))],
             'track_expiry' => ['boolean'],
+            'web_visible' => ['boolean'],
+            'featured' => ['boolean'],
+            'origin' => ['nullable', 'string', 'max:80'],
+            'allergens' => ['nullable', 'string', 'max:160'],
+            'ingredients' => ['nullable', 'string', 'max:2000'],
             'has_variants' => ['boolean'],
 
             'units' => ['required', 'array', 'min:1', 'max:6'],

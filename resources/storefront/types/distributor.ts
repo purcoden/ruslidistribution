@@ -1,0 +1,297 @@
+export type AppView =
+  | 'home'
+  | 'categories'
+  | 'about'
+  | 'contact'
+  | 'product-detail'
+  | 'pos'
+  | 'cart'
+  | 'checkout'
+  | 'orders'
+  | 'partners'
+  | 'wishlist'
+  | 'account';
+
+export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
+
+export type UserRole = 'mitra' | 'kasir';
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  storeName: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  tier: CustomerTier;
+  /** The price level's name, e.g. "Level 2". */
+  tierLabel: string;
+  city: string;
+  address: string;
+  abn?: string | null;
+  customerCode?: string;
+  onHold?: boolean;
+  creditLimit?: number | null;
+  creditRemaining?: number | null;
+  owing?: number;
+  overdue?: number;
+  paymentMethods?: { id: string; label: string }[];
+  addresses?: CustomerAddress[];
+  // Staff only
+  canSell?: boolean;
+  canManagePartners?: boolean;
+  canSeeOrders?: boolean;
+  maxDiscount?: number;
+  canOverrideDiscount?: boolean;
+  panelUrl?: string;
+}
+
+export interface CustomerAddress {
+  id: number;
+  label: string;
+  line: string;
+  default: boolean;
+}
+
+export interface ShopInfo {
+  name: string;
+  legalName: string | null;
+  abn: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string;
+  gstRegistered: boolean;
+  pricesIncludeGst: boolean;
+  gstRate: number;
+  deliveryFee: number;
+  freeDeliveryOver: number | null;
+  deliveryMethods: { id: string; label: string }[];
+  promo: FeaturedPromo | null;
+}
+
+export interface FeaturedPromo {
+  code: string;
+  label: string;
+  percent: number;
+  minSubtotal: number | null;
+  endsAt: string;
+}
+
+export type ProductCategory = string;
+
+export type WholesaleUnit = 'carton' | 'pack';
+
+export type CustomerTier = 'retail' | 'agen' | 'grosir';
+
+export type OrderSource = 'online' | 'pos';
+
+export type OrderStatus =
+  | 'Awaiting Approval'
+  | 'Processing'
+  | 'Dispatched'
+  | 'Completed'
+  | 'Rejected'
+  | 'Cancelled';
+
+export type PaymentStatus = 'not_invoiced' | 'unpaid' | 'partial' | 'paid' | 'overdue';
+
+/** Server keys: account, bank_transfer, payid, cod. */
+export type PaymentMethod = string;
+
+/** Server keys: delivery, pickup. */
+export type DeliveryMethod = string;
+
+export type PosTender = 'cash' | 'card' | 'payid' | 'bank_transfer' | 'account';
+
+export interface PriceTier {
+  minQty: number;
+  pricePerCarton: number;
+  label: string;
+}
+
+export type PackagingStyle =
+  | 'pouch-chip'
+  | 'wafer-box'
+  | 'jar-nut'
+  | 'bar-pack'
+  | 'cookie-tin'
+  | 'stick-pack';
+
+export interface Product {
+  id: string;
+  sku: string;
+  barcode: string;
+  name: string;
+  brand: string;
+  category: ProductCategory;
+  description: string;
+  netWeight: string;
+  packsPerCarton: number;
+  packUnitId: number;
+  cartonUnitId: number;
+  packUnitName: string;
+  cartonUnitName: string;
+  /** This customer's price at a quantity of one. Zero when prices are hidden. */
+  pricePerCarton: number;
+  pricePerPack: number;
+  /** Price before this customer's level or quantity price, for strike-through. */
+  listPricePerCarton: number;
+  listPricePerPack: number;
+  tiers: PriceTier[];
+  stockCartons: number;
+  stockPacks: number;
+  packagingStyle: PackagingStyle;
+  accentColor: string;
+  secondaryColor: string;
+  image?: string | null;
+  origin?: string | null;
+  ingredients?: string | null;
+  allergenNote?: string | null;
+  bestSeller?: boolean;
+}
+
+export interface PartnerStore {
+  id: string;
+  name: string;
+  ownerName: string;
+  phone: string;
+  city: string;
+  address: string;
+  tier: CustomerTier;
+  creditLimit: number;
+  outstandingCredit: number;
+  totalOrders: number;
+  joinedAt: string;
+  code?: string;
+  status?: string;
+}
+
+export interface CartItem {
+  productId: string;
+  unit: WholesaleUnit;
+  quantity: number;
+}
+
+export interface HeldOrder {
+  id: string;
+  label: string;
+  partnerId: string;
+  items: CartItem[];
+  discountPercent: number;
+  createdAt: string;
+}
+
+export interface OrderLineItem {
+  productId: string;
+  sku: string;
+  name: string;
+  unit: WholesaleUnit;
+  unitName?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface OrderInvoice {
+  number: string;
+  total: number;
+  balance: number;
+  dueDate: string | null;
+  url: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  invoiceNumber: string;
+  paymentStatus: PaymentStatus;
+  invoices: OrderInvoice[];
+  receiptUrl?: string | null;
+  adminUrl?: string | null;
+  customerReference?: string | null;
+  source: OrderSource;
+  status: OrderStatus;
+  partnerId: string;
+  storeName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  customerTier: CustomerTier;
+  items: OrderLineItem[];
+  subtotal: number;
+  tierSavings: number;
+  discountPercent: number;
+  discountAmount: number;
+  promoCode?: string | null;
+  ppnAmount: number;
+  shippingFee: number;
+  grandTotal: number;
+  paymentMethod: PaymentMethod;
+  deliveryMethod: DeliveryMethod;
+  cashPaid?: number | null;
+  changeAmount?: number | null;
+  notes?: string | null;
+  createdAt: string;
+}
+
+export interface CartTotals {
+  itemCount: number;
+  totalCartonsEquivalent?: number | null;
+  subtotal: number;
+  baseSubtotal: number;
+  tierSavings: number;
+  discountAmount: number;
+  promoDiscountAmount: number;
+  taxableBase: number;
+  ppnAmount: number;
+  shippingFee: number;
+  grandTotal: number;
+}
+
+export interface PartnerFormInput {
+  name: string;
+  ownerName: string;
+  phone: string;
+  city: string;
+  address: string;
+  tier: CustomerTier;
+  creditLimit: number;
+}
+
+export interface CheckoutFormInput {
+  storeName: string;
+  phone: string;
+  address: string;
+  paymentMethod: PaymentMethod;
+  deliveryMethod: DeliveryMethod;
+}
+
+export interface PromoResult {
+  valid: boolean;
+  code: string;
+  discountAmount: number;
+  label: string;
+  error?: string;
+}
+
+export interface QuoteLine {
+  productId: string;
+  unit: WholesaleUnit;
+  quantity: number;
+  /** Price per unit before a promo or counter discount. */
+  unitPrice: number;
+  /** What is actually charged per unit, after a promo or counter discount. */
+  paidUnitPrice: number;
+  lineTotal: number;
+  priceNote: string | null;
+  available: number | null;
+}
+
+export interface Quote {
+  lines: QuoteLine[];
+  totals: CartTotals;
+  promo: PromoResult | null;
+  refuse?: string | null;
+  needsApproval?: boolean;
+  warnings?: string[];
+  belowCost?: string[];
+}

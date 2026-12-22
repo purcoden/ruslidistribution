@@ -44,6 +44,11 @@ class SalesOrder extends Model
         return $this->hasMany(SalesOrderLine::class)->orderBy('sort');
     }
 
+    public function deliveryNotes(): HasMany
+    {
+        return $this->hasMany(DeliveryNote::class);
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

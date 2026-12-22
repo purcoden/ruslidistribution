@@ -176,6 +176,73 @@
                     <p class="border-t border-line px-4 py-2.5 text-xs text-muted">Bold: the item’s own price in that level. Customers with a special price pay that instead.</p>
                 </section>
             @endif
+
+            @if ($priceBreaks !== null)
+                @php($variantNames = $product->variants->mapWithKeys(fn ($v) => [$v->id => $product->has_variants ? $v->optionLabel().' · '.$v->sku : $v->sku])->all())
+                @php($unitNames = $product->units->mapWithKeys(fn ($u) => [$u->id => $u->factor > 1 ? "{$u->name} × {$u->factor}" : $u->name])->all())
+                @php($rows = old('breaks', $priceBreaks->map(fn ($b) => ['variant_id' => $b->variant_id, 'unit_id' => $b->unit_id ?? $product->units->first()->id, 'min_quantity' => \App\Modules\Inventory\Support\StockLedger::qty((float) $b->min_quantity), 'price' => number_format((float) $b->price, 2, '.', '')])->values()->all()))
+                <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="breaks-title"
+                         x-data="{ rows: @js($rows), add() { this.rows.push({ variant_id: @js($product->variants->first()->id), unit_id: @js($product->units->sortByDesc('factor')->first()->id), min_quantity: '', price: '' }) } }">
+                    <div class="border-b border-line px-4 py-3">
+                        <h2 id="breaks-title" class="font-semibold">Quantity prices</h2>
+                        <p class="text-sm text-muted">A lower price from a quantity, e.g. a carton price from 1 carton, or 5+ cartons. Shown in the web store; price levels and customer prices still apply on top.</p>
+                    </div>
+                    @if ($canPrice)
+                        <form method="POST" action="{{ route('products.price-breaks', $product) }}" class="grid gap-3 p-4" data-no-confirm data-loading-text="Saving…" data-error-title="Check the quantity prices">
+                            @csrf @method('PUT')
+                            @error('breaks')<p class="text-sm font-medium text-red-700">{{ $message }}</p>@enderror
+                            <template x-for="(row, i) in rows" :key="i">
+                                <div class="grid grid-cols-2 gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_1fr_7rem_8rem_auto] sm:items-end sm:border-0 sm:p-0">
+                                    <label @class(['col-span-2 grid gap-1 text-sm sm:col-span-1', 'hidden' => ! $product->has_variants])>
+                                        <span class="font-medium">Item</span>
+                                        <select :name="`breaks[${i}][variant_id]`" x-model.number="row.variant_id" class="min-h-11 rounded-lg border-line text-sm">
+                                            @foreach ($variantNames as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                                        </select>
+                                    </label>
+                                    <label class="col-span-2 grid gap-1 text-sm sm:col-span-1">
+                                        <span class="font-medium">Unit</span>
+                                        <select :name="`breaks[${i}][unit_id]`" x-model.number="row.unit_id" class="min-h-11 rounded-lg border-line text-sm">
+                                            @foreach ($unitNames as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                                        </select>
+                                    </label>
+                                    <label class="grid gap-1 text-sm">
+                                        <span class="font-medium">From qty</span>
+                                        <input type="number" :name="`breaks[${i}][min_quantity]`" x-model="row.min_quantity" min="1" step="1" inputmode="numeric" required class="min-h-11 rounded-lg border-line text-sm tabular-nums">
+                                    </label>
+                                    <label class="grid gap-1 text-sm">
+                                        <span class="font-medium">Price each</span>
+                                        <input type="number" :name="`breaks[${i}][price]`" x-model="row.price" min="0" step="0.01" inputmode="decimal" required class="min-h-11 rounded-lg border-line text-sm tabular-nums">
+                                    </label>
+                                    <button type="button" @click="rows.splice(i, 1)" class="col-span-2 min-h-11 rounded-lg border border-line px-3 text-sm font-medium text-red-700 hover:bg-red-50 sm:col-span-1" :aria-label="`Remove quantity price ${i + 1}`">Remove</button>
+                                </div>
+                            </template>
+                            <p x-show="rows.length === 0" class="text-sm text-muted">No quantity prices.</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" @click="add()" class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Add quantity price</button>
+                                <button class="min-h-11 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Save</button>
+                            </div>
+                            @if ($errors->has('breaks.*'))
+                                <ul class="text-sm text-red-700">
+                                    @foreach (collect($errors->get('breaks.*'))->flatten()->unique() as $message)
+                                        <li>{{ $message }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </form>
+                    @elseif ($priceBreaks->isEmpty())
+                        <p class="px-4 py-3 text-sm text-muted">No quantity prices.</p>
+                    @else
+                        <ul class="divide-y divide-line text-sm">
+                            @foreach ($priceBreaks as $break)
+                                <li class="flex justify-between gap-3 px-4 py-2.5">
+                                    <span>{{ \App\Modules\Inventory\Support\StockLedger::qty((float) $break->min_quantity) }}+ {{ $unitNames[$break->unit_id] ?? 'units' }}@if ($product->has_variants) <span class="text-muted">· {{ $variantNames[$break->variant_id] }}</span>@endif</span>
+                                    <span class="font-semibold tabular-nums">{{ Money::format($break->price) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+            @endif
         </div>
     </div>
 </div>
