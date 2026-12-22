@@ -134,9 +134,9 @@ export const Header: React.FC<HeaderProps> = ({
                 src={logoUrl}
                 alt="ANA Food Logo"
                 referrerPolicy="no-referrer"
-                width={30}
-                height={40}
-                className="h-10 w-[30px] object-contain shrink-0"
+                width={38}
+                height={50}
+                className="h-[50px] w-[38px] object-contain shrink-0"
               />
               <span className="font-display text-lg font-bold tracking-tight text-[#0B3E1D] whitespace-nowrap">
                 ANA Foods
@@ -286,9 +286,9 @@ export const Header: React.FC<HeaderProps> = ({
               src={logoUrl}
               alt="ANA Food Logo"
               referrerPolicy="no-referrer"
-              width={42}
-              height={56}
-              className="h-14 w-[42px] object-contain shrink-0 transition-transform group-hover:scale-105"
+              width={48}
+              height={64}
+              className="h-16 w-12 object-contain shrink-0 transition-transform group-hover:scale-105"
             />
             <span className="font-display text-[21px] font-bold tracking-tight text-[#0B3E1D] whitespace-nowrap">
               ANA Foods

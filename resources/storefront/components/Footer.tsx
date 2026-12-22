@@ -21,7 +21,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 src={logoUrl}
                 alt="ANA Food Logo"
                 referrerPolicy="no-referrer"
-                className="h-14 w-[42px] object-contain"
+                className="h-16 w-12 object-contain"
               />
               <span className="font-display text-xl font-bold text-white">
                 ANA Foods
