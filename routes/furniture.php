@@ -32,6 +32,7 @@ Route::prefix(trim(config('store.furniture.path'), '/'))->name('furniture.')->mi
             Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10')->name('account.password');
             Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10')->name('account.addresses');
             Route::get('/favorites', [AccountController::class, 'favorites'])->name('favorites');
+            Route::post('/testimonials', [ContentController::class, 'submitTestimonial'])->middleware('throttle:5,60')->name('testimonials.store');
             Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1')->name('favorites.toggle');
             Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
             Route::get('/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('invoices.pdf');

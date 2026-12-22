@@ -7,7 +7,7 @@ namespace App\Modules\Sales\Support;
  */
 final class PriceQuote
 {
-    public const SOURCES = ['customer' => 'Special price', 'level' => 'Level price', 'level_rule' => 'Level discount', 'break' => 'Quantity price', 'base' => 'Base price', 'promo' => 'Promo code', 'discount' => 'Counter discount'];
+    public const SOURCES = ['customer' => 'Special price', 'level' => 'Level price', 'level_rule' => 'Level discount', 'break' => 'Quantity price', 'sale' => 'Sale price', 'base' => 'Base price', 'promo' => 'Promo code', 'discount' => 'Counter discount'];
 
     public function __construct(
         public readonly float $price,

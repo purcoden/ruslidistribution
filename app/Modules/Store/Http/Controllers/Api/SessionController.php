@@ -69,6 +69,8 @@ class SessionController extends Controller
                     'label' => $promo->label(),
                     'percent' => (float) $promo->percent,
                     'minSubtotal' => $promo->min_subtotal !== null ? (float) $promo->min_subtotal : null,
+                    'validUntil' => $promo->valid_until->toDateString(),
+                    'limited' => $promo->max_uses !== null,
                     // Valid through the whole last day, Sydney time.
                     'endsAt' => $promo->valid_until->copy()->endOfDay()->toIso8601String(),
                 ] : null,

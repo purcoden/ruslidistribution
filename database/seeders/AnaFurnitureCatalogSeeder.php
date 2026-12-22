@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Demo range for the ANA Furniture online shop (FURNITURE_COMPANY, default FURN): about ten products in each of
- * Sofa, Chair, Table, Bed, Storage and Lighting, with colours or sizes, dimensions and real photos
- * (database/seeders/furniture, from Unsplash under the Unsplash License; see the README there).
+ * Sofa, Chair, Table, Bed, Storage and Lighting, with colours or sizes, dimensions and real photos plus two close-ups each
+ * for the gallery (database/seeders/furniture, from Unsplash under the Unsplash License; see the README there). A dozen
+ * products go on sale for 30 days.
  *
  * Safe to run again: a product whose SKU already exists is not added twice, but its photos are replaced with the
  * current ones, so an earlier run picks up new pictures. It adds no stock or costs: add opening stock with
@@ -29,6 +30,13 @@ use Illuminate\Support\Facades\Storage;
  */
 class AnaFurnitureCatalogSeeder extends Seeder
 {
+    /** Demo products on sale, % off. */
+    private const SALES = [
+        'Chesterfield Sofa' => 20, 'Sky Blue Sofa' => 15, 'Mocha Sofa' => 25, 'Mustard Accent Chair' => 20, 'Swivel Lounge Chair' => 15,
+        'Nordic Dining Chair' => 10, 'Walnut Dining Table' => 20, 'C-Shaped Side Table' => 30, 'Channel Velvet Bed' => 15,
+        'Hotel Bed' => 20, 'Rattan Sideboard' => 25, 'Copper Pendant Cluster' => 30,
+    ];
+
     public function run(ProductSaver $saver, CompanyContext $context): void
     {
         $code = config('store.furniture.company');
@@ -52,6 +60,7 @@ class AnaFurnitureCatalogSeeder extends Seeder
             $existing = ProductVariant::query()->where('company_id', $company->id)->whereIn('sku', $skus)->first()?->product;
             if ($existing) {
                 $refreshed += $this->refreshPhotos($existing, $row['photo']) ? 1 : 0;
+                $this->demoSale($existing);
 
                 continue;
             }
@@ -73,11 +82,13 @@ class AnaFurnitureCatalogSeeder extends Seeder
                     'width_cm' => $v[3][0] ?? $width, 'height_cm' => $v[3][1] ?? $height, 'length_cm' => $v[3][2] ?? $depth,
                     'weight_kg' => $row['weight'], 'barcodes' => [],
                 ], $row['variants']),
-            ], array_filter([$this->upload($row['photo'])]), false);
+            ], $this->photos($row['photo']), false);
             $added++;
+            $this->demoSale(ProductVariant::query()->where('company_id', $company->id)->where('sku', $skus[0])->firstOrFail()->product);
         }
 
-        $this->command?->info("ANA Furniture catalogue: {$added} products added, photos updated on {$refreshed} for {$company->name}.");
+        $onSale = Product::query()->where('company_id', $company->id)->whereNotNull('sale_percent')->count();
+        $this->command?->info("ANA Furniture catalogue: {$added} products added, photos updated on {$refreshed}, {$onSale} on sale, for {$company->name}.");
         $this->seedContent($company);
     }
 
@@ -161,20 +172,46 @@ class AnaFurnitureCatalogSeeder extends Seeder
         return new UploadedFile($copy, "{$photo}.jpg", 'image/jpeg', null, true);
     }
 
+    /**
+     * The product photo first, then its close-ups for the gallery.
+     *
+     * @return list<UploadedFile>
+     */
+    private function photos(string $photo): array
+    {
+        return array_values(array_filter([$this->upload($photo), $this->upload("gallery/{$photo}-2"), $this->upload("gallery/{$photo}-3")]));
+    }
+
     private function refreshPhotos(Product $product, string $photo): bool
     {
-        $file = $this->upload($photo);
-        if (! $file) {
+        $files = $this->photos($photo);
+        if (! $files) {
             return false;
         }
 
-        return DB::transaction(function () use ($product, $file) {
+        return DB::transaction(function () use ($product, $files) {
             $product->photos()->get()->each->delete();
-            $path = $file->store("products/{$product->company_id}", 'public');
-            $product->photos()->create(['path' => $path, 'sort' => 1]);
+            $paths = [];
+            foreach ($files as $i => $file) {
+                $paths[] = $path = $file->store("products/{$product->company_id}", 'public');
+                $product->photos()->create(['path' => $path, 'sort' => $i + 1]);
+            }
 
-            return Storage::disk('public')->exists($path);
+            return collect($paths)->every(fn ($path) => Storage::disk('public')->exists($path));
         });
+    }
+
+    /**
+     * A few demo products on sale for 30 days, so the promo page has something to show. A sale staff ended comes
+     * back only if the seeder runs again.
+     */
+    private function demoSale(Product $product): void
+    {
+        $percent = self::SALES[$product->name] ?? null;
+        if ($percent === null || $product->sale_percent !== null) {
+            return;
+        }
+        $product->forceFill(['sale_percent' => $percent, 'sale_starts_on' => null, 'sale_ends_on' => today()->addDays(30)])->save();
     }
 
     /**

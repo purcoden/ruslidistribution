@@ -54,6 +54,7 @@ export function groupProducts(items) {
       stock: Number(item.stockPacks) || 0,
       dimensions: item.dimensions ?? {},
       weightKg: item.weightKg ?? null,
+      sale: item.sale ?? null,
     });
   }
 
@@ -72,6 +73,9 @@ export function groupProducts(items) {
       maxPrice: Math.max(...prices),
       listPrice: cheapest.listPrice,
       onSale: cheapest.listPrice > cheapest.price + 0.004,
+      // Percentage and last day of a product sale, for the badge and the promo page.
+      sale: product.variants.find((v) => v.sale)?.sale ?? null,
+      saving: Math.max(0, cheapest.listPrice - cheapest.price),
       inStock: product.variants.some((v) => v.stock > 0),
       colours,
     };

@@ -4,7 +4,9 @@ namespace App\Modules\Store\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Sales\Models\PromoCode;
+use App\Modules\Sales\Support\PriceRule;
 use App\Support\ChangeSummary;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
@@ -15,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Web store and cashier settings of the current company: delivery fee, cashier discount limit and promo codes.
+ * Web store and cashier settings of the current company: delivery fee, cashier discount limit, promo codes and products on sale.
  */
 class StoreSettingsController extends Controller
 {
@@ -28,6 +30,8 @@ class StoreSettingsController extends Controller
         return view('settings.store', [
             'company' => $this->context->current(),
             'promos' => PromoCode::query()->where('company_id', $this->context->id())->orderByDesc('active')->orderByDesc('id')->get(),
+            'sales' => Product::query()->where('company_id', $this->context->id())->whereNotNull('sale_percent')->orderBy('sale_ends_on')->orderBy('name')->get(),
+            'saleProducts' => Product::query()->where('company_id', $this->context->id())->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'canUpdate' => $request->user()->can('pricing.update'),
             'isStoreCompany' => in_array($this->context->current()->code, [config('store.company'), config('store.furniture.company')], true),
         ]);
@@ -91,6 +95,38 @@ class StoreSettingsController extends Controller
         $this->logger->log(ActivityEvent::PromoCodeSaved, $changes ? "Updated promo code {$original}: ".implode('; ', $changes).'.' : "Saved promo code {$original} with no changes.");
 
         return to_route('settings.store')->with('status', "Promo code {$promo->code} saved.");
+    }
+
+    /**
+     * Put a product on sale, or change its sale: a percentage off its price, charged at checkout, between two dates.
+     */
+    public function storeSale(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('company_id', $this->context->id())],
+            'sale_percent' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:90'],
+            'sale_starts_on' => ['nullable', 'date'],
+            'sale_ends_on' => ['nullable', 'date', 'after_or_equal:today', 'after_or_equal:sale_starts_on'],
+        ], [], ['product_id' => 'product', 'sale_percent' => 'discount', 'sale_starts_on' => 'start', 'sale_ends_on' => 'last day']);
+
+        $product = Product::query()->findOrFail($data['product_id']);
+        $was = $product->sale_percent !== null;
+        $product->forceFill(collect($data)->except('product_id')->all())->save();
+        $until = $product->sale_ends_on ? ' until '.$product->sale_ends_on->format('j M Y') : '';
+        $this->logger->log(ActivityEvent::StoreSettingsSaved, ($was ? 'Changed the sale on ' : 'Put ')."{$product->name}".($was ? ' to ' : ' on sale at ').PriceRule::percent($product->sale_percent)." off{$until}.");
+
+        return to_route('settings.store')->with('status', "{$product->name} is on sale.");
+    }
+
+    public function destroySale(Request $request, Product $product): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        abort_unless($product->company_id === $this->context->id(), 404);
+        $product->forceFill(['sale_percent' => null, 'sale_starts_on' => null, 'sale_ends_on' => null])->save();
+        $this->logger->log(ActivityEvent::StoreSettingsSaved, "Ended the sale on {$product->name}.");
+
+        return to_route('settings.store')->with('status', "The sale on {$product->name} has ended.");
     }
 
     /**

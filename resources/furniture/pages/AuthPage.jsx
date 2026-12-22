@@ -102,6 +102,8 @@ function FormError({ message }) {
 }
 
 const destination = (next) => (['checkout', 'wishlist', 'cart'].includes(next) ? next : 'account');
+// After signing in, go where the shopper was heading; "review" reopens the review form on the home page.
+const goNext = (next) => (next === 'review' ? go('home', null, { review: '1' }) : go(destination(next)));
 
 function LoginForm({ next }) {
   const { login } = useShop();
@@ -110,7 +112,7 @@ function LoginForm({ next }) {
     e.preventDefault();
     form.run(async (v) => {
       await login(v.email, v.password);
-      go(destination(next));
+      goNext(next);
     });
   };
   return (
@@ -137,7 +139,7 @@ function RegisterForm({ next }) {
     e.preventDefault();
     form.run(async (v) => {
       await register(v);
-      go(destination(next));
+      goNext(next);
     });
   };
   return (

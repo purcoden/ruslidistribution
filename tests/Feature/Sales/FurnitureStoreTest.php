@@ -206,11 +206,13 @@ class FurnitureStoreTest extends TestCase
         }
         $this->assertTrue($armchair->web_visible && $armchair->has_variants);
         $this->assertSame(['Grey', 'Green', 'Beige', 'Brown'], $armchair->variants()->orderBy('sort')->get()->pluck('options.Colour')->all());
-        // Running again swaps in the current photo rather than adding another.
-        $this->assertSame(1, $armchair->photos()->count());
+        // Running again swaps in the current photos rather than adding more: the photo and two close-ups.
+        $this->assertSame(3, $armchair->photos()->count());
+        $this->assertSame(12, Product::query()->where('company_id', $furn->id)->whereNotNull('sale_percent')->count());
         Storage::disk('public')->assertMissing($firstPhoto);
         Storage::disk('public')->assertExists($armchair->photos()->value('path'));
         $this->assertSame(62, count(glob(database_path('seeders/furniture/*.jpg'))));
+        $this->assertSame(124, count(glob(database_path('seeders/furniture/gallery/*.jpg'))));
 
         $item = collect($this->getJson(route('furniture.api.catalog'))->json('products'))->firstWhere('sku', 'ANAF-ARM-GRN');
         $this->assertSame(['width' => 78, 'height' => 80, 'depth' => 75], $item['dimensions']);

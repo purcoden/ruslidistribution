@@ -127,6 +127,8 @@ final class StorefrontPresenter
             'dimensions' => ['width' => self::cm($variant->width_cm), 'height' => self::cm($variant->height_cm), 'depth' => self::cm($variant->length_cm)],
             'weightKg' => $variant->weight_kg !== null ? (float) $variant->weight_kg : null,
             'addedAt' => $product->created_at?->toDateString(),
+            // Shown as a badge and on the promo page; the lower price itself is in pricePerPack.
+            'sale' => ($percent = $product->salePercentOn()) !== null ? ['percent' => $percent, 'endsOn' => $product->sale_ends_on?->toDateString()] : null,
         ];
     }
 

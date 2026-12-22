@@ -8,9 +8,9 @@ import { CartButton } from './ui';
 
 const LINKS = [
   { page: 'home', label: 'Home' },
+  { page: 'about', label: 'About' },
   { page: 'shop', label: 'Shop' },
   { page: 'articles', label: 'Articles' },
-  { page: 'about', label: 'About' },
   { page: 'contact', label: 'Contact' },
 ];
 

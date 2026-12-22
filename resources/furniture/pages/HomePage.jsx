@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, Copy, Quote, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Bell, ChevronLeft, ChevronRight, MessageSquareHeart, Quote, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
 import { ArticleCard } from '../components/Articles';
+import { ReviewSheet } from '../components/ReviewForm';
+import { DeliveryCard, PromoCard, useCountdown } from '../components/Promo';
+import { SafeImage } from '../components/SafeImage';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ProductGrid } from '../components/ProductCard';
 import { EmptyState, SectionHeader } from '../components/ui';
 import { sortCategories } from '../lib/catalog';
-import { banners } from '../lib/demoImages';
+import { banners, standInImage } from '../lib/demoImages';
 import { firstName, initials, money } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 
-export function HomePage() {
+export function HomePage({ query: route = {} }) {
   const { customer, products, categories, shop } = useShop();
   const [query, setQuery] = useState('');
 
@@ -90,7 +93,7 @@ export function HomePage() {
           </section>
         ) : null}
 
-        <Testimonials />
+        <Testimonials reviewRequested={route.review === '1'} />
 
         <Journal />
 
@@ -120,7 +123,7 @@ function HeroCarousel() {
     { key: 'new', eyebrow: 'New Collection', title: <>Make Your<br />Home Beautiful</>, cta: 'Explore Now', link: href('shop', null, { sort: 'newest' }), image: banners.main },
   ];
   if (shop?.promo) {
-    slides.push({ key: 'promo', eyebrow: `Use code ${shop.promo.code}`, title: <>{Math.round(shop.promo.percent)}% Off<br />Your Order</>, cta: 'Shop the Offer', link: href('shop'), image: banners.second });
+    slides.push({ key: 'promo', eyebrow: `Use code ${shop.promo.code}`, title: <>{Math.round(shop.promo.percent)}% Off<br />Your Order</>, cta: 'See the Offer', link: href('promo'), image: banners.second });
   }
   slides.push(
     shop?.freeDeliveryOver
@@ -181,22 +184,10 @@ function HeroCarousel() {
   );
 }
 
-function useCountdown(endsAt) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!endsAt) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-  const left = Math.max(0, new Date(endsAt).getTime() - now);
-  return { days: Math.floor(left / 86400000), hours: Math.floor(left / 3600000) % 24, minutes: Math.floor(left / 60000) % 60, seconds: Math.floor(left / 1000) % 60, over: left === 0 };
-}
-
 function PromoSection({ products, categories }) {
   const { shop } = useShop();
   const promo = shop?.promo;
   const time = useCountdown(promo?.endsAt);
-  const [copied, setCopied] = useState(false);
   const onSale = useMemo(() => products.filter((p) => p.onSale).sort((a, b) => b.listPrice - b.price - (a.listPrice - a.price)).slice(0, 4), [products]);
   // Two rooms with their real starting price and a photo of one of their pieces.
   const rooms = useMemo(
@@ -204,81 +195,20 @@ function PromoSection({ products, categories }) {
       categories.slice(0, 2).map((category) => {
         const items = products.filter((p) => p.category === category);
         const cover = items.find((p) => p.featured && p.images[0]) ?? items.find((p) => p.images[0]);
-        return { category, from: Math.min(...items.map((p) => p.price)), count: items.length, image: cover?.images[0] ?? null, name: cover?.name ?? category };
+        return { category, from: Math.min(...items.map((p) => p.price)), count: items.length, image: cover?.images[0] ?? null, fallback: standInImage(cover?.name ?? category, category) };
       }).filter((room) => room.count),
     [products, categories],
   );
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(promo.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard blocked: the code is on screen to type.
-    }
-  };
-
   return (
     <section aria-labelledby="offers" className="mt-10 px-5 md:mt-16 md:px-0">
-      <SectionHeader id="offers" title="Special Offers" action={onSale.length ? 'See all' : null} onAction={() => go('shop', null, { sale: '1' })} />
+      <SectionHeader id="offers" title="Special Offers" action={onSale.length || promo ? 'See all offers' : null} onAction={() => go('promo')} />
       <div className="grid gap-3 md:grid-cols-5 md:grid-rows-2 md:gap-5">
-        {promo && !time.over ? (
-          <div className="relative overflow-hidden rounded-[28px] bg-[#2B1C12] p-6 text-white md:col-span-3 md:row-span-2 md:p-10">
-            <div className="absolute -right-16 -top-16 size-56 rounded-full bg-accent/25" aria-hidden="true" />
-            <div className="absolute -bottom-20 right-20 size-40 rounded-full bg-accent/15" aria-hidden="true" />
-            <div className="relative">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-200">
-                <Tag className="size-3.5" aria-hidden="true" /> Limited-time offer
-              </span>
-              <p className="mt-4 text-4xl font-extrabold tracking-tight md:text-6xl">
-                {Math.round(promo.percent)}% <span className="text-brand-400">off</span>
-              </p>
-              <p className="mt-2 max-w-md text-[15px] text-[#D9C9B8]">
-                {promo.minSubtotal ? `On orders over ${money(promo.minSubtotal)}. ` : 'On your whole order. '}Enter the code at checkout.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button type="button" onClick={copy} className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-dashed border-brand-300/70 bg-white/5 px-5 font-mono text-[15px] font-bold tracking-widest text-white hover:bg-white/10">
-                  {promo.code}
-                  {copied ? <Check className="size-4 text-brand-300" aria-hidden="true" /> : <Copy className="size-4 text-brand-300" aria-hidden="true" />}
-                  <span className="sr-only">{copied ? 'Copied' : 'Copy code'}</span>
-                </button>
-                <a href="#shop" className="inline-flex h-12 items-center rounded-xl bg-white px-6 text-[15px] font-semibold text-ink hover:bg-brand-50">
-                  Shop now
-                </a>
-              </div>
-              <dl className="mt-7 flex gap-2.5" aria-label="Offer ends in">
-                {[
-                  ['Days', time.days],
-                  ['Hours', time.hours],
-                  ['Mins', time.minutes],
-                  ['Secs', time.seconds],
-                ].map(([label, value]) => (
-                  <div key={label} className="w-16 rounded-2xl bg-white/10 py-2.5 text-center">
-                    <dd className="text-xl font-bold tabular-nums">{String(value).padStart(2, '0')}</dd>
-                    <dt className="text-[11px] text-[#C4AF9B]">{label}</dt>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        ) : (
-          <div className="relative overflow-hidden rounded-[28px] bg-[#2B1C12] p-6 text-white md:col-span-3 md:row-span-2 md:p-10">
-            <div className="absolute -right-16 -top-16 size-56 rounded-full bg-accent/25" aria-hidden="true" />
-            <div className="relative max-w-md">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-200">
-                <Truck className="size-3.5" aria-hidden="true" /> Delivery
-              </span>
-              <p className="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">{shop?.freeDeliveryOver ? <>Free delivery over <span className="text-brand-400">{money(shop.freeDeliveryOver)}</span></> : <>Delivered to <span className="text-brand-400">your door</span></>}</p>
-              <p className="mt-3 text-[15px] text-[#D9C9B8]">{shop?.deliveryFee ? `Delivery is ${money(shop.deliveryFee)}${shop.freeDeliveryOver ? ` under ${money(shop.freeDeliveryOver)}` : ''}, or pick up from our store for free.` : 'Choose delivery or pick-up from our store at checkout.'}</p>
-              <a href="#shop" className="mt-6 inline-flex h-12 items-center rounded-xl bg-white px-6 text-[15px] font-semibold text-ink hover:bg-brand-50">Shop now</a>
-            </div>
-          </div>
-        )}
+        {promo && !time.over ? <PromoCard promo={promo} time={time} className="md:col-span-3 md:row-span-2" /> : <DeliveryCard shop={shop} className="md:col-span-3 md:row-span-2" />}
         <div className="grid grid-cols-2 gap-3 md:col-span-2 md:row-span-2 md:grid-cols-1 md:gap-5">
           {rooms.map((room) => (
             <a key={room.category} href={href('shop', null, { c: room.category })} className="group relative flex min-h-[168px] flex-col justify-end overflow-hidden rounded-[24px] bg-sand p-4 text-white md:min-h-0 md:p-6">
-              {room.image ? <img src={room.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : null}
+              {room.image ? <SafeImage src={room.image} fallback={room.fallback} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : null}
               <span className="absolute inset-0 bg-gradient-to-t from-[#2B1C12]/80 via-[#2B1C12]/25 to-transparent" aria-hidden="true" />
               <span className="relative">
                 <span className="block text-[17px] font-bold leading-tight md:text-xl">{room.category}</span>
@@ -291,7 +221,7 @@ function PromoSection({ products, categories }) {
       </div>
       {onSale.length ? (
         <div className="mt-5">
-          <h3 className="mb-3 text-[15px] font-semibold">On sale now</h3>
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-[15px] font-semibold">On sale now</h3><a href="#promo" className="text-sm font-semibold text-brand-700 hover:text-brand-900">See all</a></div>
           <ProductGrid products={onSale} />
         </div>
       ) : null}
@@ -309,17 +239,41 @@ function Stars({ rating, className = 'size-4' }) {
   );
 }
 
-function Testimonials() {
-  const { content } = useShop();
+function Testimonials({ reviewRequested }) {
+  const { content, customer } = useShop();
   const list = content?.testimonials ?? [];
   const rail = useRef(null);
-  if (!list.length) return null;
+  const [writing, setWriting] = useState(false);
+  const close = useCallback(() => setWriting(false), []);
+  const section = useRef(null);
+  useEffect(() => {
+    if (!reviewRequested || !customer) return;
+    section.current?.scrollIntoView({ block: 'start' });
+    setWriting(true);
+    window.history.replaceState(null, '', '#home');
+  }, [reviewRequested, customer]);
   const rated = list.filter((t) => t.rating);
   const average = rated.length ? rated.reduce((sum, t) => sum + t.rating, 0) / rated.length : null;
   const scroll = (dir) => rail.current?.scrollBy({ left: dir * rail.current.clientWidth * 0.85, behavior: 'smooth' });
+  const write = () => (customer ? setWriting(true) : go('login', null, { next: 'review' }));
+
+  const invite = (
+    <div className={`flex flex-col justify-between rounded-3xl bg-brand-700 p-6 text-white md:p-7 ${list.length ? 'w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-2.5rem)/3)]' : ''}`}>
+      <div>
+        <span className="grid size-12 place-items-center rounded-2xl bg-white/15">
+          <MessageSquareHeart className="size-6" aria-hidden="true" />
+        </span>
+        <p className="mt-4 text-xl font-bold leading-snug">{list.length ? 'Bought from us?' : 'Be the first to review us'}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-white/80">Tell other shoppers how your furniture looks at home and how delivery went. Our team checks each review before it goes up.</p>
+      </div>
+      <button type="button" onClick={write} className="mt-6 inline-flex h-12 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 text-[15px] font-semibold text-brand-800 hover:bg-brand-50">
+        <Star className="size-4" aria-hidden="true" /> {customer ? 'Write a review' : 'Sign in to write a review'}
+      </button>
+    </div>
+  );
 
   return (
-    <section aria-labelledby="testimonials" className="mt-12 md:mt-20">
+    <section ref={section} aria-labelledby="testimonials" className="mt-12 scroll-mt-24 md:mt-20">
       <div className="mb-4 flex items-end justify-between gap-4 px-5 md:mb-6 md:px-0">
         <div>
           <h2 id="testimonials" className="text-lg font-bold tracking-tight md:text-2xl">What our customers say</h2>
@@ -328,35 +282,57 @@ function Testimonials() {
               <Stars rating={Math.round(average)} className="size-3.5" />
               <span><span className="font-semibold text-ink">{average.toFixed(1)}</span> from {rated.length} {rated.length === 1 ? 'review' : 'reviews'}</span>
             </p>
-          ) : null}
+          ) : (
+            <p className="mt-1 text-sm text-muted">Real reviews from people who bought from us.</p>
+          )}
         </div>
-        {list.length > 1 ? (
+        {list.length > 2 ? (
           <div className="hidden gap-2 md:flex">
             <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid size-10 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronLeft className="size-5" aria-hidden="true" /></button>
             <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid size-10 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronRight className="size-5" aria-hidden="true" /></button>
           </div>
         ) : null}
       </div>
-      <ul ref={rail} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-1 md:gap-5 md:scroll-px-0 md:px-0">
-        {list.map((t) => (
-          <li key={t.id} className="flex w-[84%] shrink-0 snap-start flex-col rounded-3xl bg-cream p-5 ring-1 ring-line/70 sm:w-[48%] md:p-7 lg:w-[calc((100%-2.5rem)/3)]">
-            <Quote className="size-7 fill-brand-200 text-brand-200" aria-hidden="true" />
-            {t.rating ? <Stars rating={t.rating} className="mt-3 size-4" /> : null}
-            <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-ink/85">“{t.quote}”</blockquote>
-            <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white" aria-hidden="true">{initials(t.name)}</span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{t.name}</p>
-                <p className="truncate text-xs text-muted">
-                  {t.location}
-                  {t.location && t.productName ? ' · ' : ''}
-                  {t.productName ? <a href={href('product', t.productId)} className="text-brand-700 hover:underline">{t.productName}</a> : null}
-                </p>
+      {list.length ? (
+        <ul ref={rail} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-1 md:gap-5 md:scroll-px-0 md:px-0">
+          {list.map((t) => (
+            <li key={t.id} className="flex w-[84%] shrink-0 snap-start flex-col rounded-3xl bg-cream p-5 ring-1 ring-line/70 sm:w-[48%] md:p-7 lg:w-[calc((100%-2.5rem)/3)]">
+              <Quote className="size-7 fill-brand-200 text-brand-200" aria-hidden="true" />
+              {t.rating ? <Stars rating={t.rating} className="mt-3 size-4" /> : null}
+              <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-ink/85">“{t.quote}”</blockquote>
+              <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white" aria-hidden="true">{initials(t.name)}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{t.name}</p>
+                  <p className="truncate text-xs text-muted">
+                    {t.location}
+                    {t.location && t.productName ? ' · ' : ''}
+                    {t.productName ? <a href={href('product', t.productId)} className="text-brand-700 hover:underline">{t.productName}</a> : null}
+                  </p>
+                </div>
               </div>
+            </li>
+          ))}
+          <li className="contents">{invite}</li>
+        </ul>
+      ) : (
+        <div className="px-5 md:px-0">
+          <div className="grid overflow-hidden rounded-3xl bg-brand-700 md:grid-cols-[1.1fr_1fr]">
+            <div className="[&>div]:rounded-none">{invite}</div>
+            <div className="hidden items-center gap-4 bg-brand-800/60 p-8 text-white md:flex">
+              {[5, 4, 5].map((n, i) => (
+                <div key={i} className={`flex-1 rounded-2xl bg-white/10 p-4 ${i === 1 ? 'translate-y-4' : ''}`} aria-hidden="true">
+                  <Stars rating={n} className="size-3.5" />
+                  <div className="mt-3 h-2 rounded-full bg-white/25" />
+                  <div className="mt-2 h-2 w-4/5 rounded-full bg-white/20" />
+                  <div className="mt-2 h-2 w-3/5 rounded-full bg-white/15" />
+                </div>
+              ))}
             </div>
-          </li>
-        ))}
-      </ul>
+          </div>
+        </div>
+      )}
+      <ReviewSheet open={writing} onClose={close} />
     </section>
   );
 }

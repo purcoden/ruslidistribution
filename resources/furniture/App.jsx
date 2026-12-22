@@ -14,6 +14,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { ContactPage } from './pages/ContactPage';
 import { ArticlePage, ArticlesPage } from './pages/ArticlesPage';
 import { HomePage } from './pages/HomePage';
+import { PromoPage } from './pages/PromoPage';
 import { ProductPage } from './pages/ProductPage';
 import { ShopPage } from './pages/ShopPage';
 import { WishlistPage } from './pages/WishlistPage';
@@ -38,6 +39,8 @@ function Page({ route }) {
       return <CheckoutPage />;
     case 'account':
       return <AccountPage tab={param} />;
+    case 'promo':
+      return <PromoPage query={query} />;
     case 'articles':
       return <ArticlesPage query={query} />;
     case 'article':
@@ -52,7 +55,7 @@ function Page({ route }) {
     case 'reset':
       return <AuthPage mode={page} query={query} />;
     default:
-      return <HomePage />;
+      return <HomePage query={query} />;
   }
 }
 

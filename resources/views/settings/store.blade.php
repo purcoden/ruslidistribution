@@ -74,5 +74,57 @@
             </form>
         @endif
     </section>
+    <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="sales-title">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="sales-title" class="font-semibold">Products on sale</h2>
+            <p class="text-sm text-muted">A percentage off a product's price for some days, on the web shop, the cashier and orders. The shop lists them on its promo page with the old price crossed out.</p>
+        </div>
+        @if ($sales->isEmpty())
+            <p class="px-5 py-4 text-sm text-muted">No products on sale.</p>
+        @else
+            <ul class="divide-y divide-line">
+                @foreach ($sales as $product)
+                    @php
+                        $live = $product->salePercentOn() !== null;
+                        $ended = $product->sale_ends_on && $product->sale_ends_on->isBefore(today());
+                        $status = $live ? 'On sale' : ($ended ? 'Ended' : 'Starts '.$product->sale_starts_on?->format('j M'));
+                    @endphp
+                    <li class="flex items-center justify-between gap-4 px-5 py-3.5">
+                        <div class="min-w-0">
+                            <p class="truncate font-medium">{{ $product->name }}</p>
+                            <p class="text-sm text-muted">
+                                {{ \App\Modules\Sales\Support\PriceRule::percent($product->sale_percent) }} off
+                                @if ($product->sale_starts_on) · from {{ $product->sale_starts_on->format('j M Y') }} @endif
+                                @if ($product->sale_ends_on) · until {{ $product->sale_ends_on->format('j M Y') }} @else · no end date @endif
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-3">
+                            <x-status :tone="$live ? 'success' : 'neutral'">{{ $status }}</x-status>
+                            @if ($canUpdate)
+                                <form method="POST" action="{{ route('settings.store.sales.destroy', $product) }}" data-confirm-title="End the sale on {{ e($product->name) }}?" data-confirm-message="It goes back to its normal price straight away." data-confirm-ok="End sale" data-danger data-loading-text="Ending…">
+                                    @csrf @method('DELETE')
+                                    <button class="min-h-11 rounded-lg border border-line px-3 text-sm font-medium hover:bg-canvas">End</button>
+                                </form>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        @if ($canUpdate)
+            <form method="POST" action="{{ route('settings.store.sales.store') }}" class="grid gap-4 border-t border-line p-5" data-no-confirm data-loading-text="Saving…" data-error-title="Check the sale">
+                @csrf
+                <h3 class="text-sm font-semibold">Put a product on sale</h3>
+                <x-select name="product_id" label="Product" required :options="$saleProducts" placeholder="Choose a product" hint="Choosing one already on sale changes its sale." />
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <x-field name="sale_percent" label="Discount (%)" type="number" min="0.01" max="90" step="0.01" inputmode="decimal" required placeholder="e.g. 20" />
+                    <x-field name="sale_starts_on" label="From" type="date" hint="Empty: today." />
+                    <x-field name="sale_ends_on" label="Until (last day)" type="date" hint="Empty: until you end it." />
+                </div>
+                <p class="text-xs text-muted">Only mark down from the price the product normally sells at, so the crossed-out price is genuine.</p>
+                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save sale</button></div>
+            </form>
+        @endif
+    </section>
 </div>
 @endsection

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { ArticleBody, ArticleCard, ArticleMeta } from '../components/Articles';
+import { SafeImage } from '../components/SafeImage';
 import { EmptyState, PageBar, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { banners } from '../lib/demoImages';
@@ -58,7 +59,7 @@ export function ArticlesPage({ query }) {
           <>
             <a href={href('article', lead.slug)} className="group mt-4 grid overflow-hidden rounded-[28px] bg-cream ring-1 ring-line/70 md:mt-8 md:grid-cols-2 anim-fade-up">
               <div className="aspect-[16/10] overflow-hidden bg-sand md:aspect-auto md:min-h-[360px]">
-                <img src={lead.cover ?? banners.second} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <SafeImage src={lead.cover} fallback={banners.second} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
               </div>
               <div className="flex flex-col justify-center p-5 md:p-10">
                 {lead.category ? <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">{lead.category}</p> : null}
@@ -114,7 +115,7 @@ export function ArticlePage({ slug }) {
   return (
     <article className="pb-14">
       <div className="relative md:mx-auto md:mt-8 md:max-w-5xl md:px-6">
-        <img src={article.cover ?? banners.second} alt="" className="aspect-[4/3] w-full object-cover md:aspect-[21/9] md:rounded-[28px]" />
+        <SafeImage src={article.cover} fallback={banners.second} className="aspect-[4/3] w-full object-cover md:aspect-[21/9] md:rounded-[28px]" />
         <button type="button" onClick={() => back('articles')} aria-label="Back" className="absolute left-4 top-[max(env(safe-area-inset-top),16px)] grid size-11 place-items-center rounded-full bg-white/95 text-ink shadow-sm md:hidden">
           <ArrowLeft className="size-5" aria-hidden="true" />
         </button>
