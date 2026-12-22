@@ -22,7 +22,7 @@
             <span class="text-[11px] uppercase tracking-wider text-brand-mute">Our businesses</span>
             <ul class="flex flex-wrap items-center gap-3">
                 @foreach ($companies as $company)
-                    <li><img src="{{ asset($company->logo_path) }}" alt="{{ $company->name }}" class="h-20 w-auto rounded-xl shadow-lg"></li>
+                    <li><img src="{{ asset($company->logo_path) }}" alt="{{ $company->name }}" class="h-28 w-auto rounded-2xl shadow-lg"></li>
                 @endforeach
             </ul>
         </div>

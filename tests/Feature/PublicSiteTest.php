@@ -71,4 +71,15 @@ class PublicSiteTest extends TestCase
         $this->assertStringStartsWith('https://', url('/ana-food'));
         $this->assertStringStartsWith('https://', asset('build/app.css'));
     }
+
+    public function test_landing_page_shows_contact_details_and_hides_blank_ones(): void
+    {
+        config(['group.contact' => ['address' => '1 Test Street, Sydney NSW 2000', 'phone' => '+61 2 0000 0000', 'email' => '']]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('1 Test Street, Sydney NSW 2000')
+            ->assertSee('href="tel:+61200000000"', false)
+            ->assertDontSee('mailto:', false);
+    }
 }
