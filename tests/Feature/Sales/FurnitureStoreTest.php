@@ -189,20 +189,28 @@ class FurnitureStoreTest extends TestCase
         $this->postJson(route('store.api.enquiry'), ['fullName' => 'Alex', 'email' => 'alex@home.test', 'phone' => '0400 111 222'])->assertJsonValidationErrors('businessName');
     }
 
-    public function test_the_demo_catalogue_adds_the_design_range_once_with_photos(): void
+    public function test_the_demo_catalogue_adds_each_category_once_with_real_photos(): void
     {
         Storage::fake('public');
         $this->seed(AnaFurnitureCatalogSeeder::class);
-        $this->seed(AnaFurnitureCatalogSeeder::class);
-
         $furn = $this->company('FURN');
         $armchair = Product::query()->where('company_id', $furn->id)->where('name', 'Modern Armchair')->firstOrFail();
-        $this->assertSame(7, Product::query()->where('company_id', $furn->id)->count()); // the sofa from setUp + 6
+        $firstPhoto = $armchair->photos()->value('path');
+
+        $this->seed(AnaFurnitureCatalogSeeder::class);
+
+        $products = Product::query()->where('company_id', $furn->id)->whereHas('variants', fn ($q) => $q->where('sku', 'like', 'ANAF-%'))->with('category')->get();
+        $this->assertSame(62, $products->count());
+        foreach (['Sofa', 'Chair', 'Table', 'Bed', 'Storage', 'Lighting'] as $category) {
+            $this->assertGreaterThanOrEqual(6, $products->where('category.name', $category)->count(), $category);
+        }
         $this->assertTrue($armchair->web_visible && $armchair->has_variants);
-        $this->assertSame(['Green', 'Beige', 'Grey', 'Brown'], $armchair->variants()->orderBy('sort')->get()->pluck('options.Colour')->all());
-        $this->assertSame(2, $armchair->photos()->count());
-        Storage::disk('public')->assertExists($armchair->photos()->first()->path);
-        $this->assertFileExists(resource_path('furniture/assets/images/modern-armchair.jpg'));
+        $this->assertSame(['Grey', 'Green', 'Beige', 'Brown'], $armchair->variants()->orderBy('sort')->get()->pluck('options.Colour')->all());
+        // Running again swaps in the current photo rather than adding another.
+        $this->assertSame(1, $armchair->photos()->count());
+        Storage::disk('public')->assertMissing($firstPhoto);
+        Storage::disk('public')->assertExists($armchair->photos()->value('path'));
+        $this->assertSame(62, count(glob(database_path('seeders/furniture/*.jpg'))));
 
         $item = collect($this->getJson(route('furniture.api.catalog'))->json('products'))->firstWhere('sku', 'ANAF-ARM-GRN');
         $this->assertSame(['width' => 78, 'height' => 80, 'depth' => 75], $item['dimensions']);

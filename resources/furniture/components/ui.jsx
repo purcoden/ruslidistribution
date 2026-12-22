@@ -80,7 +80,7 @@ export function Stepper({ value, onChange, min = 1, max = 99, size = 'md', label
   );
 }
 
-export function Field({ label, error, hint, type = 'text', className = '', inputClassName = '', textarea = false, ...props }) {
+export function Field({ label, error, hint, icon: Icon, type = 'text', className = '', inputClassName = '', textarea = false, ...props }) {
   const id = useId();
   const [shown, setShown] = useState(false);
   const isPassword = type === 'password';
@@ -91,12 +91,13 @@ export function Field({ label, error, hint, type = 'text', className = '', input
         {label}
       </label>
       <div className="relative">
+        {Icon ? <Icon className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden="true" /> : null}
         <Input
           id={id}
           type={isPassword && shown ? 'text' : type}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-          className={`w-full rounded-2xl border bg-white px-4 text-[15px] text-ink placeholder:text-muted/70 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${textarea ? 'min-h-28 py-3' : 'h-12'} ${isPassword ? 'pr-12' : ''} ${error ? 'border-red-400' : 'border-line'} ${inputClassName}`}
+          className={`w-full rounded-xl border bg-white px-4 text-[15px] text-ink placeholder:text-muted/70 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${textarea ? 'min-h-28 py-3' : 'h-12'} ${Icon ? 'pl-11' : ''} ${isPassword ? 'pr-12' : ''} ${error ? 'border-red-400' : 'border-line'} ${inputClassName}`}
           {...props}
         />
         {isPassword ? (
