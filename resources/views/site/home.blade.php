@@ -14,7 +14,7 @@
                 <img src="{{ asset(config('group.logo')) }}" alt="" class="size-10 rounded-[10px] object-contain">
                 <img src="{{ asset('images/brand/rusli-wordmark.png') }}" alt="{{ config('group.short_name') }}" class="h-8 w-auto">
             </a>
-            <div class="flex items-center gap-1"><a href="/store/login" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-canvas">Trade customers</a>
+            <div class="flex items-center gap-1"><a href="{{ route('store.app') }}#account" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-canvas">Trade customers</a>
             <a href="{{ route('login') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">Staff sign in</a></div>
         </div>
     </header>
@@ -31,11 +31,26 @@
             <ul class="grid gap-4 md:grid-cols-3">
                 @foreach ($companies as $company)
                     @php($copy = $businesses[$company->code] ?? null)
-                    <li class="flex flex-col rounded-2xl border border-line p-6">
+                    @php($shop = $company->code === $storeCompany)
+                    <li @class(['relative flex flex-col rounded-2xl border p-6', 'border-line', 'transition hover:border-brand-600 hover:shadow-sm focus-within:border-brand-600' => $shop])>
                         <img src="{{ asset($company->logo_path) }}" alt="" class="h-24 w-auto self-start object-contain">
-                        <h3 class="mt-5 text-xl font-bold tracking-tight">{{ $company->name }}</h3>
+                        <h3 class="mt-5 text-xl font-bold tracking-tight">
+                            @if ($shop)
+                                {{-- The whole card opens the shop. --}}
+                                <a href="{{ route('store.app') }}" class="after:absolute after:inset-0 after:rounded-2xl focus:outline-none">{{ $company->name }}</a>
+                            @else
+                                {{ $company->name }}
+                            @endif
+                        </h3>
                         @if ($copy)
                             <p class="mt-1.5 flex-1 leading-relaxed text-muted">{{ $copy['summary'] }}</p>
+                        @endif
+                        @if ($shop)
+                            <p class="mt-5 inline-flex items-center gap-1.5 self-start rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+                                Shop online
+                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                            </p>
+                        @elseif ($copy)
                             <p class="mt-5 inline-flex items-center gap-2 self-start rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-muted">
                                 <span class="size-1.5 rounded-full bg-accent" aria-hidden="true"></span>{{ $copy['channel'] }}
                             </p>
