@@ -1,0 +1,65 @@
+@import "tailwindcss" source("./");
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Colours taken from the ANA Furniture logo: the armchair orange and the cream card. */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #FFF6ED;
+  --color-brand-100: #FDE9D5;
+  --color-brand-200: #FAD0A9;
+  --color-brand-300: #F7AE6E;
+  --color-brand-400: #F38B34;
+  --color-brand-500: #F06C00;
+  --color-brand-600: #D45A00;
+  --color-brand-700: #B84D04;
+  --color-brand-800: #943E08;
+  --color-brand-900: #6E300B;
+  --color-brand-950: #3B1906;
+
+  --color-cream: #FBF6F0;
+  --color-sand: #F3E8DB;
+  --color-ink: #2B1C12;
+  --color-muted: #7B6656;
+  --color-line: #EDE2D5;
+  --color-leaf: #5E7A45;
+
+  --shadow-card: 0 1px 2px rgb(43 28 18 / 0.04), 0 8px 24px -12px rgb(43 28 18 / 0.12);
+  --shadow-float: 0 18px 40px -18px rgb(43 28 18 / 0.35);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.anim-fade-up { animation: fade-up 0.45s cubic-bezier(.2,.7,.2,1) both; }
+.anim-sheet { animation: sheet-up 0.3s cubic-bezier(.2,.7,.2,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

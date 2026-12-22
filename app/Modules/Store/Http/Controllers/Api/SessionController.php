@@ -7,6 +7,7 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\SalesOrderService;
+use App\Modules\Store\Support\Shop;
 use App\Modules\Store\Support\StaffGate;
 use App\Modules\Store\Support\StorefrontPresenter;
 use App\Support\CompanyContext;
@@ -34,7 +35,9 @@ class SessionController extends Controller
             $profile = CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)->with('customer')->first();
             $customer = $profile ? $this->presenter->account($account, $profile, $company, $this->orders) : null;
         }
-        $staff = $this->staff->user($request);
+        // The furniture shop has no cashier screen: staff browse it like a shopper.
+        $staff = Shop::isRetail() ? null : $this->staff->user($request);
+        $retail = Shop::isRetail();
         // The home page advertises the promo code that ends soonest; without an end date there's nothing to count down to.
         $promo = PromoCode::query()->where('company_id', $company->id)->where('active', true)
             ->whereNotNull('valid_until')->where('valid_until', '>=', today())
@@ -50,15 +53,17 @@ class SessionController extends Controller
                 'name' => $company->name,
                 'legalName' => $company->legal_name,
                 'abn' => $company->formattedAbn(),
-                'phone' => $company->phone,
-                'email' => $company->email,
-                'address' => collect($company->addressLines())->implode(', '),
+                // The furniture shop falls back to the group's contact details until the company has its own.
+                'phone' => $company->phone ?: ($retail ? config('group.contact.phone') : null),
+                'email' => $company->email ?: ($retail ? config('group.contact.email') : null),
+                'address' => collect($company->addressLines())->implode(', ') ?: ($retail ? (string) config('group.contact.address') : ''),
                 'gstRegistered' => (bool) $company->gst_registered,
                 'pricesIncludeGst' => (bool) $company->prices_include_gst,
                 'gstRate' => CheckoutPricer::gstRate($company),
                 'deliveryFee' => (float) ($company->delivery_fee ?? 0),
                 'freeDeliveryOver' => $company->free_delivery_over !== null ? (float) $company->free_delivery_over : null,
-                'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $label])->values(),
+                'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $retail && $id === 'pickup' ? 'Pick up from our store' : $label])->values(),
+                'retail' => $retail,
                 'promo' => $promo ? [
                     'code' => $promo->code,
                     'label' => $promo->label(),
@@ -86,6 +91,9 @@ class SessionController extends Controller
         } elseif ($account?->isActive() && $account->company_id === $company->id) {
             $profile = CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)->first();
             $withPrices = $profile !== null;
+        } elseif (Shop::isRetail()) {
+            // Retail prices are public.
+            $withPrices = true;
         } elseif ($this->staff->user($request)?->can('pos.view')) {
             $withPrices = true;
         }

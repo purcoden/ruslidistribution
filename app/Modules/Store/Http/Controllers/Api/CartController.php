@@ -49,7 +49,7 @@ class CartController extends Controller
         $data = $request->validate(CartLines::rules() + [
             'promoCode' => ['nullable', 'string', 'max:30'],
             'deliveryMethod' => ['required', Rule::in(array_keys(CheckoutPricer::DELIVERY_METHODS))],
-            'paymentMethod' => ['required', Rule::in(array_keys(SalesOrderService::PAYMENT_METHODS))],
+            'paymentMethod' => ['required', Rule::in(array_keys(StorefrontPresenter::paymentMethods($this->orders, $company, $profile)))],
             'addressId' => ['nullable', 'integer', Rule::exists('customer_addresses', 'id')->where('customer_id', $profile->customer_id)->where('company_id', $company->id)],
             // A delivery goes to a saved address or to one typed at checkout.
             'address' => [Rule::requiredIf(fn () => $request->input('deliveryMethod') === 'delivery' && ! $request->filled('addressId')), 'nullable', 'string', 'max:250'],

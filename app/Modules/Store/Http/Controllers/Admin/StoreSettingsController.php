@@ -29,7 +29,7 @@ class StoreSettingsController extends Controller
             'company' => $this->context->current(),
             'promos' => PromoCode::query()->where('company_id', $this->context->id())->orderByDesc('active')->orderByDesc('id')->get(),
             'canUpdate' => $request->user()->can('pricing.update'),
-            'isStoreCompany' => $this->context->current()->code === config('store.company'),
+            'isStoreCompany' => in_array($this->context->current()->code, [config('store.company'), config('store.furniture.company')], true),
         ]);
     }
 

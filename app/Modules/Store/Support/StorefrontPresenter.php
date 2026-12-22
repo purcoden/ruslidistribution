@@ -20,6 +20,7 @@ use App\Modules\Sales\Support\PriceResolver;
 use App\Modules\Sales\Support\Receivables;
 use App\Modules\Sales\Support\SalesOrderService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Shapes records the way the web store's React code expects them (resources/storefront/types).
@@ -44,7 +45,7 @@ final class StorefrontPresenter
     {
         $variants = ProductVariant::query()->where('company_id', $company->id)
             ->whereHas('product', fn ($q) => $q->where('active', true)->where('web_visible', true)->where('type', 'stock'))
-            ->with(['product.units', 'product.category', 'product.brand', 'product.mainPhoto', 'barcodes'])
+            ->with(['product.units', 'product.category', 'product.brand', 'product.mainPhoto', 'product.photos', 'barcodes'])
             ->orderBy('sort')->orderBy('sku')->get()
             ->sortBy(fn ($v) => [$v->product->featured ? 0 : 1, $v->product->name, $v->sort])->values();
 
@@ -118,7 +119,20 @@ final class StorefrontPresenter
             'ingredients' => $product->ingredients,
             'allergenNote' => $product->allergens,
             'bestSeller' => (bool) $product->featured,
+            // Lets a shop group colours/sizes of one product and show its gallery and measurements.
+            'productId' => (string) $product->id,
+            'productName' => $product->name,
+            'options' => (object) ($variant->options ?? []),
+            'images' => $product->photos->map(fn ($photo) => self::localUrl(Storage::disk('public')->url($photo->path)))->values()->all(),
+            'dimensions' => ['width' => self::cm($variant->width_cm), 'height' => self::cm($variant->height_cm), 'depth' => self::cm($variant->length_cm)],
+            'weightKg' => $variant->weight_kg !== null ? (float) $variant->weight_kg : null,
+            'addedAt' => $product->created_at?->toDateString(),
         ];
+    }
+
+    private static function cm(mixed $value): ?float
+    {
+        return $value !== null && (float) $value > 0 ? (float) $value : null;
     }
 
     /**
@@ -187,9 +201,25 @@ final class StorefrontPresenter
             'creditRemaining' => $credit['remaining'],
             'owing' => Receivables::owed($profile),
             'overdue' => $credit['overdue'],
-            'paymentMethods' => collect($orders->paymentMethods($company, $customer))->map(fn ($label, $key) => ['id' => $key, 'label' => $label])->values()->all(),
+            'paymentMethods' => collect(self::paymentMethods($orders, $company, $profile))->map(fn ($label, $key) => ['id' => $key, 'label' => $label])->values()->all(),
             'addresses' => $customer->addresses->map(fn ($a) => ['id' => $a->id, 'label' => $a->label ?: 'Address', 'line' => $a->oneLine(), 'default' => (bool) $a->is_default])->values()->all(),
         ];
+    }
+
+    /**
+     * What this customer may pay with on the web, key => label. Retail shoppers pay up front:
+     * "on account" needs staff to give them their own payment term, the company default doesn't count.
+     *
+     * @return array<string, string>
+     */
+    public static function paymentMethods(SalesOrderService $orders, Company $company, CustomerProfile $profile): array
+    {
+        $methods = $orders->paymentMethods($company, $profile->customer);
+        if (Shop::isRetail() && ! $profile->payment_term_id) {
+            unset($methods['account']);
+        }
+
+        return $methods;
     }
 
     /**
@@ -265,7 +295,7 @@ final class StorefrontPresenter
             'partnerId' => $order->customer_id ? (string) $order->customer_id : 'walk-in',
             'storeName' => $order->customer?->name ?? 'Walk-in customer',
             'customerPhone' => (string) $order->customer?->phone,
-            'deliveryAddress' => $order->delivery_method === 'pickup' ? 'Warehouse pick-up' : (string) $order->delivery_address,
+            'deliveryAddress' => $order->delivery_method === 'pickup' ? (Shop::isRetail() ? 'Store pick-up' : 'Warehouse pick-up') : (string) $order->delivery_address,
             'customerTier' => $tier,
             'items' => $order->lines->map(fn ($l) => [
                 'productId' => (string) $l->variant_id,
@@ -286,13 +316,13 @@ final class StorefrontPresenter
             'shippingFee' => (float) $order->delivery_fee,
             'grandTotal' => (float) $order->total,
             'paymentMethod' => $order->payment_method ? (SalesOrderService::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method) : ($order->channel === 'pos' ? 'Paid at counter' : (string) $order->payment_term_name),
-            'deliveryMethod' => $order->channel === 'pos' ? 'Counter sale' : CheckoutPricer::DELIVERY_METHODS[$order->delivery_method] ?? 'Delivery',
+            'deliveryMethod' => $order->channel === 'pos' ? 'Counter sale' : ($order->delivery_method === 'pickup' && Shop::isRetail() ? 'Store pick-up' : CheckoutPricer::DELIVERY_METHODS[$order->delivery_method] ?? 'Delivery'),
             'notes' => $order->notes,
             'createdAt' => $order->created_at?->toIso8601String(),
             'customerReference' => $order->customer_reference,
             'invoices' => $invoices->map(fn ($i) => [
                 'number' => $i->number, 'total' => (float) $i->total, 'balance' => $i->balance(), 'dueDate' => $i->due_date?->toDateString(),
-                'url' => $staff ? route('sales.invoices.pdf', $i) : route('store.api.invoices.pdf', $i),
+                'url' => $staff ? route('sales.invoices.pdf', $i) : Shop::route('api.invoices.pdf', $i),
             ])->values()->all(),
             'receiptUrl' => $order->channel === 'pos' ? route('pos.receipt', $order) : null,
             'adminUrl' => $staff ? route('sales.orders.show', $order) : null,

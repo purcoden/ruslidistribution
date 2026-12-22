@@ -8,6 +8,7 @@ use App\Modules\Activity\Support\Notifier;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Store\Support\Shop;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
 use App\Support\CompanyContext;
@@ -43,7 +44,10 @@ class AuthController extends Controller
         if ($account->status === 'pending') {
             throw ValidationException::withMessages(['email' => 'Your account is waiting for approval. We’ll contact you once it’s ready.']);
         }
-        if (! $account->isActive() || $account->company_id !== $this->context->id()) {
+        if ($account->company_id !== $this->context->id()) {
+            throw ValidationException::withMessages(['email' => 'This account is for another of our shops. Please sign in there, or create an account here with a different email.']);
+        }
+        if (! $account->isActive()) {
             throw ValidationException::withMessages(['email' => 'This account is not active. Please contact us.']);
         }
 
@@ -68,6 +72,9 @@ class AuthController extends Controller
 
     public function register(Request $request): JsonResponse
     {
+        if (Shop::isRetail()) {
+            return $this->registerShopper($request);
+        }
         $company = $this->context->current();
         $data = $request->validate([
             'storeName' => ['required', 'string', 'max:190'],
@@ -109,6 +116,47 @@ class AuthController extends Controller
         $this->notifier->withPermission($company->id, 'customers.update', 'New trade account to approve', "{$data['storeName']} registered on the web store.", 'user', route('customers.accounts.index'));
 
         return response()->json(['ok' => true, 'message' => 'Thanks — we’ll review your details and contact you once your account is approved.']);
+    }
+
+    /**
+     * Retail shoppers: a private customer whose account works straight away, signed in on the spot.
+     * Orders are paid before dispatch, so there is nothing for staff to approve.
+     */
+    private function registerShopper(Request $request): JsonResponse
+    {
+        $company = $this->context->current();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
+            'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
+        ]);
+        $email = mb_strtolower($data['email']);
+
+        if (CustomerAccount::query()->where('email', $email)->exists()) {
+            throw ValidationException::withMessages(['email' => 'An account with this email already exists. Sign in, or reset your password.']);
+        }
+        // Someone we already sell to (in store or on account) gets their login linked by staff, never by a sign-up form.
+        if (Customer::query()->where('email', $email)->exists()) {
+            throw ValidationException::withMessages(['email' => 'We already have this email on file. Please contact us and we’ll set up your login.']);
+        }
+
+        $account = DB::transaction(function () use ($data, $email, $company) {
+            $customer = Customer::query()->create(['type' => 'individual', 'name' => $data['name'], 'contact_name' => $data['name'], 'email' => $email, 'phone' => $data['phone']]);
+            $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
+            $account = CustomerAccount::query()->create(['company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email, 'password' => $data['password']]);
+            $account->forceFill(['status' => 'active', 'decided_at' => now()])->save();
+
+            return $account;
+        });
+
+        $this->logger->log(ActivityEvent::CustomerCreated, "Shopper signed up on the {$company->name} online shop: {$data['name']} ({$email}).", [], null, $email, $company->id);
+
+        Auth::guard('customer')->login($account);
+        $request->session()->regenerate();
+        $account->forceFill(['last_login_at' => now()])->save();
+
+        return response()->json(['ok' => true, 'signedIn' => true, 'message' => "Welcome to {$company->name}, {$data['name']}."]);
     }
 
     public function forgot(Request $request): JsonResponse
