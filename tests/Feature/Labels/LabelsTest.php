@@ -10,6 +10,7 @@ use App\Modules\Labels\Models\LabelReprint;
 use App\Modules\Labels\Models\LabelTemplate;
 use App\Modules\Labels\Support\BarcodeSymbol;
 use App\Modules\Labels\Support\LabelSheet;
+use App\Modules\Labels\Support\LabelText;
 use App\Support\Enums\ActivityEvent;
 use App\Support\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,6 +84,26 @@ class LabelsTest extends TestCase
         $sheet->addItem($variant, $variant->product->units->firstWhere('name', 'Carton'), null, 1);
         $this->assertSame('$52.80', $sheet->labels()[0]['price']);
         $this->assertSame('Carton · 4 Pcs', $sheet->labels()[0]['pack']);
+    }
+
+    public function test_long_names_wrap_shrink_or_shorten_to_fit_and_the_size_is_not_repeated(): void
+    {
+        $name = 'Bangka White Peppercorns — 600g';
+
+        $this->assertSame(['name_lines' => [$name], 'name_size' => 9.5], LabelText::fit($name, 400, 9.5, 2));
+        $this->assertSame(['Bangka White Peppercorns —', '600g'], LabelText::fit($name, 167, 9.5, 2)['name_lines']);
+        $this->assertSame(['Bangka White', 'Peppercorns — 600g'], LabelText::fit($name, 125, 9.5, 2)['name_lines']);
+
+        $fit = LabelText::fit($name, 90, 6, 1);
+        $this->assertSame(5.0, $fit['name_size'], 'Shrinks to the smallest size first.');
+        $this->assertCount(1, $fit['name_lines']);
+        $this->assertStringEndsWith('…', $fit['name_lines'][0]);
+
+        $this->rice->product->update(['name' => 'Jasmine rice 5kg']);
+        $sheet = new LabelSheet($this->template('shelf'), $this->company('SHOP'));
+        $sheet->addItem($this->variant(), null, null, 1);
+        $this->assertSame('', $sheet->labels()[0]['detail'], '"5 kg" is already in the name.');
+        $this->assertNotEmpty($sheet->pdf()->output());
     }
 
     public function test_item_stickers_have_no_price_unless_the_template_asks_and_show_the_batch(): void

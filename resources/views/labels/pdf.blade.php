@@ -2,7 +2,6 @@
     $t = $template;
     $pad = $style['pad'];
     $innerW = $t->label_width - 2 * $pad;
-    $lines = $t->label_height < 30 ? 1 : 2;
     $mm = fn ($v) => round($v, 3).'mm';
 @endphp
 <!DOCTYPE html>
@@ -18,7 +17,7 @@
     .label { position: absolute; overflow: hidden; }
     .outline { border: 0.1mm dashed #999; }
     .abs { position: absolute; }
-    .name { font-weight: bold; line-height: 1.25; overflow: hidden; }
+    .name { font-weight: bold; line-height: 1.2; white-space: nowrap; }
     .line { line-height: 1.2; white-space: nowrap; overflow: hidden; }
     .bar { position: absolute; top: 0; background: #000; }
     .code { text-align: center; letter-spacing: 0.3pt; line-height: 1.2; }
@@ -50,7 +49,10 @@
                     <div class="abs name" style="left: {{ $mm($pad) }}; top: {{ $mm($pad + $style['small'] * 0.45) }}; width: {{ $mm($innerW) }}; font-size: {{ min($style['bin'], $innerW / max(1, mb_strlen($label['bin'])) * 4.2) }}pt; white-space: nowrap;">{{ $label['bin'] }}</div>
                 @else
                     <div class="abs" style="left: {{ $mm($pad) }}; top: {{ $mm($pad) }}; width: {{ $mm($innerW) }};">
-                        <div class="name" style="font-size: {{ $style['name'] }}pt; max-height: {{ $style['name'] * 1.3 * $lines }}pt;">{{ $label['name'] }}</div>
+                        {{-- One unclipped block per line: clipping a wrapped name to a height cut its last line in half in dompdf. --}}
+                        @foreach ($label['name_lines'] as $nameLine)
+                            <div class="name" style="font-size: {{ $label['name_size'] }}pt;">{{ $nameLine }}</div>
+                        @endforeach
                         @if ($label['detail'])<div class="line" style="font-size: {{ $style['small'] }}pt;">{{ $label['detail'] }}</div>@endif
                         @if ($label['pack'])<div class="line" style="font-size: {{ $style['small'] }}pt; font-weight: bold;">{{ $label['pack'] }}</div>@endif
                         @if ($t->kind !== 'shelf')<div class="line" style="font-size: {{ $style['small'] }}pt;">{{ $label['sku'] }}</div>@endif

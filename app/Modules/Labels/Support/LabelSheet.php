@@ -37,7 +37,7 @@ final class LabelSheet
 
         $label = [
             'name' => $product->name,
-            'detail' => implode(' · ', array_filter([$variant->optionLabel(), $factor === 1 ? $variant->contentLabel() : null])),
+            'detail' => $this->detail($product->name, [$variant->optionLabel(), $factor === 1 ? $variant->contentLabel() : null]),
             'sku' => $variant->sku,
             'symbol' => $code ? BarcodeSymbol::for($code) : null,
             'price' => $showPrice ? Money::format($price) : null,
@@ -100,6 +100,13 @@ final class LabelSheet
             'bin' => max(10, min(40, $h * 0.7)),
         ];
 
+        $nameWidth = ($t->label_width - 2 * $style['pad']) * 72 / 25.4;
+        $nameLines = $h < 30 ? 1 : 2;
+        $pages = array_map(fn (array $page) => array_map(
+            fn (array $label) => isset($label['name']) ? $label + LabelText::fit($label['name'], $nameWidth, $style['name'], $nameLines) : $label,
+            $page,
+        ), $pages);
+
         return Pdf::loadView('labels.pdf', ['template' => $t, 'pages' => $pages, 'style' => $style, 'outline' => $outline])
             ->setPaper([0, 0, $t->page_width * 72 / 25.4, $t->page_height * 72 / 25.4]);
     }
@@ -107,6 +114,18 @@ final class LabelSheet
     /**
      * @param  array<string, mixed>  $label
      */
+    /**
+     * Option and size, minus what the product name already says ("… — 600g" needs no "600 g" under it).
+     *
+     * @param  list<?string>  $parts
+     */
+    private function detail(string $name, array $parts): string
+    {
+        $squash = fn (string $text) => mb_strtolower(preg_replace('/\s+/u', '', $text));
+
+        return implode(' · ', array_filter($parts, fn (?string $part) => filled($part) && ! str_contains($squash($name), $squash($part))));
+    }
+
     private function push(array $label, int $copies): void
     {
         for ($i = 0; $i < $copies && ! $this->isFull(); $i++) {
