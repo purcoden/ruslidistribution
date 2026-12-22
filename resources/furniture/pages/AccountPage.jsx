@@ -118,7 +118,7 @@ function Orders() {
                   const found = variants.get(item.productId);
                   return (
                     <div key={item.productId} className="size-12 overflow-hidden rounded-xl bg-sand ring-2 ring-white">
-                      <ProductImage src={found?.product.images[0]} alt="" category={found?.product.category} />
+                      <ProductImage src={found?.product.images[0]} alt="" name={found?.product.name} category={found?.product.category} />
                     </div>
                   );
                 })}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, MailCheck } from 'lucide-react';
-import { HeroArt } from '../components/HeroArt';
+import { banners } from '../lib/demoImages';
 import { Button, Field } from '../components/ui';
 import { api, assets } from '../lib/api';
 import { back, go } from '../lib/route';
@@ -18,12 +18,13 @@ export function AuthPage({ mode, query }) {
   const copy = COPY[mode];
   return (
     <div className="min-h-[calc(100dvh-5rem)] md:grid md:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-brand-100 p-12 md:flex lg:p-16">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-800">{shop?.name ?? 'ANA Furniture'}</p>
+      <div className="relative hidden overflow-hidden bg-brand-800 p-12 text-white md:flex md:flex-col lg:p-16">
+        <img src={banners.armchair} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_50%]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/5 to-transparent" aria-hidden="true" />
+        <div className="relative">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/80">{shop?.name ?? 'ANA Furniture'}</p>
           <p className="mt-4 max-w-md text-4xl font-bold leading-tight tracking-tight lg:text-5xl">Furniture that makes a house feel like home.</p>
         </div>
-        <HeroArt className="mx-auto w-full max-w-lg" />
       </div>
       <div className="flex flex-col px-5 pb-12 pt-[max(env(safe-area-inset-top),16px)] md:justify-center md:px-12 md:py-16 lg:px-20">
         <div className="md:hidden">

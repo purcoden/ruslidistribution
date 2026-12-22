@@ -5,7 +5,7 @@ import { money } from '../lib/format';
 import { useShop } from '../lib/shop';
 
 const BUTTON = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-[0_8px_20px_-10px_rgb(184_77_4/0.7)]',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-[0_8px_20px_-10px_rgb(138_85_48/0.7)]',
   dark: 'bg-ink text-white hover:bg-black',
   soft: 'bg-brand-50 text-brand-800 hover:bg-brand-100',
   outline: 'bg-white text-ink ring-1 ring-line hover:ring-brand-300 hover:text-brand-800',
@@ -19,7 +19,7 @@ export function Button({ variant = 'primary', size = 'md', loading = false, clas
     <button
       type="button"
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 ${sizes[size]} ${BUTTON[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 ${sizes[size]} ${BUTTON[variant]} ${className}`}
       {...props}
     >
       {loading ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> : null}
@@ -39,7 +39,7 @@ export function IconButton({ label, className = '', children, badge, ...props })
     >
       {children}
       {badge ? (
-        <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">
+        <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">
           {badge > 99 ? '99+' : badge}
         </span>
       ) : null}
@@ -48,16 +48,32 @@ export function IconButton({ label, className = '', children, badge, ...props })
 }
 
 export function Stepper({ value, onChange, min = 1, max = 99, size = 'md', label = 'Quantity' }) {
-  const s = size === 'sm' ? 'h-9 w-[104px]' : 'h-12 w-[128px]';
+  if (size === 'sm') {
+    const box = 'grid size-7 place-items-center rounded-md border border-line text-ink transition hover:border-brand-300 hover:text-brand-700 disabled:opacity-35';
+    return (
+      <div className="inline-flex items-center gap-3" role="group" aria-label={label}>
+        <button type="button" aria-label="Decrease" disabled={value <= min} onClick={() => onChange(value - 1)} className={box}>
+          <Minus className="size-3.5" aria-hidden="true" />
+        </button>
+        <span className="min-w-4 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+          {value}
+        </span>
+        <button type="button" aria-label="Increase" disabled={value >= max} onClick={() => onChange(value + 1)} className={box}>
+          <Plus className="size-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+  const s = 'h-12 w-[124px]';
   return (
-    <div className={`inline-flex items-center justify-between rounded-full bg-white px-1 ring-1 ring-line ${s}`} role="group" aria-label={label}>
-      <button type="button" aria-label="Decrease" disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-8 place-items-center rounded-full text-ink transition hover:bg-sand disabled:opacity-35">
+    <div className={`inline-flex items-center justify-between rounded-xl bg-white px-1 ring-1 ring-line ${s}`} role="group" aria-label={label}>
+      <button type="button" aria-label="Decrease" disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-9 place-items-center rounded-lg text-ink transition hover:bg-sand disabled:opacity-35">
         <Minus className="size-4" aria-hidden="true" />
       </button>
       <span className="min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
         {value}
       </span>
-      <button type="button" aria-label="Increase" disabled={value >= max} onClick={() => onChange(value + 1)} className="grid size-8 place-items-center rounded-full text-ink transition hover:bg-sand disabled:opacity-35">
+      <button type="button" aria-label="Increase" disabled={value >= max} onClick={() => onChange(value + 1)} className="grid size-9 place-items-center rounded-lg text-ink transition hover:bg-sand disabled:opacity-35">
         <Plus className="size-4" aria-hidden="true" />
       </button>
     </div>
@@ -102,11 +118,14 @@ export function Field({ label, error, hint, type = 'text', className = '', input
   );
 }
 
-export function Price({ value, list, className = '', size = 'md' }) {
-  const sizes = { sm: 'text-[15px]', md: 'text-lg', lg: 'text-[28px]' };
+export function Price({ value, list, className = '', size = 'md', prefix = '' }) {
+  const sizes = { sm: 'text-[15px]', md: 'text-lg', lg: 'text-[24px] md:text-[28px]' };
   return (
     <span className={`inline-flex flex-wrap items-baseline gap-x-2 ${className}`}>
-      <span className={`font-bold text-brand-700 tabular-nums ${sizes[size]}`}>{money(value)}</span>
+      <span className={`font-bold text-brand-700 tabular-nums ${sizes[size]}`}>
+        {prefix ? <span className="text-xs font-medium text-muted">{prefix}</span> : null}
+        {money(value)}
+      </span>
       {list && list > value + 0.004 ? <span className="text-sm text-muted line-through tabular-nums">{money(list)}</span> : null}
     </span>
   );
@@ -153,13 +172,13 @@ export function SectionHeader({ title, action, onAction, id }) {
 export function PageBar({ title, subtitle, fallback = 'home', right, showCart = true }) {
   const { cartCount } = useShop();
   return (
-    <div className="sticky top-0 z-30 border-b border-line/70 bg-cream/95 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)] backdrop-blur md:hidden">
-      <div className="flex items-center gap-3">
-        <IconButton label="Back" onClick={() => back(fallback)}>
-          <ArrowLeft className="size-5" aria-hidden="true" />
+    <div className="sticky top-0 z-30 bg-white/95 px-3 pb-2 pt-[max(env(safe-area-inset-top),10px)] backdrop-blur md:hidden">
+      <div className="flex items-center gap-2">
+        <IconButton label="Back" onClick={() => back(fallback)} className="bg-transparent! ring-0!">
+          <ArrowLeft className="size-[22px]" aria-hidden="true" />
         </IconButton>
         <div className="min-w-0 flex-1 text-center">
-          <h1 className="truncate text-[17px] font-bold">{title}</h1>
+          <h1 className="truncate text-[18px] font-bold">{title}</h1>
           {subtitle ? <p className="truncate text-xs text-muted">{subtitle}</p> : null}
         </div>
         {right ?? (showCart ? <CartButton count={cartCount} /> : <span className="size-11" aria-hidden="true" />)}
@@ -173,7 +192,7 @@ export function CartButton({ count }) {
     <a href="#cart" aria-label={`Cart, ${count} items`} className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line transition hover:text-brand-700 active:scale-95">
       <ShoppingBag className="size-5" aria-hidden="true" />
       {count ? (
-        <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">{count > 99 ? '99+' : count}</span>
+        <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">{count > 99 ? '99+' : count}</span>
       ) : null}
     </a>
   );

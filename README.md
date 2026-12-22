@@ -88,6 +88,8 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
 
 3. Run `php artisan storage:link` once, so product photos show.
    Optional: `php artisan db:seed --class=AnaFoodsCatalogSeeder` adds the ANA Foods web store catalogue.
+   Optional: `php artisan db:seed --class=AnaFurnitureCatalogSeeder` adds the ANA Furniture demo range (sofa, chairs,
+   table, bed with colours, dimensions and photos); then `php artisan stock:opening --company=FURN --cartons=10`.
    Optional: `php artisan stock:opening` adds 100 cartons of every stock item that has no stock at `WH` (one posted
    "Opening stock" adjustment; `--company=all`, `--cartons=`, `--location=`, `--dry-run`). Items without a cost get
    60% of the price as cost (`--cost-ratio=`), and expiry-tracked items an `OPEN-` batch expiring in 18 months.
