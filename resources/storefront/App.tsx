@@ -278,7 +278,12 @@ export default function App() {
     }
 
     upsertCartItem(setOnlineCart, productId, unit, qty);
-    setCartAlert({ kind: 'success', title: 'Added to cart', message: `${qty} ${plural(name, qty)} of ${product.name}.` });
+    setCartAlert({
+      kind: 'success',
+      title: 'Added to cart',
+      message: `${qty} ${plural(name, qty)} of ${product.name}.`,
+      action: { label: 'View cart', run: () => navigate('cart') },
+    });
     return true;
   };
 
@@ -325,17 +330,37 @@ export default function App() {
     });
   };
 
+  /** Saves or unsaves a product (on the account when signed in, in this browser otherwise) and says how it went. */
   const toggleFavorite = async (productId: string) => {
-    if (!customer) {
-      setFavoriteIds((prev) => (prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]));
-      return;
+    const before = favoriteIds;
+    const adding = !before.includes(productId);
+    const name = productName(productId);
+    setFavoriteIds(adding ? [...before, productId] : before.filter((id) => id !== productId));
+
+    if (customer) {
+      try {
+        setFavoriteIds((await api<{ ids: string[] }>('/favorites', { body: { productId: Number(productId) } })).ids);
+      } catch (error) {
+        setFavoriteIds(before);
+        setCartAlert({
+          kind: 'error',
+          title: adding ? "Couldn't save to wishlist" : "Couldn't remove from wishlist",
+          message: (error as ApiError).message || 'Please try again.',
+        });
+        return;
+      }
     }
-    setFavoriteIds((prev) => (prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]));
-    try {
-      setFavoriteIds((await api<{ ids: string[] }>('/favorites', { body: { productId: Number(productId) } })).ids);
-    } catch (error) {
-      setToast((error as ApiError).message);
-    }
+
+    setCartAlert(
+      adding
+        ? {
+            kind: 'success',
+            title: 'Saved to wishlist',
+            message: customer ? `${name} is in your wishlist.` : `${name} is saved in this browser. Sign in to keep it on your account.`,
+            action: { label: 'View wishlist', run: () => navigate('wishlist') },
+          }
+        : { kind: 'success', title: 'Removed from wishlist', message: `${name} is no longer in your wishlist.` }
+    );
   };
 
   const requestRemoveFavorite = (productId: string) =>
@@ -810,7 +835,7 @@ export default function App() {
 
       <ReceiptModal order={activeReceiptOrder} shop={shop} onClose={() => setActiveReceiptOrder(null)} />
 
-      <CartAlert alert={cartAlert} onClose={closeCartAlert} onViewCart={() => navigate('cart')} />
+      <CartAlert alert={cartAlert} onClose={closeCartAlert} />
 
       <ConfirmDeleteModal request={pendingDelete} onCancel={() => setPendingDelete(null)} />
 

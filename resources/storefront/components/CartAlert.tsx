@@ -5,18 +5,19 @@ export interface CartAlertState {
   kind: 'success' | 'error';
   title: string;
   message: string;
+  /** Main button on success, e.g. View cart. Without it the pop-up only has OK. */
+  action?: { label: string; run: () => void };
 }
 
 interface CartAlertProps {
   alert: CartAlertState | null;
   onClose: () => void;
-  onViewCart: () => void;
 }
 
 const AUTO_CLOSE_MS = 2200;
 
-/** Pop-up after adding to the cart. Success closes by itself; a failure waits to be read. */
-export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose, onViewCart }) => {
+/** Result pop-up for cart and wishlist. Success closes by itself; a failure waits to be read. */
+export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose }) => {
   const primary = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose, onViewCart
         <p id="cart-alert-message" className="mt-1.5 text-sm text-[#5D7064] leading-relaxed">
           {alert.message}
         </p>
-        {ok ? (
+        {ok && alert.action ? (
           <div className="mt-5 grid grid-cols-2 gap-2.5">
             <button type="button" onClick={onClose} className="min-h-[44px] rounded-full border border-[#D8E0D6] text-sm font-semibold text-[#102A1C] hover:bg-[#FAF8F3]">
               Keep shopping
@@ -68,11 +69,11 @@ export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose, onViewCart
               type="button"
               onClick={() => {
                 onClose();
-                onViewCart();
+                alert.action?.run();
               }}
               className="min-h-[44px] rounded-full bg-[#2D6114] text-sm font-semibold text-white hover:bg-[#3D7B1B]"
             >
-              View cart
+              {alert.action.label}
             </button>
           </div>
         ) : (
