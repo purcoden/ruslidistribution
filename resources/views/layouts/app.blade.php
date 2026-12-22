@@ -30,7 +30,7 @@
         <button type="button" class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-canvas" @click="menu = true" aria-label="Open menu">
             <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-8 shrink-0 rounded-md object-contain">
+        <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="h-10 w-[30px] shrink-0 object-contain">
         <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ $activeCompany->name }}</span>
         <x-bell :unread="$unreadNotifications" />
         <span class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-700" aria-hidden="true">{{ $initials }}</span>
@@ -55,7 +55,7 @@
         <div x-data="{ open: false }" class="relative">
             <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Switch company"
                     class="flex min-h-[56px] w-full items-center gap-2.5 rounded-[10px] border border-brand-750 bg-brand-800 px-2.5 py-1.5 text-left text-white">
-                <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-9 shrink-0 rounded-md bg-white object-contain">
+                <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="h-11 w-[33px] shrink-0 object-contain">
                 <span class="flex min-w-0 flex-1 flex-col">
                     <span class="text-[11px] text-brand-mute">Current company</span>
                     <span class="truncate text-[13px] font-semibold leading-tight">{{ $activeCompany->name }}</span>
@@ -72,7 +72,7 @@
                             @csrf
                             <input type="hidden" name="company_id" value="{{ $company->id }}">
                             <button type="submit" class="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] hover:bg-brand-50 {{ $company->is($activeCompany) ? 'bg-brand-50 font-semibold' : '' }}">
-                                <img src="{{ asset($company->logo_path) }}" alt="" class="size-8 rounded object-contain">
+                                <img src="{{ asset($company->logo_path) }}" alt="" class="h-10 w-[30px] shrink-0 object-contain">
                                 <span class="flex-1">{{ $company->name }}</span>
                                 @if ($company->is($activeCompany))<svg class="size-4 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>@endif
                             </button>
@@ -111,7 +111,7 @@
             {{-- Desktop top row: current company on the left, user card on the right --}}
             <div class="mb-4 hidden items-center justify-between gap-2 lg:flex">
                 <div class="flex items-center gap-2.5">
-                    <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="size-10 rounded-lg border border-line bg-white object-contain">
+                    <img src="{{ asset($activeCompany->logo_path) }}" alt="" class="h-12 w-9 shrink-0 object-contain">
                     <div class="flex flex-col leading-tight">
                         <span class="text-[15px] font-bold text-ink">{{ $activeCompany->name }}</span>
                         <span class="text-[11px] text-muted">{{ config('group.name') }}</span>
