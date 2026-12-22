@@ -28,7 +28,8 @@ class PublicSiteTest extends TestCase
             ->assertSee('ANA Furniture')
             ->assertSee('Online shop coming soon')
             ->assertSee('href="'.route('store.app').'"', false)
-            ->assertSee('Shop online')
+            ->assertSee('Trade shop online')
+            ->assertSee('Food distributor supplying shops and wholesalers')
             ->assertHeader('X-Frame-Options', 'DENY')
             ->assertHeaderMissing('X-Robots-Tag')
             ->assertDontSee('manifest.webmanifest');
