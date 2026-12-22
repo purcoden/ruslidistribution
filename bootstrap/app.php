@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::middleware('public')->group(base_path('routes/public.php'));
             Route::group([], base_path('routes/store.php'));
+            Route::group([], base_path('routes/furniture.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -34,7 +35,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [SecurityHeaders::class, ActionDialogResponse::class, EnforceSessionAge::class, RecordActivity::class]);
         $middleware->authenticateSessions();
-        $middleware->redirectUsersTo(fn (Request $request) => $request->is(config('store.path'), config('store.path').'/*') ? route('store.app') : route('dashboard'));
+        $middleware->redirectUsersTo(fn (Request $request) => match (true) {
+            $request->is(config('store.path'), config('store.path').'/*') => route('store.app'),
+            $request->is(config('store.furniture.path'), config('store.furniture.path').'/*') => route('furniture.app'),
+            default => route('dashboard'),
+        });
 
         // Behind nginx/a load balancer: set TRUSTED_PROXIES (comma-separated IPs, or * if the proxy address isn't fixed).
         if ($proxies = env('TRUSTED_PROXIES')) {

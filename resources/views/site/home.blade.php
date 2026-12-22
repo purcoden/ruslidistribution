@@ -94,7 +94,7 @@
                             $copy = $businesses[$company->code] ?? [];
                             $isTrade = $company->code === $storeCompany;
                             // ANA Food's trade shop is this app; the other shops get their address from config once they open.
-                            $url = $isTrade ? $shopUrl : ($copy['url'] ?? null);
+                            $url = $isTrade ? $shopUrl : ($shopLinks[$company->code] ?? $copy['url'] ?? null);
                         @endphp
                         <li class="site-reveal group relative flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgba(11,37,89,0.5)] {{ $url ? 'hover:ring-brand-500 focus-within:ring-2 focus-within:ring-brand-600' : '' }}">
                             <div class="flex h-48 items-center justify-center overflow-hidden" style="background-color: {{ $copy['tint'] ?? '#f4f6f8' }}">
@@ -251,7 +251,7 @@
                     <ul class="mt-3 space-y-2 text-sm">
                         @foreach ($companies as $company)
                             <li>
-                                @php($url = $company->code === $storeCompany ? $shopUrl : ($businesses[$company->code]['url'] ?? null))
+                                @php($url = $company->code === $storeCompany ? $shopUrl : ($shopLinks[$company->code] ?? $businesses[$company->code]['url'] ?? null))
                                 @if ($url)
                                     <a href="{{ $url }}" class="hover:text-white">{{ $company->name }} <span class="text-brand-mute">· {{ $company->code === $storeCompany ? 'trade shop' : 'shop online' }}</span></a>
                                 @else
