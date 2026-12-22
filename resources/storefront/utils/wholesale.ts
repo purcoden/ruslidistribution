@@ -130,7 +130,7 @@ export function stockLabel(product: Product): string {
   return 'Out of stock';
 }
 
-function plural(word: string, n: number): string {
+export function plural(word: string, n: number): string {
   const w = word.toLowerCase();
   return n === 1 || w.endsWith('s') ? w : `${w}s`;
 }

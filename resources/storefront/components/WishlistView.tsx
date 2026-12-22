@@ -20,7 +20,8 @@ interface WishlistViewProps {
   currentUser: AuthUser | null;
   onToggleFavorite: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => void;
+  /** False when it could not be added; the app explains why. */
+  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onBackHome: () => void;
   onGoToAccount: () => void;
 }

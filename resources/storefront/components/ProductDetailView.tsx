@@ -33,7 +33,8 @@ interface ProductDetailViewProps {
   onToggleFavorite: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
   onBack: () => void;
-  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => void;
+  /** False when it could not be added; the app explains why. */
+  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onGoToCart: () => void;
   onGoToAccount: () => void;
 }
@@ -84,7 +85,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onAddToCart(product.id, unit, qty);
+    if (!onAddToCart(product.id, unit, qty)) return;
     setAddedSuccess(true);
     setTimeout(() => setAddedSuccess(false), 2000);
   };

@@ -19,7 +19,8 @@ interface HomeTopProductSectionProps {
   customerTier: CustomerTier;
   canSeePrices: boolean;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => void;
+  /** False when it could not be added; the app explains why. */
+  onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onSignIn: () => void;
 }
 
@@ -37,7 +38,7 @@ export const HomeTopProductSection: React.FC<HomeTopProductSectionProps> = ({
   const tier15Price = getUnitPrice(product, 'carton', 15, customerTier);
 
   const handleAdd = () => {
-    onAddToCart(product.id, 'carton', 1);
+    if (!onAddToCart(product.id, 'carton', 1)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
   };
