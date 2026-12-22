@@ -71,7 +71,7 @@ class AuthController extends Controller
         $company = $this->context->current();
         $data = $request->validate([
             'storeName' => ['required', 'string', 'max:190'],
-            'abn' => ['required', 'string', new ValidAbn],
+            'abn' => ['nullable', 'string', new ValidAbn],
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
@@ -82,11 +82,11 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
         ], [], ['storeName' => 'business name', 'abn' => 'ABN']);
         $email = mb_strtolower($data['email']);
-        $abn = Abn::normalise($data['abn']);
+        $abn = filled($data['abn'] ?? null) ? Abn::normalise($data['abn']) : null;
 
         // A new login never attaches to a customer we already have: staff link those by hand.
         $taken = CustomerAccount::query()->where('email', $email)->exists()
-            || Customer::query()->where('email', $email)->orWhere('abn', $abn)->exists();
+            || Customer::query()->where('email', $email)->when($abn, fn ($query) => $query->orWhere('abn', $abn))->exists();
         if ($taken) {
             throw ValidationException::withMessages(['email' => 'We already have these details on file. Please contact us to get your login set up.']);
         }

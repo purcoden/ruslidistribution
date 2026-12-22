@@ -127,6 +127,18 @@ class StoreTest extends TestCase
         $this->assertSame(1, CustomerAccount::query()->count());
     }
 
+    public function test_registration_works_without_an_abn(): void
+    {
+        // A customer on file without an ABN must not block an application without one.
+        Customer::query()->create(['type' => 'person', 'name' => 'Walk-in', 'email' => 'walkin@example.test']);
+
+        $this->postJson(route('store.api.register'), $this->application(['abn' => null]))->assertOk();
+        $this->assertNull(CustomerAccount::query()->firstOrFail()->customer->abn);
+
+        $this->postJson(route('store.api.register'), $this->application(['email' => 'two@cafe.test', 'abn' => '']))->assertOk();
+        $this->assertSame(2, CustomerAccount::query()->count());
+    }
+
     public function test_checkout_uses_server_prices_breaks_promo_and_delivery_fee(): void
     {
         $food = $this->company('FOOD');
