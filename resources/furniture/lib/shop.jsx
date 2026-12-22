@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setCsrfToken, storage } from './api';
 import { groupProducts, indexVariants, optionText, sortCategories } from './catalog';
+import { standInImage } from './demoImages';
 import { go } from './route';
 
 const KEYS = {
@@ -157,6 +158,7 @@ export function ShopProvider({ children }) {
           title: 'Added to cart',
           message: `${quantity} × ${product.name}${label ? ` · ${label}` : ''}`,
           image: product.images[0],
+          fallbackImage: standInImage(product.name, product.category),
           action: { label: 'View cart', run: () => go('cart') },
         });
       }

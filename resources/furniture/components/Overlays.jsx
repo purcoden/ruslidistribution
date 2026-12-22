@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CircleCheck, CircleAlert, Info, LogOut, Trash2, X } from 'lucide-react';
 import { useShop } from '../lib/shop';
+import { SafeImage } from './SafeImage';
 
 const TOAST_ICON = { success: CircleCheck, error: CircleAlert, info: Info };
 const TOAST_TINT = { success: 'text-leaf bg-[#EEF3E8]', error: 'text-red-600 bg-red-50', info: 'text-brand-700 bg-brand-50' };
@@ -13,7 +14,7 @@ export function Toast() {
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 md:bottom-auto md:top-24 md:justify-end md:px-6" role="status" aria-live="polite">
       <div key={toast.id} className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-white p-3 shadow-float ring-1 ring-line anim-sheet">
         {toast.image ? (
-          <img src={toast.image} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
+          <SafeImage src={toast.image} fallback={toast.fallbackImage} className="size-12 shrink-0 rounded-xl object-cover" />
         ) : (
           <span className={`grid size-10 shrink-0 place-items-center rounded-full ${TOAST_TINT[toast.kind] ?? TOAST_TINT.info}`}>
             <Icon className="size-5" aria-hidden="true" />

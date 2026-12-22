@@ -2,6 +2,7 @@ import { ArrowUpRight, Clock } from 'lucide-react';
 import { href } from '../lib/route';
 import { shortDate } from '../lib/format';
 import { banners } from '../lib/demoImages';
+import { SafeImage } from './SafeImage';
 
 export function ArticleMeta({ article, className = '' }) {
   return (
@@ -18,7 +19,7 @@ export function ArticleCard({ article, className = '', style }) {
   return (
     <article className={`group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-line/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-float anim-fade-up ${className}`} style={style}>
       <div className="relative aspect-[16/10] overflow-hidden bg-sand">
-        <img src={article.cover ?? banners.second} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+        <SafeImage src={article.cover} fallback={banners.second} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         {article.category ? <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-800">{article.category}</span> : null}
       </div>
       <div className="flex flex-1 flex-col p-4">

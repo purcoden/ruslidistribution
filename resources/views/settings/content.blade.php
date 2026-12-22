@@ -37,7 +37,7 @@
     <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="testimonials-title">
         <div class="border-b border-line px-5 py-4">
             <h2 id="testimonials-title" class="font-semibold">Testimonials</h2>
-            <p class="text-sm text-muted">What customers say about the shop, in their own words and with their permission. Published ones show on the home page.</p>
+            <p class="text-sm text-muted">What customers say about the shop, in their own words and with their permission. Shoppers can send one from the home page; it stays hidden until you publish it.</p>
         </div>
         @if ($testimonials->isEmpty())
             <p class="px-5 py-4 text-sm text-muted">No testimonials yet.</p>
@@ -46,7 +46,7 @@
                 @foreach ($testimonials as $testimonial)
                     <x-mobile-card :href="$canUpdate ? route('settings.content.testimonials.edit', $testimonial) : null" :title="$testimonial->name.($testimonial->location ? ', '.$testimonial->location : '')" :subtitle="Str::limit($testimonial->quote, 110)"
                                    :status="$testimonial->published ? 'Published' : 'Hidden'" :tone="$testimonial->published ? 'success' : 'neutral'"
-                                   :meta="array_values(array_filter([$testimonial->rating ? $testimonial->rating.' ★' : null, $testimonial->product?->name]))" />
+                                   :meta="array_values(array_filter([$testimonial->rating ? $testimonial->rating.' ★' : null, $testimonial->product?->name, $testimonial->customer_account_id ? 'Sent from the shop '.$testimonial->created_at->format('j M Y') : null]))" />
                 @endforeach
             </ul>
         @endif

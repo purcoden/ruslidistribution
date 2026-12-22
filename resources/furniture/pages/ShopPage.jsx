@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { Pagination, paginate } from '../components/Pagination';
 import { ProductGrid } from '../components/ProductCard';
 import { Button, EmptyState, PageBar } from '../components/ui';
 import { SORTS, searchProducts, sortProducts } from '../lib/catalog';
@@ -8,7 +9,7 @@ import { plural } from '../lib/format';
 import { go } from '../lib/route';
 import { useShop } from '../lib/shop';
 
-const PAGE = 20;
+const PAGE_SIZE = 20;
 
 export function ShopPage({ query }) {
   const { products, categories } = useShop();
@@ -17,13 +18,11 @@ export function ShopPage({ query }) {
   const inStockOnly = query.stock === '1';
   const saleOnly = query.sale === '1';
   const [text, setText] = useState(query.q ?? '');
-  const [shown, setShown] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(query.filters === '1');
 
   useEffect(() => setText(query.q ?? ''), [query.q]);
-  useEffect(() => setShown(PAGE), [category, sort, query.q, inStockOnly, saleOnly]);
 
-  const update = (changes) => go('shop', null, { c: category, q: query.q, sort: sort === 'featured' ? '' : sort, stock: inStockOnly ? '1' : '', sale: saleOnly ? '1' : '', ...changes });
+  const update = (changes) => go('shop', null, { c: category, q: query.q, sort: sort === 'featured' ? '' : sort, stock: inStockOnly ? '1' : '', sale: saleOnly ? '1' : '', p: '', ...changes });
 
   const results = useMemo(() => {
     let list = category ? products.filter((p) => p.category === category) : products;
@@ -31,6 +30,8 @@ export function ShopPage({ query }) {
     if (saleOnly) list = list.filter((p) => p.onSale);
     return sortProducts(searchProducts(list, query.q ?? ''), sort);
   }, [products, category, inStockOnly, saleOnly, query.q, sort]);
+
+  const paged = paginate(results, query.p, PAGE_SIZE);
 
   const submit = (event) => {
     event.preventDefault();
@@ -122,14 +123,9 @@ export function ShopPage({ query }) {
 
         {results.length ? (
           <>
-            <ProductGrid products={results.slice(0, shown)} className="mt-5 xl:grid-cols-5" />
-            {shown < results.length ? (
-              <div className="mt-8 text-center">
-                <Button variant="outline" onClick={() => setShown((n) => n + PAGE)}>
-                  Show more ({results.length - shown} left)
-                </Button>
-              </div>
-            ) : null}
+            {paged.total > 1 ? <p className="mt-5 text-sm text-muted">Showing {paged.from}–{paged.to} of {results.length}</p> : null}
+            <ProductGrid key={paged.page} products={paged.items} className={`${paged.total > 1 ? 'mt-3' : 'mt-5'} xl:grid-cols-5`} />
+            <Pagination page={paged.page} total={paged.total} onChange={(p) => { update({ p: p > 1 ? String(p) : '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} label="Product pages" />
           </>
         ) : (
           <EmptyState

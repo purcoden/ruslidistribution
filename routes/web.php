@@ -307,6 +307,8 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/store/promos', [StoreSettingsController::class, 'storePromo'])->name('store.promos.store');
             Route::get('/store/promos/{promo}/edit', [StoreSettingsController::class, 'editPromo'])->whereNumber('promo')->name('store.promos.edit');
             Route::put('/store/promos/{promo}', [StoreSettingsController::class, 'updatePromo'])->whereNumber('promo')->name('store.promos.update');
+            Route::post('/store/sales', [StoreSettingsController::class, 'storeSale'])->name('store.sales.store');
+            Route::delete('/store/sales/{product}', [StoreSettingsController::class, 'destroySale'])->whereNumber('product')->name('store.sales.destroy');
 
             Route::get('/content', [StoreContentController::class, 'index'])->name('content');
             Route::get('/content/articles/create', [StoreContentController::class, 'createArticle'])->name('content.articles.create');

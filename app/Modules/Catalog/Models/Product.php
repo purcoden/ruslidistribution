@@ -4,6 +4,7 @@ namespace App\Modules\Catalog\Models;
 
 use App\Modules\Settings\Models\TaxCode;
 use App\Support\BelongsToCompany;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,7 +31,26 @@ class Product extends Model
             'active' => 'boolean',
             'featured' => 'boolean',
             'web_visible' => 'boolean',
+            'sale_percent' => 'decimal:2',
+            'sale_starts_on' => 'date',
+            'sale_ends_on' => 'date',
         ];
+    }
+
+    /**
+     * The percentage off on this day, or null when the product isn't on sale.
+     */
+    public function salePercentOn(?CarbonInterface $day = null): ?float
+    {
+        if ($this->sale_percent === null || (float) $this->sale_percent <= 0) {
+            return null;
+        }
+        $day = ($day ?? today())->toDateString();
+        if (($this->sale_starts_on && $this->sale_starts_on->toDateString() > $day) || ($this->sale_ends_on && $this->sale_ends_on->toDateString() < $day)) {
+            return null;
+        }
+
+        return (float) $this->sale_percent;
     }
 
     public function category(): BelongsTo

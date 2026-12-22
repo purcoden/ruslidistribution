@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  * Selling price of an item for a customer, first match wins:
  * 1. the customer's special price (still valid), 2. the item's price in the customer's level,
  * 3. the level's general discount, 4. the base price.
- * A quantity price break (5+ cartons) replaces the base price before discounts are taken off it.
+ * A quantity price break (5+ cartons) or a product sale (% off for some days) lowers the base price before discounts are taken off it.
  * A price set for a specific unit (Carton) wins over one per base unit, which is multiplied by the unit's size.
  * Discounts are always off the base price of that unit.
  */
@@ -87,7 +87,7 @@ final class PriceResolver
     {
         $profile?->loadMissing('priceLevel');
 
-        return $this->level($variant, $unit, $profile?->priceLevel, $profile ? $this->special($variant, $profile, $on) : collect(), $quantity);
+        return $this->level($variant, $unit, $profile?->priceLevel, $profile ? $this->special($variant, $profile, $on) : collect(), $quantity, $on);
     }
 
     /**
@@ -101,7 +101,7 @@ final class PriceResolver
     /**
      * @param  Collection<int, CustomerPrice>  $special
      */
-    private function level(ProductVariant $variant, ProductUnit $unit, ?PriceLevel $level, $special, float $quantity = 1): PriceQuote
+    private function level(ProductVariant $variant, ProductUnit $unit, ?PriceLevel $level, $special, float $quantity = 1, ?CarbonInterface $on = null): PriceQuote
     {
         $factor = max(1, (int) $unit->factor);
         $list = round((float) $variant->price * $factor, 2);
@@ -113,31 +113,49 @@ final class PriceResolver
                 $breakNote = StockLedger::qty($min).'+ '.$unit->name;
             }
         }
+        $saleNote = null;
+        $sale = $variant->product?->salePercentOn($on);
+        if ($sale !== null && ($salePrice = PriceRule::apply('discount', $sale, $list)) < $base) {
+            $base = $salePrice;
+            $breakNote = null;
+            $saleNote = PriceRule::percent($sale).' off'.($variant->product->sale_ends_on ? ' until '.$variant->product->sale_ends_on->format('j M Y') : '');
+        }
 
+        // A special or level price that is fixed can be above the sale price: the customer then pays the sale price.
         if ($rule = $this->pick($special, $unit)) {
-            return new PriceQuote($this->apply($rule, $base, $factor), $list, 'customer', PriceRule::describe($rule->type, $rule->value).($rule->valid_until ? ' until '.$rule->valid_until->format('j M Y') : ''));
+            $price = $this->apply($rule, $base, $factor);
+
+            return $saleNote && $price > $base ? $this->plain($base, $list, null, $saleNote)
+                : new PriceQuote($price, $list, 'customer', PriceRule::describe($rule->type, $rule->value).($rule->valid_until ? ' until '.$rule->valid_until->format('j M Y') : ''));
         }
 
         if (! $level || ! $level->active) {
-            return $this->plain($base, $list, $breakNote);
+            return $this->plain($base, $list, $breakNote, $saleNote);
         }
 
         $levelPrices = $this->levelPrices[$level->id.':'.$variant->id]
             ?? PriceLevelPrice::query()->where('price_level_id', $level->id)->where('variant_id', $variant->id)->get();
         if ($rule = $this->pick($levelPrices, $unit)) {
-            return new PriceQuote($this->apply($rule, $base, $factor), $list, 'level', $level->name.' · '.PriceRule::describe($rule->type, $rule->value));
+            $price = $this->apply($rule, $base, $factor);
+
+            return $saleNote && $price > $base ? $this->plain($base, $list, null, $saleNote)
+                : new PriceQuote($price, $list, 'level', $level->name.' · '.PriceRule::describe($rule->type, $rule->value));
         }
 
         if ((float) $level->discount_percent > 0) {
             return new PriceQuote(PriceRule::apply('discount', (float) $level->discount_percent, $base), $list, 'level_rule', $level->name.' · '.PriceRule::percent($level->discount_percent).' off'.($breakNote ? " the {$breakNote} price" : ''));
         }
 
-        return $this->plain($base, $list, $breakNote);
+        return $this->plain($base, $list, $breakNote, $saleNote);
     }
 
-    private function plain(float $base, float $list, ?string $breakNote): PriceQuote
+    private function plain(float $base, float $list, ?string $breakNote, ?string $saleNote = null): PriceQuote
     {
-        return $breakNote ? new PriceQuote($base, $list, 'break', $breakNote) : new PriceQuote($base, $list, 'base');
+        return match (true) {
+            $saleNote !== null => new PriceQuote($base, $list, 'sale', $saleNote),
+            $breakNote !== null => new PriceQuote($base, $list, 'break', $breakNote),
+            default => new PriceQuote($base, $list, 'base'),
+        };
     }
 
     /**

@@ -1,4 +1,5 @@
 import { Heart } from 'lucide-react';
+import { shortDate } from '../lib/format';
 import { href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { ProductImage } from './ProductImage';
@@ -16,7 +17,7 @@ export function ProductCard({ product, style }) {
         {!product.inStock ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-semibold text-white">Out of stock</span>
         ) : product.onSale ? (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-white">Sale</span>
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-white">{product.sale ? `−${Math.round(product.sale.percent)}%` : 'Sale'}</span>
         ) : null}
         <button
           type="button"
@@ -36,6 +37,7 @@ export function ProductCard({ product, style }) {
         </h3>
         <div className="mt-auto pt-1">
           <Price value={product.price} list={product.onSale ? product.listPrice : null} size="sm" prefix={product.maxPrice > product.price ? 'From ' : ''} />
+          {product.sale?.endsOn ? <p className="mt-0.5 text-[11px] font-semibold text-accent">Sale ends {shortDate(product.sale.endsOn).replace(/ \d{4}$/, '')}</p> : null}
         </div>
       </div>
     </article>

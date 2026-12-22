@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Store, Truck, Weight } from 'lucide-react';
 import { ProductGrid } from '../components/ProductCard';
-import { ProductImage } from '../components/ProductImage';
+import { Gallery } from '../components/Gallery';
 import { Button, EmptyState, IconButton, Price, Stepper } from '../components/ui';
 import { colourOf, isColourOption } from '../lib/catalog';
-import { money } from '../lib/format';
+import { money, shortDate } from '../lib/format';
 import { back, go } from '../lib/route';
 import { useShop } from '../lib/shop';
 
@@ -33,8 +33,6 @@ function ProductDetail({ product, initialVariant }) {
   const groups = useMemo(() => optionGroups(product.variants), [product]);
   const [variant, setVariant] = useState(() => product.variants.find((v) => v.id === initialVariant) ?? product.variants.find((v) => v.stock > 0) ?? product.variants[0]);
   const [quantity, setQuantity] = useState(1);
-  const [slide, setSlide] = useState(0);
-  const gallery = useRef(null);
   const saved = isFavourite(product);
   const inCart = cart.find((line) => line.variantId === variant.id)?.quantity ?? 0;
   const room = Math.max(0, variant.stock - inCart);
@@ -54,53 +52,26 @@ function ProductDetail({ product, initialVariant }) {
     if (addToCart(variant.id, quantity)) setQuantity(1);
   };
 
-  const images = product.images.length ? product.images : [null];
   const dims = variant.dimensions ?? {};
   const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
-
-  const scrollTo = (i) => {
-    const el = gallery.current;
-    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
-    setSlide(i);
-  };
 
   return (
     <div className="pb-8 md:pb-12">
       <div className="mx-auto max-w-7xl md:grid md:grid-cols-2 md:gap-12 md:px-6 md:pt-10 lg:gap-16">
-        {/* Gallery */}
-        <div className="relative md:sticky md:top-28 md:self-start">
-          <div ref={gallery} onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="no-scrollbar flex aspect-[1/1.02] snap-x snap-mandatory overflow-x-auto bg-sand md:aspect-square md:rounded-[32px]">
-            {images.map((src, i) => (
-              <div key={src ?? i} className="relative h-full w-full shrink-0 snap-center">
-                <ProductImage src={src} alt={i === 0 ? product.name : `${product.name}, photo ${i + 1}`} name={product.name} category={product.category} />
-              </div>
-            ))}
-          </div>
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
-            <IconButton label="Back" onClick={() => back('shop')} className="ring-0 shadow-sm">
-              <ArrowLeft className="size-5" aria-hidden="true" />
-            </IconButton>
-            <IconButton label={saved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={saved} onClick={() => toggleFavourite(product)} className={`ring-0 shadow-sm ${saved ? 'text-brand-700' : ''}`}>
-              <Heart className={`size-5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
-            </IconButton>
-          </div>
-          {images.length > 1 ? (
-            <>
-              <div className="absolute inset-x-0 bottom-10 flex justify-center gap-1.5 md:bottom-5">
-                {images.map((_, i) => (
-                  <button key={i} type="button" aria-label={`Photo ${i + 1}`} aria-current={slide === i} onClick={() => scrollTo(i)} className={`size-1.5 rounded-full transition md:size-2 ${slide === i ? 'bg-white md:bg-ink' : 'bg-white/55 md:bg-ink/25'}`} />
-                ))}
-              </div>
-              <div className="mt-4 hidden gap-3 md:flex">
-                {images.slice(0, 6).map((src, i) => (
-                  <button key={src} type="button" onClick={() => scrollTo(i)} aria-label={`Show photo ${i + 1}`} className={`size-20 overflow-hidden rounded-2xl bg-sand ring-2 transition ${slide === i ? 'ring-brand-600' : 'ring-transparent hover:ring-line'}`}>
-                    <ProductImage src={src} alt="" name={product.name} category={product.category} />
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
-        </div>
+        <Gallery
+          images={product.images}
+          product={product}
+          overlay={
+            <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
+              <IconButton label="Back" onClick={() => back('shop')} className="pointer-events-auto ring-0 shadow-sm">
+                <ArrowLeft className="size-5" aria-hidden="true" />
+              </IconButton>
+              <IconButton label={saved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={saved} onClick={() => toggleFavourite(product)} className={`pointer-events-auto ring-0 shadow-sm ${saved ? 'text-brand-700' : ''}`}>
+                <Heart className={`size-5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+              </IconButton>
+            </div>
+          }
+        />
 
         {/* Details */}
         <div className="relative -mt-6 rounded-t-[28px] bg-white px-5 pb-6 pt-6 shadow-[0_-8px_24px_-16px_rgb(43_28_18/0.25)] md:mt-0 md:rounded-[32px] md:p-10 md:shadow-none md:ring-1 md:ring-line/70">
@@ -122,6 +93,13 @@ function ProductDetail({ product, initialVariant }) {
             <Price value={variant.price} list={variant.listPrice} size="lg" />
             <StockNote stock={variant.stock} />
           </div>
+          {variant.listPrice > variant.price + 0.004 ? (
+            <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-white">{product.sale ? `−${Math.round(product.sale.percent)}%` : 'Sale'}</span>
+              <span className="font-semibold text-accent">You save {money(variant.listPrice - variant.price)}</span>
+              {product.sale?.endsOn ? <span className="text-muted">· Sale ends {shortDate(product.sale.endsOn)}</span> : null}
+            </p>
+          ) : null}
           {shop?.pricesIncludeGst ? <p className="mt-1 text-xs text-muted">Price includes GST</p> : null}
 
           {groups.map((group) => (

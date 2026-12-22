@@ -127,7 +127,7 @@ export function Price({ value, list, className = '', size = 'md', prefix = '' })
         {prefix ? <span className="text-xs font-medium text-muted">{prefix}</span> : null}
         {money(value)}
       </span>
-      {list && list > value + 0.004 ? <span className="text-sm text-muted line-through tabular-nums">{money(list)}</span> : null}
+      {list && list > value + 0.004 ? <span className="text-sm text-muted line-through tabular-nums"><span className="sr-only">Was </span>{money(list)}</span> : null}
     </span>
   );
 }
