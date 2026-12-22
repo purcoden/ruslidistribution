@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setCsrfToken, storage } from './api';
-import { groupProducts, indexVariants, optionText } from './catalog';
+import { groupProducts, indexVariants, optionText, sortCategories } from './catalog';
 import { go } from './route';
 
 const KEYS = {
@@ -27,7 +27,7 @@ export function ShopProvider({ children }) {
 
   const products = useMemo(() => groupProducts(items), [items]);
   const variants = useMemo(() => indexVariants(products), [products]);
-  const categories = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(), [products]);
+  const categories = useMemo(() => sortCategories([...new Set(products.map((p) => p.category).filter(Boolean))]), [products]);
 
   useEffect(() => storage.set(KEYS.cart, cart), [cart]);
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { ArrowRight, Armchair, MapPin, Store, Truck } from 'lucide-react';
-import { HeroArt } from '../components/HeroArt';
+import { banners } from '../lib/demoImages';
 import { PageBar } from '../components/ui';
 import { assets } from '../lib/api';
 import { money } from '../lib/format';
@@ -23,7 +23,7 @@ export function AboutPage() {
               Browse the range <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
             </a>
           </div>
-          <HeroArt className="mx-auto w-full max-w-md" />
+          <img src={banners.armchair} alt="" className="aspect-[4/3] w-full rounded-[24px] object-cover object-[72%_50%]" />
         </section>
 
         <section aria-label="How we work" className="mt-6 grid gap-4 md:mt-10 md:grid-cols-3">

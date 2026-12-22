@@ -215,7 +215,7 @@ function CheckoutForm({ onPlaced }) {
               {cart.map((line) => (
                 <li key={line.variantId} className="flex items-center gap-3">
                   <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-sand">
-                    <ProductImage src={line.product.images[0]} alt="" category={line.product.category} />
+                    <ProductImage src={line.product.images[0]} alt="" name={line.product.name} category={line.product.category} />
                     <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-white">{line.quantity}</span>
                   </div>
                   <div className="min-w-0 flex-1">

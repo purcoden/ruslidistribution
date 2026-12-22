@@ -1,4 +1,5 @@
-import { Lock, ShoppingBag, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { EllipsisVertical, Lock, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
 import { Button, EmptyState, PageBar, PageTitle, Stepper } from '../components/ui';
 import { optionText } from '../lib/catalog';
@@ -16,19 +17,12 @@ export function CartPage() {
   const { cart, cartCount, cartSubtotal, setQuantity, removeFromCart, clearCart, customer, shop } = useShop();
   const delivery = deliveryEstimate(shop, cartSubtotal);
   const toFree = shop?.freeDeliveryOver ? shop.freeDeliveryOver - cartSubtotal : 0;
-
-  const menu = cart.length ? (
-    <button type="button" onClick={clearCart} aria-label="Empty cart" className="grid size-11 place-items-center rounded-full bg-white text-ink ring-1 ring-line hover:text-red-600">
-      <Trash2 className="size-5" aria-hidden="true" />
-    </button>
-  ) : (
-    <span className="size-11" aria-hidden="true" />
-  );
+  const checkout = () => go(customer ? 'checkout' : 'login', null, customer ? null : { next: 'checkout' });
 
   return (
     <div className="pb-10">
-      <PageBar title="My Cart" subtitle={plural(cartCount, 'item')} right={menu} />
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+      <PageBar title="My Cart" right={<CartMenu disabled={!cart.length} onEmpty={clearCart} />} />
+      <div className="mx-auto max-w-6xl px-5 md:px-6">
         <PageTitle title="My Cart" subtitle={plural(cartCount, 'item')}>
           {cart.length ? (
             <Button variant="ghost" size="sm" onClick={clearCart}>
@@ -40,79 +34,127 @@ export function CartPage() {
         {cart.length === 0 ? (
           <EmptyState title="Your cart is empty" message="Find something you love and it will appear here." action={<Button onClick={() => go('shop')}>Start shopping</Button>} />
         ) : (
-          <div className="mt-4 grid gap-6 md:mt-0 lg:grid-cols-[1fr_380px] lg:items-start">
-            <ul className="divide-y divide-line rounded-[28px] bg-white px-4 ring-1 ring-line/70 md:px-6">
-              {cart.map((line) => (
-                <li key={line.variantId} className="flex gap-4 py-4 md:py-5">
-                  <a href={href('product', line.product.id, { v: line.variantId })} className="size-24 shrink-0 overflow-hidden rounded-2xl bg-sand md:size-28">
-                    <ProductImage src={line.product.images[0]} alt="" category={line.product.category} />
-                  </a>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <a href={href('product', line.product.id, { v: line.variantId })} className="line-clamp-2 font-semibold leading-snug hover:text-brand-800">
-                          {line.product.name}
-                        </a>
-                        <p className="mt-0.5 truncate text-[13px] text-muted">{optionText(line.variant.options) || line.product.category}</p>
+          <div className="grid gap-2 md:gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
+            <ul className="divide-y divide-line md:rounded-3xl md:bg-white md:px-6 md:ring-1 md:ring-line/70">
+              {cart.map((line) => {
+                const link = href('product', line.product.id, { v: line.variantId });
+                return (
+                  <li key={line.variantId} className="flex gap-4 py-4 md:py-5">
+                    <a href={link} className="size-[88px] shrink-0 overflow-hidden rounded-xl bg-sand md:size-28">
+                      <ProductImage src={line.product.images[0]} alt="" name={line.product.name} category={line.product.category} />
+                    </a>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <a href={link} className="line-clamp-2 text-[15px] font-semibold leading-snug hover:text-brand-800">
+                            {line.product.name}
+                          </a>
+                          <p className="mt-0.5 truncate text-[13px] text-muted">{optionText(line.variant.options) || line.product.category}</p>
+                        </div>
+                        <button type="button" onClick={() => removeFromCart(line.variantId)} aria-label={`Remove ${line.product.name}`} className="-mr-2 -mt-1.5 grid size-9 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-red-50 hover:text-red-600">
+                          <Trash2 className="size-[18px]" aria-hidden="true" />
+                        </button>
                       </div>
-                      <button type="button" onClick={() => removeFromCart(line.variantId)} aria-label={`Remove ${line.product.name}`} className="-mr-2 -mt-1 grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-600">
-                        <Trash2 className="size-[18px]" aria-hidden="true" />
-                      </button>
+                      <p className="mt-1 text-[15px] font-bold text-brand-700 tabular-nums">{money(line.variant.price)}</p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <Stepper size="sm" value={line.quantity} max={Math.max(1, line.variant.stock)} onChange={(q) => setQuantity(line.variantId, q)} label={`Quantity of ${line.product.name}`} />
+                        {line.quantity > 1 ? <span className="text-[13px] text-muted tabular-nums">{money(line.total)}</span> : null}
+                      </div>
                     </div>
-                    <p className="mt-1 font-bold text-brand-700 tabular-nums">{money(line.variant.price)}</p>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                      <Stepper size="sm" value={line.quantity} max={Math.max(1, line.variant.stock)} onChange={(q) => setQuantity(line.variantId, q)} label={`Quantity of ${line.product.name}`} />
-                      <span className="text-sm font-semibold tabular-nums">{money(line.total)}</span>
-                    </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
 
-            <aside className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6 lg:sticky lg:top-28" aria-labelledby="summary">
-              <h2 id="summary" className="text-lg font-bold">Order Summary</h2>
+            <aside className="border-t border-line pt-5 md:rounded-3xl md:border-0 md:bg-white md:p-6 md:ring-1 md:ring-line/70 lg:sticky lg:top-28" aria-labelledby="summary">
+              <h2 id="summary" className="text-[17px] font-bold">Order Summary</h2>
               {toFree > 0 ? (
-                <div className="mt-4 rounded-2xl bg-brand-50 p-3.5">
-                  <p className="text-sm text-brand-900">
+                <div className="mt-3 rounded-xl bg-brand-50 p-3">
+                  <p className="text-[13px] text-brand-900">
                     Add <strong>{money(toFree)}</strong> more for free delivery
                   </p>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
-                    <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${Math.min(100, (cartSubtotal / shop.freeDeliveryOver) * 100)}%` }} />
+                    <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.min(100, (cartSubtotal / shop.freeDeliveryOver) * 100)}%` }} />
                   </div>
                 </div>
               ) : null}
               <dl className="mt-4 space-y-3 text-[15px]">
                 <div className="flex justify-between">
-                  <dt className="text-muted">Subtotal</dt>
-                  <dd className="font-semibold tabular-nums">{money(cartSubtotal)}</dd>
+                  <dt>Subtotal</dt>
+                  <dd className="tabular-nums">{money(cartSubtotal)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-muted">Shipping</dt>
-                  <dd className="font-semibold tabular-nums">{delivery ? money(delivery) : 'Free'}</dd>
+                  <dt>Shipping</dt>
+                  <dd className="tabular-nums">{delivery ? money(delivery) : 'Free'}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-muted">Discount</dt>
-                  <dd className="text-muted">Promo codes at checkout</dd>
+                  <dt>Discount</dt>
+                  <dd className="text-sm text-muted">{shop?.promo ? `Code ${shop.promo.code} at checkout` : 'Codes at checkout'}</dd>
                 </div>
-                <div className="flex justify-between border-t border-line pt-4 text-lg">
+                <div className="flex justify-between border-t border-line pt-4 text-[17px]">
                   <dt className="font-bold">Total</dt>
                   <dd className="font-bold tabular-nums">{money(cartSubtotal + delivery)}</dd>
                 </div>
               </dl>
-              <p className="mt-1 text-xs text-muted">
-                {shop?.pricesIncludeGst ? 'Includes GST. ' : ''}Shipping shown for delivery; pick-up from our store is free.
+              <p className="mt-1.5 text-xs text-muted">
+                {shop?.pricesIncludeGst ? 'Includes GST. ' : ''}Pick-up from our store is free.
               </p>
-              <Button size="lg" className="mt-5 w-full" onClick={() => go(customer ? 'checkout' : 'login', null, customer ? null : { next: 'checkout' })}>
+              <Button size="lg" className="mt-5 w-full" onClick={checkout}>
                 <Lock className="size-[18px]" aria-hidden="true" />
                 {customer ? 'Checkout' : 'Sign in to checkout'}
               </Button>
-              <a href="#shop" className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-muted hover:text-ink">
-                <ShoppingBag className="size-4" aria-hidden="true" /> Continue shopping
-              </a>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-muted">
+                <ShieldCheck className="size-4" aria-hidden="true" /> Secure checkout
+              </p>
             </aside>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function CartMenu({ disabled, onEmpty }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => {
+      if (event.type === 'keydown' ? event.key === 'Escape' : !box.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-label="Cart options" aria-expanded={open} aria-haspopup="menu" className="grid size-11 place-items-center rounded-full text-ink hover:bg-sand">
+        <EllipsisVertical className="size-[22px]" aria-hidden="true" />
+      </button>
+      {open ? (
+        <div role="menu" className="absolute right-0 top-12 z-40 w-48 overflow-hidden rounded-2xl bg-white py-1.5 shadow-float ring-1 ring-line anim-sheet">
+          <a role="menuitem" href="#shop" className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium hover:bg-sand">
+            <ShoppingBag className="size-4 text-muted" aria-hidden="true" /> Continue shopping
+          </a>
+          <button
+            role="menuitem"
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setOpen(false);
+              onEmpty();
+            }}
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
+          >
+            <Trash2 className="size-4" aria-hidden="true" /> Empty cart
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

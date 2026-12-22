@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Heart, MoveDiagonal, MoveHorizontal, MoveVertical, PackageCheck, ShoppingBag, Store, Truck, Weight } from 'lucide-react';
+import { ArrowLeft, Check, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Store, Truck, Weight } from 'lucide-react';
 import { ProductGrid } from '../components/ProductCard';
 import { ProductImage } from '../components/ProductImage';
 import { Button, EmptyState, IconButton, Price, Stepper } from '../components/ui';
@@ -29,7 +29,7 @@ function optionGroups(variants) {
 }
 
 function ProductDetail({ product, initialVariant }) {
-  const { addToCart, isFavourite, toggleFavourite, products, cart, cartCount, shop } = useShop();
+  const { addToCart, isFavourite, toggleFavourite, products, cart, shop } = useShop();
   const groups = useMemo(() => optionGroups(product.variants), [product]);
   const [variant, setVariant] = useState(() => product.variants.find((v) => v.id === initialVariant) ?? product.variants.find((v) => v.stock > 0) ?? product.variants[0]);
   const [quantity, setQuantity] = useState(1);
@@ -69,10 +69,10 @@ function ProductDetail({ product, initialVariant }) {
       <div className="mx-auto max-w-7xl md:grid md:grid-cols-2 md:gap-12 md:px-6 md:pt-10 lg:gap-16">
         {/* Gallery */}
         <div className="relative md:sticky md:top-28 md:self-start">
-          <div ref={gallery} onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="no-scrollbar flex aspect-[4/4.2] snap-x snap-mandatory overflow-x-auto bg-sand md:aspect-square md:rounded-[36px]">
+          <div ref={gallery} onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="no-scrollbar flex aspect-[1/1.02] snap-x snap-mandatory overflow-x-auto bg-sand md:aspect-square md:rounded-[32px]">
             {images.map((src, i) => (
               <div key={src ?? i} className="relative h-full w-full shrink-0 snap-center">
-                <ProductImage src={src} alt={i === 0 ? product.name : `${product.name}, photo ${i + 1}`} category={product.category} />
+                <ProductImage src={src} alt={i === 0 ? product.name : `${product.name}, photo ${i + 1}`} name={product.name} category={product.category} />
               </div>
             ))}
           </div>
@@ -80,27 +80,21 @@ function ProductDetail({ product, initialVariant }) {
             <IconButton label="Back" onClick={() => back('shop')} className="ring-0 shadow-sm">
               <ArrowLeft className="size-5" aria-hidden="true" />
             </IconButton>
-            <div className="flex gap-2">
-              <a href="#cart" aria-label={`Cart, ${cartCount} items`} className="relative grid size-11 place-items-center rounded-full bg-white shadow-sm">
-                <ShoppingBag className="size-5" aria-hidden="true" />
-                {cartCount ? <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">{cartCount}</span> : null}
-              </a>
-              <IconButton label={saved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={saved} onClick={() => toggleFavourite(product)} className={`ring-0 shadow-sm ${saved ? 'text-brand-600' : ''}`}>
-                <Heart className={`size-5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
-              </IconButton>
-            </div>
+            <IconButton label={saved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={saved} onClick={() => toggleFavourite(product)} className={`ring-0 shadow-sm ${saved ? 'text-brand-700' : ''}`}>
+              <Heart className={`size-5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+            </IconButton>
           </div>
           {images.length > 1 ? (
             <>
-              <div className="absolute inset-x-0 bottom-12 flex justify-center gap-1.5 md:bottom-5">
+              <div className="absolute inset-x-0 bottom-10 flex justify-center gap-1.5 md:bottom-5">
                 {images.map((_, i) => (
-                  <button key={i} type="button" aria-label={`Photo ${i + 1}`} aria-current={slide === i} onClick={() => scrollTo(i)} className={`h-1.5 rounded-full transition-all ${slide === i ? 'w-6 bg-ink' : 'w-1.5 bg-ink/30'}`} />
+                  <button key={i} type="button" aria-label={`Photo ${i + 1}`} aria-current={slide === i} onClick={() => scrollTo(i)} className={`size-1.5 rounded-full transition md:size-2 ${slide === i ? 'bg-white md:bg-ink' : 'bg-white/55 md:bg-ink/25'}`} />
                 ))}
               </div>
               <div className="mt-4 hidden gap-3 md:flex">
                 {images.slice(0, 6).map((src, i) => (
                   <button key={src} type="button" onClick={() => scrollTo(i)} aria-label={`Show photo ${i + 1}`} className={`size-20 overflow-hidden rounded-2xl bg-sand ring-2 transition ${slide === i ? 'ring-brand-600' : 'ring-transparent hover:ring-line'}`}>
-                    <ProductImage src={src} alt="" category={product.category} />
+                    <ProductImage src={src} alt="" name={product.name} category={product.category} />
                   </button>
                 ))}
               </div>
@@ -109,15 +103,14 @@ function ProductDetail({ product, initialVariant }) {
         </div>
 
         {/* Details */}
-        <div className="relative -mt-8 rounded-t-[32px] bg-white px-5 pb-6 pt-6 md:mt-0 md:rounded-[36px] md:p-10 md:ring-1 md:ring-line/70">
+        <div className="relative -mt-6 rounded-t-[28px] bg-white px-5 pb-6 pt-6 shadow-[0_-8px_24px_-16px_rgb(43_28_18/0.25)] md:mt-0 md:rounded-[32px] md:p-10 md:shadow-none md:ring-1 md:ring-line/70">
           <nav aria-label="Breadcrumb" className="hidden text-sm text-muted md:block">
             <a href="#shop" className="hover:text-ink">Shop</a> <span aria-hidden="true">/</span>{' '}
             <a href={`#shop?c=${encodeURIComponent(product.category)}`} className="hover:text-ink">{product.category}</a>
           </nav>
           <div className="flex items-start justify-between gap-4 md:mt-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-700 md:hidden">{product.category}</p>
-              <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-tight md:mt-0 md:text-4xl">{product.name}</h1>
+              <h1 className="text-[22px] font-bold leading-tight tracking-tight md:text-4xl">{product.name}</h1>
             </div>
             <div className="hidden md:block">
               <IconButton label={saved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={saved} onClick={() => toggleFavourite(product)} className={`${saved ? 'text-brand-600' : ''}`}>
@@ -125,26 +118,26 @@ function ProductDetail({ product, initialVariant }) {
             </IconButton>
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 md:justify-start">
             <Price value={variant.price} list={variant.listPrice} size="lg" />
             <StockNote stock={variant.stock} />
           </div>
           {shop?.pricesIncludeGst ? <p className="mt-1 text-xs text-muted">Price includes GST</p> : null}
 
           {groups.map((group) => (
-            <fieldset key={group.name} className="mt-6">
+            <fieldset key={group.name} className="mt-5">
               <legend className="text-[15px] font-bold">
-                {group.name}: <span className="font-medium text-muted">{variant.options[group.name]}</span>
+                {group.name} <span className="font-normal text-muted">· {variant.options[group.name]}</span>
               </legend>
-              <div className="mt-3 flex flex-wrap gap-2.5">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {group.values.map((value) => {
                   const active = variant.options[group.name] === value;
                   const hex = group.colour ? colourOf(value) : null;
                   const soldOut = !available(group.name, value);
                   return hex ? (
-                    <button key={value} type="button" onClick={() => choose(group.name, value)} aria-pressed={active} aria-label={`${value}${soldOut ? ', out of stock' : ''}`} title={value} className={`relative grid size-11 place-items-center rounded-full ring-2 ring-offset-2 transition ${active ? 'ring-ink' : 'ring-transparent hover:ring-line'}`}>
-                      <span className={`size-9 rounded-full ring-1 ring-black/10 ${soldOut ? 'opacity-40' : ''}`} style={{ background: hex }} />
-                      {active ? <Check className={`absolute size-4 ${['#FAFAF7', '#F4EEDF', '#EFE4CF', '#E3D9C6', '#D9C6A5', '#D8C3A0', '#C9CACB'].includes(hex) ? 'text-ink' : 'text-white'}`} aria-hidden="true" /> : null}
+                    <button key={value} type="button" onClick={() => choose(group.name, value)} aria-pressed={active} aria-label={`${value}${soldOut ? ', out of stock' : ''}`} title={value} className={`relative grid size-10 place-items-center rounded-full ring-2 transition ${active ? 'ring-brand-700' : 'ring-transparent hover:ring-line'}`}>
+                      <span className={`size-8 rounded-full ring-1 ring-black/10 ${soldOut ? 'opacity-40' : ''}`} style={{ background: hex }} />
+                      {active ? <Check className={`absolute size-4 ${['#FAFAF7', '#F4EEDF', '#EFE4CF', '#E3D9C6', '#D4BC9C', '#D8C3A0', '#C9CACB'].includes(hex) ? 'text-ink' : 'text-white'}`} aria-hidden="true" /> : null}
                     </button>
                   ) : (
                     <button key={value} type="button" onClick={() => choose(group.name, value)} aria-pressed={active} className={`h-11 rounded-full px-4 text-sm font-semibold transition ${active ? 'bg-ink text-white' : 'bg-cream text-ink ring-1 ring-line hover:ring-brand-300'} ${soldOut ? 'line-through decoration-1 opacity-60' : ''}`}>
@@ -160,35 +153,35 @@ function ProductDetail({ product, initialVariant }) {
           <div className="mt-8 hidden items-center gap-3 md:flex">
             <Stepper value={quantity} onChange={setQuantity} max={Math.max(1, room)} />
             <Button size="lg" className="flex-1" onClick={add} disabled={room <= 0}>
-              <ShoppingBag className="size-5" aria-hidden="true" />
+              <ShoppingCart className="size-5" aria-hidden="true" />
               {variant.stock <= 0 ? 'Out of stock' : room <= 0 ? 'All in your cart' : 'Add to Cart'}
             </Button>
           </div>
 
           {product.description ? (
-            <section className="mt-7">
+            <section className="mt-6">
               <h2 className="text-[15px] font-bold">Description</h2>
-              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink/75">{product.description}</p>
+              <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-ink/80 md:text-[15px]">{product.description}</p>
             </section>
           ) : null}
 
           {dims.width || dims.height || dims.depth || variant.weightKg ? (
-            <section className="mt-7">
+            <section className="mt-6">
               <h2 className="text-[15px] font-bold">Dimensions</h2>
-              <dl className="mt-3 grid grid-cols-3 gap-2.5">
+              <dl className="mt-3 grid grid-cols-3 gap-2">
                 {[
-                  ['Width', dims.width, MoveHorizontal, 'cm'],
+                  ['Width', dims.width, WidthIcon, 'cm'],
                   ['Height', dims.height, MoveVertical, 'cm'],
                   ['Depth', dims.depth, MoveDiagonal, 'cm'],
                   ['Weight', variant.weightKg, Weight, 'kg'],
                 ]
                   .filter(([, value]) => value)
                   .map(([label, value, Icon, unit]) => (
-                    <div key={label} className="flex items-center gap-2.5 rounded-2xl bg-cream p-3">
-                      <Icon className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
+                    <div key={label} className="flex items-center gap-2.5 py-1">
+                      <Icon className="size-[22px] shrink-0 text-ink/70" strokeWidth={1.6} aria-hidden="true" />
                       <div>
                         <dt className="text-xs text-muted">{label}</dt>
-                        <dd className="text-sm font-bold tabular-nums">
+                        <dd className="text-[13px] font-semibold tabular-nums">
                           {Number(value).toLocaleString('en-AU')} {unit}
                         </dd>
                       </div>
@@ -229,16 +222,26 @@ function ProductDetail({ product, initialVariant }) {
       ) : null}
 
       {/* Phone buy bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pt-3 backdrop-blur pb-[max(env(safe-area-inset-bottom),12px)] md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 bg-white/95 px-5 pt-3 shadow-[0_-10px_30px_-18px_rgb(43_28_18/0.35)] backdrop-blur pb-[max(env(safe-area-inset-bottom),14px)] md:hidden">
         <div className="flex items-center gap-3">
           <Stepper value={quantity} onChange={setQuantity} max={Math.max(1, room)} />
           <Button size="md" className="flex-1" onClick={add} disabled={room <= 0}>
-            <ShoppingBag className="size-[18px]" aria-hidden="true" />
+            <ShoppingCart className="size-[18px]" aria-hidden="true" />
             {variant.stock <= 0 ? 'Out of stock' : room <= 0 ? 'All in cart' : 'Add to Cart'}
           </Button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Width drawn as a framed span, as in the design (a box with arrows across). */
+function WidthIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={props.strokeWidth ?? 2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M7 12h10M9 10l-2 2 2 2M15 10l2 2-2 2" />
+    </svg>
   );
 }
 

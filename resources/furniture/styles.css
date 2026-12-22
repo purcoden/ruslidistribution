@@ -1,27 +1,28 @@
 @import "tailwindcss" source("./");
 @import "@fontsource-variable/plus-jakarta-sans";
 
-/* Colours taken from the ANA Furniture logo: the armchair orange and the cream card. */
+/* Warm walnut browns to match the shop design, with the logo's orange kept for small accents. */
 @theme {
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-50: #FFF6ED;
-  --color-brand-100: #FDE9D5;
-  --color-brand-200: #FAD0A9;
-  --color-brand-300: #F7AE6E;
-  --color-brand-400: #F38B34;
-  --color-brand-500: #F06C00;
-  --color-brand-600: #D45A00;
-  --color-brand-700: #B84D04;
-  --color-brand-800: #943E08;
-  --color-brand-900: #6E300B;
-  --color-brand-950: #3B1906;
+  --color-brand-50: #F8F2EC;
+  --color-brand-100: #F1E5D9;
+  --color-brand-200: #E3CCB5;
+  --color-brand-300: #CDA886;
+  --color-brand-400: #B5865C;
+  --color-brand-500: #A87443;
+  --color-brand-600: #96623A;
+  --color-brand-700: #8A5530;
+  --color-brand-800: #6F4426;
+  --color-brand-900: #55341D;
+  --color-brand-950: #33200F;
+  --color-accent: #F06C00;
 
-  --color-cream: #FBF6F0;
-  --color-sand: #F3E8DB;
+  --color-cream: #FAF7F3;
+  --color-sand: #F4EFE9;
   --color-ink: #2B1C12;
   --color-muted: #7B6656;
-  --color-line: #EDE2D5;
+  --color-line: #ECE5DD;
   --color-leaf: #5E7A45;
 
   --shadow-card: 0 1px 2px rgb(43 28 18 / 0.04), 0 8px 24px -12px rgb(43 28 18 / 0.12);
@@ -32,7 +33,7 @@
   html { -webkit-tap-highlight-color: transparent; }
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-cream);
+    background-color: #fff;
     color: var(--color-ink);
   }
   :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }

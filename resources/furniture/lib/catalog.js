@@ -1,9 +1,9 @@
 // The API lists every colour/size of a product as its own item; the shop shows one product with options.
 
 const COLOURS = {
-  black: '#1F1B18', charcoal: '#36383A', graphite: '#3F4144', grey: '#9A9A96', gray: '#9A9A96', silver: '#C9CACB', white: '#FAFAF7',
-  ivory: '#F4EEDF', cream: '#EFE4CF', beige: '#D9C6A5', sand: '#D8C3A0', taupe: '#A39283', linen: '#E3D9C6', stone: '#B9B1A4',
-  brown: '#6B4A33', chocolate: '#4A3022', walnut: '#5C3D2A', oak: '#B98A57', natural: '#C9A27A', teak: '#9C6B3E', mahogany: '#6A2E22',
+  black: '#1F1B18', charcoal: '#36383A', graphite: '#3F4144', grey: '#8C8A86', gray: '#8C8A86', silver: '#C9CACB', white: '#FAFAF7',
+  ivory: '#F4EEDF', cream: '#EFE4CF', beige: '#D4BC9C', sand: '#D8C3A0', taupe: '#A39283', linen: '#E3D9C6', stone: '#B9B1A4',
+  brown: '#7A4A26', chocolate: '#4A3022', walnut: '#5C3D2A', oak: '#B98A57', natural: '#C9A27A', teak: '#9C6B3E', mahogany: '#6A2E22',
   tan: '#C08A5A', caramel: '#B5712F', cognac: '#9A4F1E', rust: '#A4492A', terracotta: '#C2603F', orange: '#E07A2E', mustard: '#C99A2E',
   yellow: '#E5C04A', olive: '#6E7340', sage: '#9CAB8C', green: '#4F6B45', forest: '#2F4A33', emerald: '#2F6B52', teal: '#2E6E6E',
   blue: '#3E5F8A', navy: '#25334F', 'sky blue': '#8FB3D1', pink: '#D9A3A6', blush: '#E2B8B2', red: '#A33A32', burgundy: '#6B2430', purple: '#5E4A7A',
@@ -118,4 +118,15 @@ export function searchProducts(list, query) {
     const text = [p.name, p.category, p.brand, p.description, ...p.variants.flatMap((v) => [v.sku, ...Object.values(v.options)])].join(' ').toLowerCase();
     return words.every((word) => text.includes(word));
   });
+}
+
+// Rooms in the order people shop them: seating first, then tables, beds and the rest A–Z.
+const ROOM_ORDER = [/sofa|couch|sectional/, /chair|stool|seat|bench/, /table|desk|dining/, /bed|mattress/, /storage|cabinet|shel|drawer|wardrobe/];
+
+export function sortCategories(names) {
+  const rank = (name) => {
+    const i = ROOM_ORDER.findIndex((pattern) => pattern.test(name.toLowerCase()));
+    return i === -1 ? ROOM_ORDER.length : i;
+  };
+  return [...names].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }

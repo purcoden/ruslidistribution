@@ -45,7 +45,7 @@ export function Header({ page }) {
   };
 
   return (
-    <header className={`sticky top-0 z-40 hidden border-b bg-cream/95 backdrop-blur transition-shadow md:block ${scrolled ? 'border-line shadow-[0_6px_24px_-18px_rgb(43_28_18/0.4)]' : 'border-transparent'}`}>
+    <header className={`sticky top-0 z-40 hidden border-b bg-white/95 backdrop-blur transition-shadow md:block ${scrolled ? 'border-line shadow-[0_6px_24px_-18px_rgb(43_28_18/0.4)]' : 'border-transparent'}`}>
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-6 px-6 lg:gap-10">
         <Logo compact />
         <nav aria-label="Main" className="flex items-center gap-1">
@@ -77,7 +77,7 @@ export function Header({ page }) {
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <a href="#wishlist" aria-label={`Wishlist, ${wishlist.length} items`} className="relative inline-flex size-11 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line transition hover:text-brand-700">
             <Heart className="size-5" aria-hidden="true" />
-            {wishlist.length ? <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">{wishlist.length}</span> : null}
+            {wishlist.length ? <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">{wishlist.length}</span> : null}
           </a>
           <CartButton count={cartCount} />
           <a href={customer ? '#account' : '#login'} className="ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-ink pl-2 pr-5 text-sm font-semibold text-white transition hover:bg-black">

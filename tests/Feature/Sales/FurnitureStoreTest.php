@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductPhoto;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\Customer;
@@ -10,8 +11,10 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Store\Notifications\StorePasswordReset;
+use Database\Seeders\AnaFurnitureCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsStock;
 use Tests\Concerns\BuildsTenants;
 use Tests\TestCase;
@@ -184,5 +187,24 @@ class FurnitureStoreTest extends TestCase
     {
         $this->postJson(route('furniture.api.enquiry'), ['fullName' => 'Alex', 'email' => 'alex@home.test', 'phone' => '0400 111 222', 'notes' => 'Is the sofa in stock?'])->assertOk();
         $this->postJson(route('store.api.enquiry'), ['fullName' => 'Alex', 'email' => 'alex@home.test', 'phone' => '0400 111 222'])->assertJsonValidationErrors('businessName');
+    }
+
+    public function test_the_demo_catalogue_adds_the_design_range_once_with_photos(): void
+    {
+        Storage::fake('public');
+        $this->seed(AnaFurnitureCatalogSeeder::class);
+        $this->seed(AnaFurnitureCatalogSeeder::class);
+
+        $furn = $this->company('FURN');
+        $armchair = Product::query()->where('company_id', $furn->id)->where('name', 'Modern Armchair')->firstOrFail();
+        $this->assertSame(7, Product::query()->where('company_id', $furn->id)->count()); // the sofa from setUp + 6
+        $this->assertTrue($armchair->web_visible && $armchair->has_variants);
+        $this->assertSame(['Green', 'Beige', 'Grey', 'Brown'], $armchair->variants()->orderBy('sort')->get()->pluck('options.Colour')->all());
+        $this->assertSame(2, $armchair->photos()->count());
+        Storage::disk('public')->assertExists($armchair->photos()->first()->path);
+        $this->assertFileExists(resource_path('furniture/assets/images/modern-armchair.jpg'));
+
+        $item = collect($this->getJson(route('furniture.api.catalog'))->json('products'))->firstWhere('sku', 'ANAF-ARM-GRN');
+        $this->assertSame(['width' => 78, 'height' => 80, 'depth' => 75], $item['dimensions']);
     }
 }
