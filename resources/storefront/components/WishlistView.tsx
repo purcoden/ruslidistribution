@@ -24,6 +24,8 @@ interface WishlistViewProps {
   onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onBackHome: () => void;
   onGoToAccount: () => void;
+  /** Inside My Account: no page header, fewer columns. */
+  embedded?: boolean;
 }
 
 export const WishlistView: React.FC<WishlistViewProps> = ({
@@ -36,13 +38,21 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
   onAddToCart,
   onBackHome,
   onGoToAccount,
+  embedded = false,
 }) => {
   const canSeePrices = canViewWholesalePricing(currentUser);
   const wishlistProducts = products.filter((p) => favoriteIds.includes(p.id));
 
   return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 md:py-8 pb-24 md:pb-12 space-y-6">
-      {/* Header */}
+    <div className={embedded ? 'space-y-5' : 'max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 md:py-8 pb-24 md:pb-12 space-y-6'}>
+      {embedded ? (
+        <div>
+          <h2 className="font-display text-xl font-bold text-[#102A1C]">Wishlist</h2>
+          <p className="text-sm text-[#5D7064] tabular-nums">
+            {wishlistProducts.length} {wishlistProducts.length === 1 ? 'saved product' : 'saved products'}
+          </p>
+        </div>
+      ) : (
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -65,9 +75,10 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
 
         <div className="w-10 h-10 md:hidden" aria-hidden="true" />
       </div>
+      )}
 
       {wishlistProducts.length === 0 ? (
-        <div className="bg-white rounded-[24px] p-10 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] text-center space-y-4 max-w-xl mx-auto">
+        <div className={`bg-white rounded-[24px] p-10 text-center space-y-4 max-w-xl mx-auto ${embedded ? 'border border-[#EFECE4]' : 'shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)]'}`}>
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EAF3DD] text-[#3D7B1B] flex items-center justify-center">
             <Heart className="w-7 h-7" aria-hidden="true" />
           </div>
@@ -90,7 +101,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className={`grid grid-cols-2 gap-3 sm:gap-5 ${embedded ? 'md:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-4'}`}>
           {wishlistProducts.map((product) => {
             const price = getUnitPrice(product, 'carton', 1, customerTier);
             return (

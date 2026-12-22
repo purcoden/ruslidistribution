@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Heart,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -35,6 +36,7 @@ import {
 type WooAccountTab =
   | 'dashboard'
   | 'orders'
+  | 'wishlist'
   | 'downloads'
   | 'addresses'
   | 'details';
@@ -80,7 +82,14 @@ interface AuthAccountViewProps {
   onAddAddress: (input: AddressInput) => Promise<void>;
   onInspectOrder: (order: Order) => void;
   onNavigate: (view: AppView) => void;
+  /** Section from the address bar ("#account/wishlist"); null opens the dashboard. */
+  tab: string | null;
+  onTabChange: (tab: WooAccountTab) => void;
+  wishlistPanel: React.ReactNode;
 }
+
+const ACCOUNT_TABS: WooAccountTab[] = ['dashboard', 'orders', 'wishlist', 'downloads', 'addresses', 'details'];
+const toTab = (tab: string | null): WooAccountTab => (ACCOUNT_TABS.includes(tab as WooAccountTab) ? (tab as WooAccountTab) : 'dashboard');
 
 const AU_STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 
@@ -111,6 +120,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   onAddAddress,
   onInspectOrder,
   onNavigate,
+  tab,
+  onTabChange,
+  wishlistPanel,
 }) => {
   const [authMode, setAuthMode] = useState<AuthMode>(resetLink ? 'reset' : 'login');
   const [busy, setBusy] = useState(false);
@@ -126,7 +138,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   const [showPassword, setShowPassword] = useState(false);
 
   // WooCommerce My Account active endpoint
-  const [accountTab, setAccountTab] = useState<WooAccountTab>('dashboard');
+  const [accountTab, setAccountTab] = useState<WooAccountTab>(toTab(tab));
+  useEffect(() => setAccountTab(toTab(tab)), [tab]);
+  useEffect(() => onTabChange(accountTab), [accountTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New delivery address form
   const [editingAddress, setEditingAddress] = useState(false);
@@ -394,6 +408,12 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
         count: memberOrders.length,
       },
       {
+        id: 'wishlist',
+        label: 'Wishlist',
+        icon: <Heart className="w-4 h-4" aria-hidden="true" />,
+        count: wishlistCount,
+      },
+      {
         id: 'downloads',
         label: 'Price Lists & Downloads',
         icon: <Download className="w-4 h-4" aria-hidden="true" />,
@@ -646,6 +666,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                 </div>
               </div>
             )}
+
+            {accountTab === 'wishlist' && wishlistPanel}
 
             {accountTab === 'orders' && (
               <div className="space-y-4">
