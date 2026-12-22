@@ -612,7 +612,7 @@ export default function App() {
 
   return (
     <ShopContext.Provider value={shop}>
-    <div className={isPosView ? 'min-h-screen flex flex-col bg-[#F5F4EF] text-[#18211C] pb-0' : 'min-h-screen flex flex-col bg-[#FAF8F3] text-[#102A1C] pb-24 md:pb-0'}>
+    <div className={isPosView ? 'min-h-screen flex flex-col bg-[#F5F4EF] text-[#18211C] pb-0' : 'min-h-screen flex flex-col bg-[#0B3E1D] text-[#102A1C] pb-24 md:pb-0'}>
       {!isPosView && (
         <Header
           activeView={effectiveView}
@@ -627,7 +627,7 @@ export default function App() {
         />
       )}
 
-      <main className="flex-1">
+      <main className="flex-1 bg-[#FAF8F3] pb-8 md:pb-12">
         <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
         {effectiveView === 'home' && (
           <HomeStorefrontView
