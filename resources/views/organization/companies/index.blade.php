@@ -19,7 +19,7 @@
                     'border-brand-600 ring-1 ring-brand-600' => $company->is($activeCompany),
                     'border-line' => ! $company->is($activeCompany),
                 ])>
-                    <img src="{{ asset($company->logo_path) }}" alt="" class="h-16 w-12 shrink-0 object-contain">
+                    <img src="{{ \App\Support\BrandAsset::url($company->logo_path) }}" alt="" class="h-16 w-12 shrink-0 object-contain">
                     <div class="min-w-0 leading-tight">
                         <h2 class="font-semibold">{{ $company->name }}</h2>
                         <p class="font-mono text-sm text-muted">{{ $company->code }}</p>

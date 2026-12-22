@@ -8,8 +8,8 @@
     <div class="auth-panel-overlay pointer-events-none absolute inset-0"></div>
 
     <div class="relative z-10 flex items-center gap-4">
-        <img src="{{ asset(config('group.logo')) }}" alt="" class="size-14 rounded-xl bg-white object-contain p-1">
-        <img src="{{ asset('images/brand/rusli-wordmark-white.png') }}" alt="" class="h-12 w-auto">
+        <img src="{{ \App\Support\BrandAsset::url(config('group.logo')) }}" alt="" class="size-14 rounded-xl bg-white object-contain p-1">
+        <img src="{{ \App\Support\BrandAsset::url('images/brand/rusli-wordmark-white.png') }}" alt="" class="h-12 w-auto">
     </div>
 
     <div class="relative z-10 max-w-lg">
@@ -22,7 +22,7 @@
             <span class="text-[11px] uppercase tracking-wider text-brand-mute">Our businesses</span>
             <ul class="flex flex-wrap items-center gap-3">
                 @foreach ($companies as $company)
-                    <li><img src="{{ asset($company->logo_path) }}" alt="{{ $company->name }}" class="h-28 w-auto rounded-2xl shadow-lg"></li>
+                    <li><img src="{{ \App\Support\BrandAsset::url($company->logo_path) }}" alt="{{ $company->name }}" class="h-28 w-auto rounded-2xl shadow-lg"></li>
                 @endforeach
             </ul>
         </div>

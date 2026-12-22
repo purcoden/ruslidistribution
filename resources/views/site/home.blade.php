@@ -17,8 +17,8 @@
     <header class="sticky top-0 z-30 border-b border-line/80 bg-white/90 backdrop-blur">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:h-[72px] sm:px-8">
             <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5" aria-label="{{ config('group.name') }}, home">
-                <img src="{{ asset(config('group.logo')) }}" alt="" class="size-10 shrink-0 object-contain sm:size-11">
-                <img src="{{ asset('images/brand/rusli-wordmark.png') }}" alt="" class="h-7 w-auto min-w-0 sm:h-9">
+                <img src="{{ \App\Support\BrandAsset::url(config('group.logo')) }}" alt="" class="size-10 shrink-0 object-contain sm:size-11">
+                <img src="{{ \App\Support\BrandAsset::url('images/brand/rusli-wordmark.png') }}" alt="" class="h-7 w-auto min-w-0 sm:h-9">
             </a>
             <nav class="hidden items-center gap-1 text-sm font-medium text-muted lg:flex" aria-label="Sections">
                 <a href="#businesses" class="rounded-lg px-3 py-2 hover:bg-canvas hover:text-ink">Our businesses</a>
@@ -64,11 +64,11 @@
                 {{-- The group mark with its businesses around it --}}
                 <div class="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden="true">
                     <div class="relative aspect-[5/4] rounded-[2rem] bg-gradient-to-br from-brand-50 to-white ring-1 ring-brand-100">
-                        <img src="{{ asset(config('group.logo')) }}" alt="" class="absolute left-1/2 top-[7%] w-[40%] -translate-x-1/2 drop-shadow-[0_18px_30px_rgba(16,71,159,0.18)]">
+                        <img src="{{ \App\Support\BrandAsset::url(config('group.logo')) }}" alt="" class="absolute left-1/2 top-[7%] w-[40%] -translate-x-1/2 drop-shadow-[0_18px_30px_rgba(16,71,159,0.18)]">
                         <ul class="absolute inset-x-[6%] bottom-[-8%] grid grid-cols-3 gap-3 sm:gap-4">
                             @foreach ($companies->take(3) as $company)
                                 <li class="rounded-2xl bg-white p-1.5 shadow-[0_12px_30px_-12px_rgba(11,37,89,0.35)] ring-1 ring-black/5 {{ $loop->odd ? '' : '-translate-y-3' }}">
-                                    <img src="{{ asset($company->logo_path) }}" alt="" class="aspect-[3/4] w-full rounded-xl object-contain">
+                                    <img src="{{ \App\Support\BrandAsset::url($company->logo_path) }}" alt="" class="aspect-[3/4] w-full rounded-xl object-contain">
                                 </li>
                             @endforeach
                         </ul>
@@ -97,7 +97,7 @@
                             'transition hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-24px_rgba(11,37,89,0.45)] hover:ring-brand-500 focus-within:ring-2 focus-within:ring-brand-600' => $isShop,
                         ])>
                             <div class="flex h-48 items-center justify-center" style="background-color: {{ $copy['tint'] ?? '#f4f6f8' }}">
-                                <img src="{{ asset($company->logo_path) }}" alt="" class="h-36 w-auto rounded-2xl object-contain shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]">
+                                <img src="{{ \App\Support\BrandAsset::url($company->logo_path) }}" alt="" class="h-36 w-auto rounded-2xl object-contain shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]">
                             </div>
                             <div class="flex flex-1 flex-col p-6">
                                 <h3 class="text-xl font-bold tracking-tight text-ink">
@@ -242,7 +242,7 @@
         <div class="mx-auto max-w-6xl px-5 py-12 sm:px-8">
             <div class="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
                 <div>
-                    <img src="{{ asset('images/brand/rusli-wordmark-white.png') }}" alt="{{ config('group.name') }}" class="h-10 w-auto">
+                    <img src="{{ \App\Support\BrandAsset::url('images/brand/rusli-wordmark-white.png') }}" alt="{{ config('group.name') }}" class="h-10 w-auto">
                     <p class="mt-4 max-w-sm text-sm leading-relaxed text-brand-mute">The parent company of {{ $names }}.</p>
                 </div>
                 <div>

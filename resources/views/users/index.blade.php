@@ -104,7 +104,7 @@
                                 <td class="px-4 py-3">
                                     <div class="flex -space-x-1.5">
                                         @foreach ($u->companies as $c)
-                                            <img src="{{ asset($c->logo_path) }}" alt="{{ $c->name }}" title="{{ $c->name }}" class="size-7 rounded-full border-2 border-white bg-white object-contain shadow-sm">
+                                            <img src="{{ \App\Support\BrandAsset::url($c->logo_path) }}" alt="{{ $c->name }}" title="{{ $c->name }}" class="size-7 rounded-full border-2 border-white bg-white object-contain shadow-sm">
                                         @endforeach
                                     </div>
                                 </td>
