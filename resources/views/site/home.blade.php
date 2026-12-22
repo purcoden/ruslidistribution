@@ -29,7 +29,7 @@
             <div class="flex shrink-0 items-center gap-1">
                 <a href="{{ route('login') }}" class="hidden min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-ink sm:flex">Staff sign in</a>
                 @if ($storeName)
-                    <a href="{{ $shopUrl }}" class="flex min-h-10 items-center rounded-full bg-brand-900 px-4 text-sm font-semibold text-white hover:bg-brand-800">Shop online</a>
+                    <a href="{{ $shopUrl }}" class="flex min-h-10 items-center rounded-full bg-brand-900 px-4 text-sm font-semibold text-white hover:bg-brand-800">Trade shop</a>
                 @endif
             </div>
         </div>
@@ -48,36 +48,17 @@
                         Food, groceries and furniture, <span class="text-brand-700">sourced and delivered.</span>
                     </h1>
                     <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-                        {{ config('group.name') }} is the parent company of {{ $names }}. We import, distribute and sell, to households in store and online, and to trade customers by the carton.
+                        {{ config('group.name') }} is the parent company of {{ $names }}. We distribute food to shops and wholesalers, and sell groceries and furniture to households in store and online.
                     </p>
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                         @if ($storeName)
                             <a href="{{ $shopUrl }}" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-900 px-6 text-[15px] font-semibold text-white shadow-sm hover:bg-brand-800">
-                                Shop {{ $storeName }}
+                                {{ $storeName }} trade shop
                                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                             </a>
                         @endif
                         <a href="#businesses" class="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-white px-6 text-[15px] font-semibold text-ink hover:border-brand-600 hover:text-brand-700">Explore our businesses</a>
                     </div>
-
-                    <dl class="mt-10 grid max-w-lg grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-white/80">
-                        <div class="px-4 py-3.5">
-                            <dt class="text-xs text-muted">Businesses</dt>
-                            <dd class="mt-0.5 text-2xl font-bold tabular-nums text-ink">{{ $companies->count() }}</dd>
-                        </div>
-                        @if ($productCount > 0)
-                            <div class="px-4 py-3.5">
-                                <dt class="text-xs text-muted">Products online</dt>
-                                <dd class="mt-0.5 text-2xl font-bold tabular-nums text-ink">{{ $productCount }}</dd>
-                            </div>
-                        @endif
-                        @if (count($ranges) > 0)
-                            <div class="px-4 py-3.5">
-                                <dt class="text-xs text-muted">Product ranges</dt>
-                                <dd class="mt-0.5 text-2xl font-bold tabular-nums text-ink">{{ count($ranges) }}</dd>
-                            </div>
-                        @endif
-                    </dl>
                 </div>
 
                 {{-- The group mark with its businesses around it --}}
@@ -102,7 +83,7 @@
                 <div class="max-w-2xl">
                     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">Our businesses</p>
                     <h2 id="businesses-title" class="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ $companies->count() }} businesses, one team behind them</h2>
-                    <p class="mt-3 text-[17px] leading-relaxed text-muted">Each business has its own customers and range. They share the same sourcing, warehouse and people.</p>
+                    <p class="mt-3 text-[17px] leading-relaxed text-muted">One distributor for the trade, two shops for households. Each has its own customers and range, backed by the same team.</p>
                 </div>
 
                 <ul class="mt-10 grid gap-5 md:grid-cols-3">
@@ -130,20 +111,10 @@
                                 @if (! empty($copy['summary']))
                                     <p class="mt-2 leading-relaxed text-muted">{{ $copy['summary'] }}</p>
                                 @endif
-                                @if ($isShop && count($ranges) > 0)
-                                    <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="Ranges">
-                                        @foreach (array_slice($ranges, 0, 4) as $range)
-                                            <li class="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink">{{ $range }}</li>
-                                        @endforeach
-                                        @if (count($ranges) > 4)
-                                            <li class="rounded-full px-1 py-1 text-xs text-muted">+{{ count($ranges) - 4 }} more</li>
-                                        @endif
-                                    </ul>
-                                @endif
                                 <div class="mt-auto pt-6">
                                     @if ($isShop)
                                         <span class="inline-flex items-center gap-1.5 text-sm font-semibold" style="color: {{ $copy['accent'] ?? '#10479f' }}">
-                                            Shop online
+                                            Trade shop online
                                             <svg class="size-4 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                                         </span>
                                     @elseif (! empty($copy['channel']))
@@ -158,50 +129,6 @@
                 </ul>
             </div>
         </section>
-
-        {{-- A few products from the web store --}}
-        @if ($featured->isNotEmpty())
-            <section class="py-16 sm:py-20" aria-labelledby="range-title">
-                <div class="mx-auto max-w-6xl px-5 sm:px-8">
-                    <div class="flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">From the {{ $storeName }} range</p>
-                            <h2 id="range-title" class="mt-2 text-3xl font-bold tracking-tight text-ink">Featured products</h2>
-                        </div>
-                        <a href="{{ $shopUrl }}#categories" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-900">
-                            See all {{ $productCount }} products
-                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                        </a>
-                    </div>
-                    <ul class="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-                        @foreach ($featured as $variant)
-                            @php($product = $variant->product)
-                            <li class="group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-line transition hover:ring-brand-500">
-                                <div class="aspect-square overflow-hidden bg-canvas">
-                                    @if ($photo = \App\Modules\Store\Support\StorefrontPresenter::localUrl($product->photoUrl()))
-                                        <img src="{{ $photo }}" alt="" loading="lazy" class="size-full object-cover transition duration-300 group-hover:scale-[1.03]">
-                                    @else
-                                        <div class="flex size-full items-center justify-center"><img src="{{ asset($companies->firstWhere('code', $storeCompany)?->logo_path) }}" alt="" class="h-1/2 w-auto opacity-80"></div>
-                                    @endif
-                                </div>
-                                <div class="flex flex-1 flex-col p-3.5 sm:p-4">
-                                    @if ($product->category)
-                                        <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">{{ $product->category->name }}</p>
-                                    @endif
-                                    <h3 class="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-ink sm:text-[15px]">
-                                        <a href="{{ $shopUrl }}#product/{{ $variant->id }}" class="after:absolute after:inset-0">{{ $product->name }}</a>
-                                    </h3>
-                                    @if ($product->origin)
-                                        <p class="mt-1 text-xs text-muted">Product of {{ $product->origin }}</p>
-                                    @endif
-                                    <p class="mt-auto pt-3 text-xs font-semibold text-brand-700">Sign in for trade prices</p>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            </section>
-        @endif
 
         {{-- What we do --}}
         <section id="about" class="scroll-mt-20 border-y border-line bg-white py-16 sm:py-20" aria-labelledby="about-title">
@@ -223,14 +150,14 @@
                             <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>
                         </span>
                         <h3 class="mt-4 text-lg font-bold text-ink">Wholesale distribution</h3>
-                        <p class="mt-1.5 leading-relaxed text-muted">Shops, cafés and restaurants order by the carton at trade prices{{ $storeName ? ' through the '.$storeName.' trade shop' : '' }}.</p>
+                        <p class="mt-1.5 leading-relaxed text-muted">{{ $storeName ?? 'Our distribution business' }} supplies shops and wholesalers at trade prices, ordered by the carton{{ $storeName ? ' through its trade shop' : '' }}.</p>
                     </li>
                     <li>
                         <span class="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
                             <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v11H4zM9 20v-6h6v6"/></svg>
                         </span>
                         <h3 class="mt-4 text-lg font-bold text-ink">Retail, in store and online</h3>
-                        <p class="mt-1.5 leading-relaxed text-muted">Groceries, everyday essentials and furniture for households, in our stores and online.</p>
+                        <p class="mt-1.5 leading-relaxed text-muted">Groceries and everyday essentials at ANA Shop, and furniture at ANA Furniture, each in store and through its online shop.</p>
                     </li>
                 </ul>
             </div>
@@ -243,7 +170,7 @@
                     <div class="grid gap-10 overflow-hidden rounded-[2rem] bg-brand-900 p-7 text-white sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-mute">Trade customers</p>
-                            <h2 id="trade-title" class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Buying for a shop, café or restaurant?</h2>
+                            <h2 id="trade-title" class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Buying for a shop or wholesale business?</h2>
                             <p class="mt-4 text-[17px] leading-relaxed text-brand-text">Open a {{ $storeName }} trade account to see your trade prices, order by the carton and keep track of your orders.</p>
                             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                                 <a href="{{ $shopUrl }}#account" class="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-[15px] font-semibold text-brand-900 hover:bg-brand-50">Open a trade account</a>
@@ -324,7 +251,7 @@
                         @foreach ($companies as $company)
                             <li>
                                 @if ($company->code === $storeCompany)
-                                    <a href="{{ $shopUrl }}" class="hover:text-white">{{ $company->name }} <span class="text-brand-mute">· shop online</span></a>
+                                    <a href="{{ $shopUrl }}" class="hover:text-white">{{ $company->name }} <span class="text-brand-mute">· trade shop</span></a>
                                 @else
                                     {{ $company->name }}
                                 @endif
