@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'code', 'name', 'legal_name', 'logo_path', 'active',
     'abn', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'gst_registered', 'prices_include_gst', 'track_expiry_default',
+    'delivery_fee', 'free_delivery_over', 'pos_max_discount',
 ])]
 class Company extends Model
 {
@@ -43,6 +44,9 @@ class Company extends Model
             'prices_include_gst' => 'boolean',
             'track_expiry_default' => 'boolean',
             'adjustment_approval_limit' => 'decimal:2',
+            'delivery_fee' => 'decimal:2',
+            'free_delivery_over' => 'decimal:2',
+            'pos_max_discount' => 'decimal:2',
             'po_approval_limit' => 'decimal:2',
         ];
     }

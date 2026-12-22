@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * Product → variants (SKUs) → units. A product without variants still has exactly one SKU.
  * Stock is always kept in the base unit (factor 1). Products are archived, never deleted.
  */
-#[Fillable(['name', 'description', 'category_id', 'brand_id', 'tax_code_id', 'type', 'has_variants', 'track_expiry', 'active'])]
+#[Fillable(['name', 'description', 'origin', 'ingredients', 'allergens', 'category_id', 'brand_id', 'tax_code_id', 'type', 'has_variants', 'track_expiry', 'active', 'featured', 'web_visible'])]
 class Product extends Model
 {
     use BelongsToCompany;
@@ -28,6 +28,8 @@ class Product extends Model
             'has_variants' => 'boolean',
             'track_expiry' => 'boolean',
             'active' => 'boolean',
+            'featured' => 'boolean',
+            'web_visible' => 'boolean',
         ];
     }
 

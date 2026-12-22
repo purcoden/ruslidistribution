@@ -67,6 +67,10 @@
 </table>
 
 <table class="totals">
+    @if ((float) $order->delivery_fee > 0)
+        <tr><td class="muted">Goods</td><td class="r">{{ Money::format((float) $order->subtotal - (float) $order->delivery_fee) }}</td></tr>
+        <tr><td class="muted">Delivery</td><td class="r">{{ Money::format($order->delivery_fee) }}</td></tr>
+    @endif
     <tr><td class="muted">Subtotal</td><td class="r">{{ Money::format($order->subtotal) }}</td></tr>
     @if ($company->gst_registered)<tr><td class="muted">GST</td><td class="r">{{ Money::format($order->gst) }}</td></tr>@endif
     <tr><td><strong>Total</strong></td><td class="r"><strong>{{ Money::format($order->total) }}</strong></td></tr>

@@ -23,10 +23,12 @@ final class OrderPricer
 
     /**
      * @param  list<array<string, mixed>>  $input
-     * @return array{lines: list<array<string, mixed>>, subtotal: float, gst: float, total: float, below_cost: list<string>}
+     *                                             A discount (promo code or counter discount) takes that percentage off every quoted price; a typed price is kept as typed.
+     * @return array{lines: list<array<string, mixed>>, subtotal: float, gst: float, total: float, below_cost: list<string>, list_subtotal: float, discount: float}
      */
-    public function price(Company $company, ?CustomerProfile $profile, array $input, ?int $exceptOrderId = null, bool $stockOnly = true): array
+    public function price(Company $company, ?CustomerProfile $profile, array $input, ?int $exceptOrderId = null, bool $stockOnly = true, float $discountPercent = 0, string $discountSource = 'promo', ?string $discountNote = null): array
     {
+        $discountPercent = max(0.0, min(100.0, $discountPercent));
         $ids = collect($input)->pluck('variant_id')->filter()->unique()->values()->all();
         $variants = ProductVariant::query()->where('company_id', $company->id)->whereIn('id', $ids)
             ->with(['product.units', 'product.taxCode'])->get()->keyBy('id');
@@ -63,9 +65,11 @@ final class OrderPricer
                 continue;
             }
 
-            $quote = $this->resolver->quote($variant, $unit, $profile);
-            $price = isset($row['price']) && $row['price'] !== '' && $row['price'] !== null ? round((float) $row['price'], 2) : $quote->price;
-            $manual = abs($price - $quote->price) > 0.004;
+            $quote = $this->resolver->quote($variant, $unit, $profile, null, max(0.001, $quantity));
+            $typed = isset($row['price']) && $row['price'] !== '' && $row['price'] !== null;
+            $discounted = $discountPercent > 0 && ! $typed ? round($quote->price * (1 - $discountPercent / 100), 2) : null;
+            $price = $typed ? round((float) $row['price'], 2) : ($discounted ?? $quote->price);
+            $manual = $typed && abs($price - $quote->price) > 0.004;
             $rate = $company->gst_registered ? (float) ($variant->product->taxCode?->rate ?? 0) : 0.0;
             $amounts = self::amounts($quantity, $price, $rate, (bool) $company->prices_include_gst);
 
@@ -82,8 +86,10 @@ final class OrderPricer
                 'variant_id' => $variant->id, 'unit_id' => ($row['unit_id'] ?? null) ? $unit->id : null,
                 'sku' => $variant->sku, 'description' => $variant->product->name.($variant->optionLabel() ? ' · '.$variant->optionLabel() : ''),
                 'unit_name' => $unit->name, 'unit_factor' => (int) $unit->factor, 'quantity' => $quantity, 'quantity_base' => $base,
-                'unit_price' => $price, 'list_price' => $quote->price, 'price_source' => $manual ? 'manual' : $quote->source,
-                'price_note' => $manual ? 'Price changed by hand (quoted '.Money::format($quote->price).')' : $quote->label(),
+                'unit_price' => $price, 'list_price' => $quote->price, 'price_source' => $manual ? 'manual' : ($discounted !== null ? $discountSource : $quote->source),
+                'price_note' => $manual ? 'Price changed by hand (quoted '.Money::format($quote->price).')'
+                    : ($discounted !== null ? ($discountNote ?? PriceQuote::SOURCES[$discountSource]).' · '.PriceRule::percent($discountPercent).' off '.Money::format($quote->price) : $quote->label()),
+                'base_price' => $quote->base,
                 'tax_rate' => $rate, 'unit_cost' => round(StockLedger::costOf($variant), 4),
                 'net' => $amounts['net'], 'gst' => $amounts['gst'], 'total' => $amounts['total'],
                 'on_hand' => $stock['on_hand'], 'available' => $stock['available'],
@@ -105,6 +111,8 @@ final class OrderPricer
             'gst' => round(array_sum(array_column($lines, 'gst')), 2),
             'total' => round(array_sum(array_column($lines, 'total')), 2),
             'below_cost' => array_values(array_unique($belowCost)),
+            'list_subtotal' => round(array_sum(array_map(fn ($l) => self::amounts($l['quantity'], $l['base_price'], $l['tax_rate'], (bool) $company->prices_include_gst)['net'], $lines)), 2),
+            'discount' => round(array_sum(array_map(fn ($l) => self::amounts($l['quantity'], $l['list_price'], $l['tax_rate'], (bool) $company->prices_include_gst)['net'] - $l['net'], $lines)), 2),
         ];
     }
 

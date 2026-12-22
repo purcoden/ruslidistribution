@@ -16,7 +16,7 @@ class Payment extends Model
 {
     use BelongsToCompany;
 
-    public const METHODS = ['bank_transfer' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque', 'card' => 'Card'];
+    public const METHODS = ['bank_transfer' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque', 'card' => 'Card', 'payid' => 'PayID'];
 
     protected $guarded = [];
 

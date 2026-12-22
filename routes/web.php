@@ -39,12 +39,14 @@ use App\Modules\Sales\Http\Controllers\InvoiceController;
 use App\Modules\Sales\Http\Controllers\PaymentController;
 use App\Modules\Sales\Http\Controllers\PaymentTermController;
 use App\Modules\Sales\Http\Controllers\PosController;
+use App\Modules\Sales\Http\Controllers\PriceBreakController;
 use App\Modules\Sales\Http\Controllers\PriceLevelController;
 use App\Modules\Sales\Http\Controllers\PricingItemController;
 use App\Modules\Sales\Http\Controllers\ReceivablesController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
+use App\Modules\Store\Http\Controllers\Admin\StoreSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Backoffice for staff. Public pages and redirects from the old addresses are in routes/public.php.
@@ -88,6 +90,7 @@ Route::prefix('admin-panel')->group(function () {
         Route::get('/products/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('products.show');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
         Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+        Route::put('/products/{product}/price-breaks', [PriceBreakController::class, 'update'])->whereNumber('product')->name('products.price-breaks');
         Route::post('/products/{product}/archive', [ProductController::class, 'archive'])->whereNumber('product')->name('products.archive');
         Route::post('/products/{product}/restore', [ProductController::class, 'restore'])->whereNumber('product')->name('products.restore');
 
@@ -297,6 +300,12 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/price-levels', [PriceLevelController::class, 'store'])->name('price-levels.store');
             Route::get('/price-levels/{priceLevel}', [PriceLevelController::class, 'edit'])->name('price-levels.edit');
             Route::put('/price-levels/{priceLevel}', [PriceLevelController::class, 'update'])->name('price-levels.update');
+
+            Route::get('/store', [StoreSettingsController::class, 'edit'])->name('store');
+            Route::put('/store', [StoreSettingsController::class, 'update'])->name('store.update');
+            Route::post('/store/promos', [StoreSettingsController::class, 'storePromo'])->name('store.promos.store');
+            Route::get('/store/promos/{promo}/edit', [StoreSettingsController::class, 'editPromo'])->whereNumber('promo')->name('store.promos.edit');
+            Route::put('/store/promos/{promo}', [StoreSettingsController::class, 'updatePromo'])->whereNumber('promo')->name('store.promos.update');
 
             Route::get('/payment-terms', [PaymentTermController::class, 'index'])->name('payment-terms.index');
             Route::get('/payment-terms/create', [PaymentTermController::class, 'create'])->name('payment-terms.create');

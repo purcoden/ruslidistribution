@@ -30,7 +30,7 @@
     <section class="grid gap-4 rounded-xl border border-line bg-white p-5" aria-labelledby="basics-title">
         <h2 id="basics-title" class="font-semibold">Details</h2>
         <x-field name="name" label="Name" required :value="$source?->name" maxlength="190" placeholder="e.g. Basmati rice 5 kg" />
-        <x-textarea name="description" label="Description" :value="$source?->description" rows="3" maxlength="5000" hint="Shown in the online shop later." />
+        <x-textarea name="description" label="Description" :value="$source?->description" rows="3" maxlength="5000" hint="Shown in the online shop." />
 
         <fieldset>
             <legend class="mb-1.5 text-sm font-medium">Type</legend>
@@ -61,6 +61,32 @@
             <input type="hidden" name="track_expiry" value="0">
             <input type="checkbox" name="track_expiry" value="1" class="switch" x-model="trackExpiry">
         </label>
+    </section>
+
+    {{-- Online shop --}}
+    <section x-show="type === 'stock'" class="grid gap-4 rounded-xl border border-line bg-white p-5" aria-labelledby="shop-title">
+        <h2 id="shop-title" class="font-semibold">Online shop</h2>
+        <label class="flex items-center justify-between gap-4 rounded-lg border border-line px-3 py-2.5">
+            <span>
+                <span class="block text-sm font-medium">Show in the online shop</span>
+                <span class="block text-[13px] text-muted">Trade customers can see and order it at /store.</span>
+            </span>
+            <input type="hidden" name="web_visible" value="0">
+            <input type="checkbox" name="web_visible" value="1" class="switch" @checked(old('web_visible', $source?->web_visible ?? true))>
+        </label>
+        <label class="flex items-center justify-between gap-4 rounded-lg border border-line px-3 py-2.5">
+            <span>
+                <span class="block text-sm font-medium">Best seller</span>
+                <span class="block text-[13px] text-muted">Listed first and featured on the shop's home page.</span>
+            </span>
+            <input type="hidden" name="featured" value="0">
+            <input type="checkbox" name="featured" value="1" class="switch" @checked(old('featured', $source?->featured ?? false))>
+        </label>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-field name="origin" label="Origin" :value="$source?->origin" maxlength="80" placeholder="e.g. Bangka, Indonesia" />
+            <x-field name="allergens" label="Allergens" :value="$source?->allergens" maxlength="160" placeholder="e.g. Contains fish, wheat" />
+        </div>
+        <x-textarea name="ingredients" label="Ingredients" :value="$source?->ingredients" rows="2" maxlength="2000" />
     </section>
 
     {{-- Photos --}}

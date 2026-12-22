@@ -42,8 +42,9 @@
     <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
         <div><dt class="text-muted">Delivery date</dt><dd class="font-medium">{{ $order->delivery_date?->format('d/m/Y') ?? 'Not set' }}</dd></div>
         <div><dt class="text-muted">Payment terms</dt><dd class="font-medium">{{ $order->payment_term_name ?? '—' }}</dd></div>
+        @if ($order->payment_method)<div><dt class="text-muted">Customer pays by</dt><dd class="font-medium">{{ \App\Modules\Sales\Support\SalesOrderService::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method }}</dd></div>@endif
         <div><dt class="text-muted">Customer’s PO</dt><dd class="font-medium">{{ $order->customer_reference ?? '—' }}</dd></div>
-        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">{{ $order->delivery_address ?? 'No address (collect or add later)' }}@if ($order->delivery_instructions)<span class="block font-normal text-muted">{{ $order->delivery_instructions }}</span>@endif</dd></div>
+        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">{{ $order->delivery_method === 'pickup' ? 'Pick-up from the warehouse' : ($order->delivery_address ?? 'No address (collect or add later)') }}@if ($order->delivery_instructions)<span class="block font-normal text-muted">{{ $order->delivery_instructions }}</span>@endif</dd></div>
         <div><dt class="text-muted">Taken by</dt><dd class="font-medium">{{ $order->creator?->name ?? '—' }}</dd></div>
         @if ($order->notes)<div class="col-span-2"><dt class="text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $order->notes }}</dd></div>@endif
     </dl>
@@ -70,7 +71,12 @@
             @endforeach
         </ul>
         <dl class="ml-auto grid max-w-xs gap-1 border-t border-line px-4 py-3 text-sm">
+            @if ((float) $order->delivery_fee > 0)
+                <div class="flex justify-between"><dt class="text-muted">Goods</dt><dd class="tabular-nums">{{ Money::format((float) $order->subtotal - (float) $order->delivery_fee) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-muted">Delivery</dt><dd class="tabular-nums">{{ Money::format($order->delivery_fee) }}</dd></div>
+            @endif
             <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd class="tabular-nums">{{ Money::format($order->subtotal) }}</dd></div>
+            @if ((float) $order->discount_percent > 0)<p class="text-xs text-muted">Includes {{ (float) $order->discount_percent }}% off{{ $order->promo_code ? ' with promo code '.$order->promo_code : '' }}.</p>@endif
             @if ($activeCompany->gst_registered)<div class="flex justify-between"><dt class="text-muted">GST</dt><dd class="tabular-nums">{{ Money::format($order->gst) }}</dd></div>@endif
             <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>
         </dl>

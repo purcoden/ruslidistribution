@@ -13,6 +13,7 @@ use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Inventory\Models\StockLevel;
+use App\Modules\Sales\Models\PriceBreak;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Support\PriceQuote;
 use App\Modules\Sales\Support\PriceResolver;
@@ -112,6 +113,10 @@ class ProductController extends Controller
                     ->with('location:id,name')->get()->groupBy('variant_id')
                 : null,
             'levelPrices' => $request->user()->can('pricing.view') ? $this->levelPrices($product) : null,
+            'priceBreaks' => $request->user()->can('pricing.view') && $product->type === 'stock'
+                ? PriceBreak::query()->whereIn('variant_id', $product->variants->modelKeys())->orderBy('variant_id')->orderBy('unit_id')->orderBy('min_quantity')->get()
+                : null,
+            'canPrice' => $request->user()->can('pricing.update'),
         ]);
     }
 

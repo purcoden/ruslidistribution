@@ -5,7 +5,9 @@ namespace App\Modules\Sales\Support;
 use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Inventory\Support\StockLedger;
 use App\Modules\Sales\Models\CustomerPrice;
+use App\Modules\Sales\Models\PriceBreak;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Models\PriceLevelPrice;
 use Carbon\CarbonInterface;
@@ -15,6 +17,7 @@ use Illuminate\Support\Collection;
  * Selling price of an item for a customer, first match wins:
  * 1. the customer's special price (still valid), 2. the item's price in the customer's level,
  * 3. the level's general discount, 4. the base price.
+ * A quantity price break (5+ cartons) replaces the base price before discounts are taken off it.
  * A price set for a specific unit (Carton) wins over one per base unit, which is multiplied by the unit's size.
  * Discounts are always off the base price of that unit.
  */
@@ -22,6 +25,42 @@ final class PriceResolver
 {
     /** @var array<string, Collection<int, PriceLevelPrice>> level:variant => prices */
     private array $levelPrices = [];
+
+    /** @var array<int, Collection<int, PriceBreak>> variant => breaks */
+    private array $breaks = [];
+
+    /**
+     * Load the quantity breaks of these items in one query.
+     *
+     * @param  iterable<int>  $variantIds
+     */
+    public function preloadBreaks(iterable $variantIds): self
+    {
+        $variantIds = collect($variantIds);
+        $found = PriceBreak::query()->whereIn('variant_id', $variantIds)->get()->groupBy('variant_id');
+        foreach ($variantIds as $id) {
+            $this->breaks[$id] = $found[$id] ?? collect();
+        }
+
+        return $this;
+    }
+
+    /**
+     * Quantity breaks of an item that apply to this unit, lowest quantity first, as [min quantity in this unit, price per unit].
+     *
+     * @return list<array{0: float, 1: float}>
+     */
+    public function breaksFor(ProductVariant $variant, ProductUnit $unit): array
+    {
+        $factor = max(1, (int) $unit->factor);
+        $breaks = $this->breaks[$variant->id] ??= PriceBreak::query()->where('variant_id', $variant->id)->get();
+        $own = $breaks->where('unit_id', $unit->id);
+        $rows = $own->isNotEmpty()
+            ? $own->map(fn ($b) => [(float) $b->min_quantity, (float) $b->price])
+            : $breaks->whereNull('unit_id')->map(fn ($b) => [ceil((float) $b->min_quantity / $factor), round((float) $b->price * $factor, 2)]);
+
+        return $rows->sortBy(0)->values()->all();
+    }
 
     /**
      * Load the item prices of these levels and items in one query, for tables of many prices.
@@ -44,11 +83,11 @@ final class PriceResolver
         return $this;
     }
 
-    public function quote(ProductVariant $variant, ProductUnit $unit, ?CustomerProfile $profile = null, ?CarbonInterface $on = null): PriceQuote
+    public function quote(ProductVariant $variant, ProductUnit $unit, ?CustomerProfile $profile = null, ?CarbonInterface $on = null, float $quantity = 1): PriceQuote
     {
         $profile?->loadMissing('priceLevel');
 
-        return $this->level($variant, $unit, $profile?->priceLevel, $profile ? $this->special($variant, $profile, $on) : collect());
+        return $this->level($variant, $unit, $profile?->priceLevel, $profile ? $this->special($variant, $profile, $on) : collect(), $quantity);
     }
 
     /**
@@ -62,30 +101,43 @@ final class PriceResolver
     /**
      * @param  Collection<int, CustomerPrice>  $special
      */
-    private function level(ProductVariant $variant, ProductUnit $unit, ?PriceLevel $level, $special): PriceQuote
+    private function level(ProductVariant $variant, ProductUnit $unit, ?PriceLevel $level, $special, float $quantity = 1): PriceQuote
     {
         $factor = max(1, (int) $unit->factor);
-        $base = round((float) $variant->price * $factor, 2);
+        $list = round((float) $variant->price * $factor, 2);
+        $base = $list;
+        $breakNote = null;
+        foreach ($this->breaksFor($variant, $unit) as [$min, $price]) {
+            if ($quantity + 0.0005 >= $min && $price < $base) {
+                $base = $price;
+                $breakNote = StockLedger::qty($min).'+ '.$unit->name;
+            }
+        }
 
         if ($rule = $this->pick($special, $unit)) {
-            return new PriceQuote($this->apply($rule, $base, $factor), $base, 'customer', PriceRule::describe($rule->type, $rule->value).($rule->valid_until ? ' until '.$rule->valid_until->format('j M Y') : ''));
+            return new PriceQuote($this->apply($rule, $base, $factor), $list, 'customer', PriceRule::describe($rule->type, $rule->value).($rule->valid_until ? ' until '.$rule->valid_until->format('j M Y') : ''));
         }
 
         if (! $level || ! $level->active) {
-            return new PriceQuote($base, $base, 'base');
+            return $this->plain($base, $list, $breakNote);
         }
 
         $levelPrices = $this->levelPrices[$level->id.':'.$variant->id]
             ?? PriceLevelPrice::query()->where('price_level_id', $level->id)->where('variant_id', $variant->id)->get();
         if ($rule = $this->pick($levelPrices, $unit)) {
-            return new PriceQuote($this->apply($rule, $base, $factor), $base, 'level', $level->name.' · '.PriceRule::describe($rule->type, $rule->value));
+            return new PriceQuote($this->apply($rule, $base, $factor), $list, 'level', $level->name.' · '.PriceRule::describe($rule->type, $rule->value));
         }
 
         if ((float) $level->discount_percent > 0) {
-            return new PriceQuote(PriceRule::apply('discount', (float) $level->discount_percent, $base), $base, 'level_rule', $level->name.' · '.PriceRule::percent($level->discount_percent).' off');
+            return new PriceQuote(PriceRule::apply('discount', (float) $level->discount_percent, $base), $list, 'level_rule', $level->name.' · '.PriceRule::percent($level->discount_percent).' off'.($breakNote ? " the {$breakNote} price" : ''));
         }
 
-        return new PriceQuote($base, $base, 'base');
+        return $this->plain($base, $list, $breakNote);
+    }
+
+    private function plain(float $base, float $list, ?string $breakNote): PriceQuote
+    {
+        return $breakNote ? new PriceQuote($base, $list, 'break', $breakNote) : new PriceQuote($base, $list, 'base');
     }
 
     /**

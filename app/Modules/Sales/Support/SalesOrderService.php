@@ -23,8 +23,11 @@ use Illuminate\Validation\ValidationException;
  */
 final class SalesOrderService
 {
+    /** How a customer pays for a web order. "account" uses the customer's payment terms. */
+    public const PAYMENT_METHODS = ['account' => 'On account', 'bank_transfer' => 'Bank transfer', 'payid' => 'PayID', 'cod' => 'Cash on delivery'];
+
     public function __construct(
-        private readonly OrderPricer $pricer,
+        private readonly CheckoutPricer $pricer,
         private readonly ActivityLogger $logger,
         private readonly Notifier $notifier,
     ) {}
@@ -35,10 +38,10 @@ final class SalesOrderService
      * @param  list<array<string, mixed>>  $lines
      * @return array<string, mixed>
      */
-    public function preview(Company $company, Customer $customer, array $lines, ?int $exceptOrderId = null): array
+    public function preview(Company $company, Customer $customer, array $lines, ?int $exceptOrderId = null, array $options = []): array
     {
         $profile = $this->profile($company, $customer);
-        $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId);
+        $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, $options);
         $check = CreditCheck::evaluate($profile, $company, $priced['total'], $exceptOrderId);
 
         return $priced + [
@@ -51,7 +54,27 @@ final class SalesOrderService
     }
 
     /**
-     * @param  array{customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string}  $data
+     * Payment methods this customer can choose on the web store, key => label.
+     *
+     * @return array<string, string>
+     */
+    public function paymentMethods(Company $company, Customer $customer): array
+    {
+        $term = $this->term($this->profile($company, $customer));
+        $methods = self::PAYMENT_METHODS;
+        if ($term && $term->type !== 'prepaid') {
+            $methods['account'] = "On account ({$term->name})";
+        } else {
+            unset($methods['account']);
+        }
+
+        return $methods;
+    }
+
+    /**
+     * Without delivery_method, promo_code or payment_method in $data an existing order keeps its own.
+     *
+     * @param  array{customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string, delivery_method?: string, promo_code?: ?string, payment_method?: ?string}  $data
      * @param  list<array<string, mixed>>  $lines
      */
     public function save(Company $company, ?SalesOrder $order, array $data, array $lines, ?User $user): SalesOrder
@@ -67,26 +90,46 @@ final class SalesOrderService
                 }
             }
 
-            $priced = $this->pricer->price($company, $profile, $lines, $order?->id);
+            $options = [
+                'delivery_method' => $data['delivery_method'] ?? $order?->delivery_method ?? 'delivery',
+                'promo_code' => array_key_exists('promo_code', $data) ? $data['promo_code'] : null,
+                'discount_percent' => $order && ! array_key_exists('promo_code', $data) ? (float) $order->discount_percent : 0,
+                'discount_source' => $order?->promo_code ? 'promo' : 'discount',
+            ];
+            $priced = $this->pricer->price($company, $profile, $lines, $order?->id, $options, lockPromo: true);
+            if ($priced['promo'] && ! $priced['promo']['valid']) {
+                throw ValidationException::withMessages(['promo_code' => $priced['promo']['error']]);
+            }
             $check = CreditCheck::evaluate($profile, $company, $priced['total'], $order?->id);
 
             if ($check['refuse']) {
                 throw ValidationException::withMessages(['customer_id' => $check['refuse']]);
             }
 
+            $payment = $data['payment_method'] ?? $order?->payment_method;
+            if ($payment !== null && ! array_key_exists($payment, $this->paymentMethods($company, $customer))) {
+                throw ValidationException::withMessages(['payment_method' => 'Choose one of the payment methods offered.']);
+            }
+
             $reasons = array_merge($check['approval'], $priced['below_cost']);
             $selfApproved = $reasons !== [] && $user?->can('orders.approve');
             $needsApproval = $reasons !== [] && ! $selfApproved;
-            $term = $this->term($profile);
+            // Paying by transfer, PayID or on delivery means the invoice is due straight away.
+            $term = $payment === null || $payment === 'account' ? $this->term($profile) : null;
 
             $attributes = [
                 'customer_id' => $customer->id,
                 'delivery_date' => $data['delivery_date'] ?: null,
-                'delivery_address' => $this->address($customer, $data['address_id'] ?? null),
+                'delivery_address' => ($text = trim((string) ($data['delivery_address_text'] ?? ''))) !== '' ? mb_substr($text, 0, 300) : $this->address($customer, $data['address_id'] ?? null),
                 'delivery_instructions' => $data['delivery_instructions'] ?: null,
                 'customer_reference' => $data['customer_reference'] ?: null,
                 'notes' => $data['notes'] ?: null,
-                'payment_term_id' => $term?->id, 'payment_term_name' => $term?->name,
+                'payment_term_id' => $term?->id, 'payment_term_name' => $term?->name ?? ($payment ? self::PAYMENT_METHODS[$payment] : null),
+                'payment_method' => $payment,
+                'delivery_method' => $priced['delivery_method'],
+                'delivery_fee' => $priced['delivery_fee'], 'delivery_gst' => $priced['delivery_gst'],
+                'promo_code' => $priced['promo']['code'] ?? ($priced['discount_percent'] > 0 ? $order?->promo_code : null),
+                'discount_percent' => $priced['discount_percent'],
                 'subtotal' => $priced['subtotal'], 'gst' => $priced['gst'], 'total' => $priced['total'],
                 'status' => $needsApproval ? 'pending' : 'confirmed',
                 'approval_reason' => $reasons ? implode('; ', $reasons) : null,
@@ -106,7 +149,14 @@ final class SalesOrderService
             }
 
             foreach ($priced['lines'] as $i => $line) {
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available'])->all() + ['sort' => $i]));
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price'])->all() + ['sort' => $i]));
+            }
+
+            if (($promo = $priced['promo']['model'] ?? null) && $order->wasRecentlyCreated) {
+                if ($promo->max_uses !== null && $promo->used_count >= $promo->max_uses) {
+                    throw ValidationException::withMessages(['promo_code' => 'This promo code has been used up.']);
+                }
+                $promo->increment('used_count');
             }
 
             return [$order->load('lines'), $check['warnings'], $needsApproval, $selfApproved];

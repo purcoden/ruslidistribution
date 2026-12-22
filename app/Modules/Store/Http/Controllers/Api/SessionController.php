@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Modules\Store\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Sales\Models\PromoCode;
+use App\Modules\Sales\Support\CheckoutPricer;
+use App\Modules\Sales\Support\SalesOrderService;
+use App\Modules\Store\Support\StaffGate;
+use App\Modules\Store\Support\StorefrontPresenter;
+use App\Support\CompanyContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Who is signed in, the shop's settings and the catalogue at the prices of whoever is looking.
+ */
+class SessionController extends Controller
+{
+    public function __construct(
+        private readonly CompanyContext $context,
+        private readonly StorefrontPresenter $presenter,
+        private readonly SalesOrderService $orders,
+        private readonly StaffGate $staff,
+    ) {}
+
+    public function show(Request $request): JsonResponse
+    {
+        $company = $this->context->current();
+        $account = $request->user('customer');
+        $customer = null;
+        if ($account?->isActive() && $account->company_id === $company->id) {
+            $profile = CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)->with('customer')->first();
+            $customer = $profile ? $this->presenter->account($account, $profile, $company, $this->orders) : null;
+        }
+        $staff = $this->staff->user($request);
+        // The home page advertises the promo code that ends soonest; without an end date there's nothing to count down to.
+        $promo = PromoCode::query()->where('company_id', $company->id)->where('active', true)
+            ->whereNotNull('valid_until')->where('valid_until', '>=', today())
+            ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', today()))
+            ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('used_count', '<', 'max_uses'))
+            ->orderBy('valid_until')->first();
+
+        return response()->json([
+            'customer' => $customer,
+            'staff' => $staff ? StorefrontPresenter::staff($staff, $company) : null,
+            'csrfToken' => csrf_token(),
+            'shop' => [
+                'name' => $company->name,
+                'legalName' => $company->legal_name,
+                'abn' => $company->formattedAbn(),
+                'phone' => $company->phone,
+                'email' => $company->email,
+                'address' => collect($company->addressLines())->implode(', '),
+                'gstRegistered' => (bool) $company->gst_registered,
+                'pricesIncludeGst' => (bool) $company->prices_include_gst,
+                'gstRate' => CheckoutPricer::gstRate($company),
+                'deliveryFee' => (float) ($company->delivery_fee ?? 0),
+                'freeDeliveryOver' => $company->free_delivery_over !== null ? (float) $company->free_delivery_over : null,
+                'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $label])->values(),
+                'promo' => $promo ? [
+                    'code' => $promo->code,
+                    'label' => $promo->label(),
+                    'percent' => (float) $promo->percent,
+                    'minSubtotal' => $promo->min_subtotal !== null ? (float) $promo->min_subtotal : null,
+                    // Valid through the whole last day, Sydney time.
+                    'endsAt' => $promo->valid_until->copy()->endOfDay()->toIso8601String(),
+                ] : null,
+            ],
+        ]);
+    }
+
+    public function catalog(Request $request): JsonResponse
+    {
+        $company = $this->context->current();
+        $account = $request->user('customer');
+        $profile = null;
+        $withPrices = false;
+
+        if ($partnerId = $request->integer('partner')) {
+            // The cashier sees a partner's prices.
+            $this->staff->authorize($request, 'pos.create');
+            $profile = CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $partnerId)->firstOrFail();
+            $withPrices = true;
+        } elseif ($account?->isActive() && $account->company_id === $company->id) {
+            $profile = CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)->first();
+            $withPrices = $profile !== null;
+        } elseif ($this->staff->user($request)?->can('pos.view')) {
+            $withPrices = true;
+        }
+
+        $products = $this->presenter->products($company, $profile, $withPrices);
+
+        return response()->json([
+            'products' => $products,
+            'categories' => collect($products)->pluck('category')->unique()->values(),
+            'pricesShown' => $withPrices,
+        ]);
+    }
+}

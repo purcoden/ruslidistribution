@@ -3,18 +3,23 @@
 namespace App\Modules\Customers\Models;
 
 use App\Modules\Organization\Models\Company;
+use App\Modules\Store\Notifications\StorePasswordReset;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 /**
  * A trade customer's login for the web store. It sees only its own customer's orders and invoices.
  */
-#[Fillable(['company_id', 'customer_id', 'name', 'email', 'password', 'status'])]
+#[Fillable(['company_id', 'customer_id', 'name', 'email', 'city', 'password', 'status'])]
 #[Hidden(['password', 'remember_token'])]
 class CustomerAccount extends Authenticatable
 {
+    use Notifiable;
+
     public const STATUSES = ['pending' => 'Awaiting approval', 'active' => 'Active', 'disabled' => 'Disabled'];
 
     protected function casts(): array
@@ -30,6 +35,16 @@ class CustomerAccount extends Authenticatable
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new StorePasswordReset($token));
+    }
+
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(CustomerFavorite::class);
     }
 
     public function isActive(): bool
