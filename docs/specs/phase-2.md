@@ -149,7 +149,7 @@ Dimulai dengan **3 level harga** (nama bisa diubah; level bisa ditambah nanti). 
 ## Web store notes
 
 - `/store` is a React app (`resources/storefront`, built by Vite) talking to a JSON API at `/store/api`. Session cookies + CSRF token; no tokens in the browser. The design came from the `design-ana-food` repo; mock data and client-side pricing were removed.
-- Trade customers apply in the app (business name, ABN, address, password of 10+ characters with letters and numbers). Staff approve under Customers → Web logins. Applications never attach to an existing customer record (email or ABN match is refused). New customers start "on hold", so their orders need approval until staff set them Active.
+- Trade customers apply in the app (business name, ABN optional, address, password of 10+ characters with letters and numbers). Staff approve under Customers → Web logins. Applications never attach to an existing customer record (email match, or ABN match when one is given, is refused). New customers start "on hold", so their orders need approval until staff set them Active.
 - The browser sends only item, unit (pack or carton) and quantity. Prices, quantity prices, promo code, delivery fee, GST, credit and approval are worked out on the server (same `SalesOrderService` as staff orders, channel `web`). Guests see the catalogue without prices.
 - Price level 1/2/3 (by sort order) show as Trade / Reseller / Wholesale in the app.
 - Quantity prices: per product and unit on the product page (e.g. a carton price from 1 carton, cheaper from 5 and 15). Price levels and customer prices still apply on top.

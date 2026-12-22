@@ -41,7 +41,7 @@ type WooAccountTab =
 
 export interface RegisterInput {
   storeName: string;
-  abn: string;
+  abn: string | null;
   name: string;
   email: string;
   phone: string;
@@ -301,7 +301,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
       password: regPassword,
       confirmPassword: regConfirm,
     });
-    if (!regAbn.replace(/\D/g, '')) errs.abn = 'ABN is required for a trade account.';
+    const abnDigits = regAbn.replace(/\D/g, '');
+    if (abnDigits && abnDigits.length !== 11) errs.abn = 'ABN has 11 digits.';
     if (!regStreet.trim()) errs.address = 'Street address is required.';
     if (!regSuburb.trim()) errs.suburb = 'Suburb is required.';
     if (!/^\d{4}$/.test(regPostcode.trim())) errs.postcode = 'Postcode has 4 digits.';
@@ -313,7 +314,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
     try {
       const message = await onRegister({
         storeName: regStoreName.trim(),
-        abn: regAbn.trim(),
+        abn: regAbn.trim() || null,
         name: regName.trim(),
         email: regEmail.trim(),
         phone: regPhone.trim(),
@@ -1452,7 +1453,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
 
               <div>
                 <label htmlFor="reg-abn" className="block text-xs font-semibold text-[#102A1C] mb-1">
-                  ABN
+                  ABN <span className="font-normal text-[#6B7280]">(optional)</span>
                 </label>
                 <input
                   id="reg-abn"
