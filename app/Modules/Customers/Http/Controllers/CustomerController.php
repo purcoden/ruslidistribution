@@ -5,6 +5,7 @@ namespace App\Modules\Customers\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Customers\Models\Customer;
+use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\CustomerPrice;
 use App\Modules\Sales\Models\PaymentTerm;
@@ -45,7 +46,7 @@ class CustomerController extends Controller
         $profiles = CustomerProfile::query()->forCurrentCompany()
             ->join('customers', 'customers.id', '=', 'customer_profiles.customer_id')
             ->select('customer_profiles.*')
-            ->with('customer')
+            ->with(['customer.webAccounts' => fn ($q) => $q->where('company_id', $this->context->id())])
             ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('customer_profiles.status', $status))
             ->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where('customers.type', $type))
             ->when($term !== '', function (Builder $q) use ($term) {
@@ -66,6 +67,7 @@ class CustomerController extends Controller
             'profiles' => $profiles,
             'filters' => ['q' => $filters['q'] ?? null, 'status' => $filters['status'] ?? null, 'type' => $filters['type'] ?? null],
             'canCreate' => $request->user()->can('customers.create'),
+            'pendingLogins' => CustomerAccount::query()->where('company_id', $this->context->id())->where('status', 'pending')->count(),
         ]);
     }
 
@@ -169,6 +171,7 @@ class CustomerController extends Controller
             'customer' => $customer,
             'profile' => $profile,
             'addresses' => $customer->addresses()->get(),
+            'webAccount' => $customer->webAccounts()->where('company_id', $this->context->id())->first(),
             'otherCompanies' => $customer->profiles()->where('company_id', '!=', $this->context->id())->count(),
             'canUpdate' => $request->user()->can('customers.update'),
             'canDelete' => $request->user()->can('customers.delete'),

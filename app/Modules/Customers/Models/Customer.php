@@ -26,6 +26,12 @@ class Customer extends Model
         });
     }
 
+    /** Web store logins, one per company at most. */
+    public function webAccounts(): HasMany
+    {
+        return $this->hasMany(CustomerAccount::class);
+    }
+
     public function profiles(): HasMany
     {
         return $this->hasMany(CustomerProfile::class);

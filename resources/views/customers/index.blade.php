@@ -13,18 +13,21 @@
             <h1 class="text-2xl font-bold tracking-tight">Customers</h1>
             <p class="text-muted">Customers of {{ $activeCompany->name }}. One customer account works across the group's stores.</p>
         </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('customers.accounts.index') }}" class="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">
+                Web logins
+                @if ($pendingLogins)<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ $pendingLogins }} to approve</span>@endif
+            </a>
         @if ($canCreate)
-            <div class="flex gap-2">
             @can('imports.create')
-                <a href="{{ route('customers.accounts.index') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Web logins</a>
                 <a href="{{ route('imports.show', 'customers') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Import</a>
             @endcan
             <a href="{{ route('customers.create') }}" class="flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 Add customer
             </a>
-            </div>
         @endif
+        </div>
     </header>
 
     <section class="overflow-hidden rounded-xl border border-line bg-white" aria-label="Customer list">
@@ -58,6 +61,7 @@
                             <th class="px-4 py-2.5 font-semibold">Code</th>
                             <th class="px-4 py-2.5 font-semibold">Contact</th>
                             <th class="px-4 py-2.5 font-semibold">Status</th>
+                            <th class="px-4 py-2.5 font-semibold">Web login</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -71,6 +75,13 @@
                                 <td class="px-4 py-3 font-mono text-xs">{{ $profile->code }}</td>
                                 <td class="px-4 py-3"><div>{{ $c->email ?? '—' }}</div><div class="text-xs text-muted">{{ $c->phone }}</div></td>
                                 <td class="px-4 py-3"><x-status :tone="$profile->statusTone()">{{ \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status] }}</x-status></td>
+                                <td class="px-4 py-3">
+                                    @if ($login = $c->webAccounts->first())
+                                        <x-status :tone="$login->statusTone()">{{ $login::STATUSES[$login->status] }}</x-status>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -80,9 +91,10 @@
             <x-card-list id="customer-cards" label="Customers" :paginator="$profiles">
                 @foreach ($profiles as $profile)
                     @php($c = $profile->customer)
+                    @php($login = $c->webAccounts->first())
                     <x-mobile-card :href="route('customers.show', $c)" :title="$c->name" :subtitle="$c->email ?? $c->phone"
                                    :status="$profile->status === 'active' ? null : \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status]" :tone="$profile->statusTone()"
-                                   :meta="[$profile->code, Customer::TYPES[$c->type], $c->email ? $c->phone : null]">
+                                   :meta="array_values(array_filter([$profile->code, Customer::TYPES[$c->type], $c->email ? $c->phone : null, $login ? 'Web login: '.$login::STATUSES[$login->status] : null]))">
                         <x-slot:media><x-avatar :name="$c->name" /></x-slot:media>
                     </x-mobile-card>
                 @endforeach
