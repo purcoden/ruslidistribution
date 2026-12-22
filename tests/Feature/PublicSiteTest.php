@@ -29,6 +29,7 @@ class PublicSiteTest extends TestCase
             ->assertSee('Online shop coming soon')
             ->assertSee('href="'.route('store.app').'"', false)
             ->assertSee('Trade shop online')
+            ->assertDontSee('Staff sign in')
             ->assertSee('Food distributor supplying shops and wholesalers')
             ->assertHeader('X-Frame-Options', 'DENY')
             ->assertHeaderMissing('X-Robots-Tag')
@@ -82,5 +83,15 @@ class PublicSiteTest extends TestCase
             ->assertSee('1 Test Street, Sydney NSW 2000')
             ->assertSee('href="tel:+61200000000"', false)
             ->assertDontSee('mailto:', false);
+    }
+
+    public function test_a_business_with_its_own_online_shop_links_to_it(): void
+    {
+        config(['group.businesses.FURN.url' => 'https://furniture.example.test']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('href="https://furniture.example.test"', false)
+            ->assertSee('Shop online');
     }
 }

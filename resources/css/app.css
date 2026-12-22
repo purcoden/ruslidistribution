@@ -269,3 +269,68 @@ textarea {
     background-size: 64px 64px;
     mask-image: radial-gradient(80% 70% at 30% 20%, #000 0%, transparent 85%);
 }
+
+/* Public landing page motion. Scroll reveals use scroll-driven animations where the browser has them;
+   elsewhere the content simply shows. Everything is off for reduced motion. */
+@keyframes site-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+@keyframes site-float {
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.site-rise {
+    animation: site-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--d, 0ms);
+}
+
+.site-float {
+    animation: site-float 6s ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+}
+
+@supports (animation-timeline: view()) {
+    .site-reveal {
+        animation: site-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+    }
+}
+
+.site-link {
+    position: relative;
+}
+
+.site-link::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.75rem 0.25rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-brand-600);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+}
+
+.site-link:hover::after {
+    transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-rise,
+    .site-float,
+    .site-reveal {
+        animation: none;
+    }
+
+    .site-link::after {
+        transition: none;
+    }
+}
