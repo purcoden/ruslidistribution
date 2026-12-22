@@ -60,16 +60,16 @@ export function HomePage() {
 
       <div className="mx-auto max-w-7xl md:px-6">
         {/* Categories */}
+        <HeroCarousel />
+
         {categories.length ? (
-          <nav aria-label="Categories" className="no-scrollbar mt-6 flex gap-3 overflow-x-auto px-5 md:mt-8 md:gap-5 md:px-0 lg:justify-center">
+          <nav aria-label="Categories" className="no-scrollbar mt-6 flex gap-3 overflow-x-auto px-5 md:mt-10 md:gap-5 md:px-0 lg:justify-center">
             <CategoryChip label="All" all link={href('shop')} />
             {categories.map((c) => (
               <CategoryChip key={c} label={c} link={href('shop', null, { c })} />
             ))}
           </nav>
         ) : null}
-
-        <HeroCarousel />
 
         {popular.length ? (
           <section aria-labelledby="popular" className="mt-7 px-5 md:mt-14 md:px-0">
@@ -112,15 +112,15 @@ function HeroCarousel() {
   const [index, setIndex] = useState(0);
 
   const slides = [
-    { key: 'new', eyebrow: 'New Collection', title: <>Make Your<br />Home Beautiful</>, cta: 'Explore Now', link: href('shop', null, { sort: 'newest' }), image: banners.armchair },
+    { key: 'new', eyebrow: 'New Collection', title: <>Make Your<br />Home Beautiful</>, cta: 'Explore Now', link: href('shop', null, { sort: 'newest' }), image: banners.main },
   ];
   if (shop?.promo) {
-    slides.push({ key: 'promo', eyebrow: `Use code ${shop.promo.code}`, title: <>{Math.round(shop.promo.percent)}% Off<br />Your Order</>, cta: 'Shop the Offer', link: href('shop'), image: banners.sofa });
+    slides.push({ key: 'promo', eyebrow: `Use code ${shop.promo.code}`, title: <>{Math.round(shop.promo.percent)}% Off<br />Your Order</>, cta: 'Shop the Offer', link: href('shop'), image: banners.second });
   }
   slides.push(
     shop?.freeDeliveryOver
-      ? { key: 'delivery', eyebrow: 'Free Delivery', title: <>On Orders Over<br />{money(shop.freeDeliveryOver)}</>, cta: 'Start Shopping', link: href('shop'), image: shop?.promo ? banners.armchair : banners.sofa }
-      : { key: 'store', eyebrow: 'Delivery or Pick-up', title: <>Collect From<br />Our Store</>, cta: 'Start Shopping', link: href('shop'), image: shop?.promo ? banners.armchair : banners.sofa },
+      ? { key: 'delivery', eyebrow: 'Free Delivery', title: <>On Orders Over<br />{money(shop.freeDeliveryOver)}</>, cta: 'Start Shopping', link: href('shop'), image: shop?.promo ? banners.main : banners.second }
+      : { key: 'store', eyebrow: 'Delivery or Pick-up', title: <>Collect From<br />Our Store</>, cta: 'Start Shopping', link: href('shop'), image: shop?.promo ? banners.main : banners.second },
   );
 
   // Auto-advance unless the person prefers less motion.
@@ -141,12 +141,12 @@ function HeroCarousel() {
   };
 
   return (
-    <section aria-roledescription="carousel" aria-label="Highlights" className="relative mt-6 px-5 md:mt-8 md:px-0">
+    <section aria-roledescription="carousel" aria-label="Highlights" className="relative mt-5 px-5 md:mt-8 md:px-0">
       <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[20px] md:rounded-[32px]">
         {slides.map((slide, i) => (
           <a key={slide.key} href={slide.link} className="group relative block w-full shrink-0 snap-center overflow-hidden bg-brand-800" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`}>
-            <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover object-[68%_50%] transition duration-700 group-hover:scale-[1.03]" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#3B2616]/70 via-[#3B2616]/25 to-transparent" aria-hidden="true" />
+            <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#2B1C12]/80 via-[#2B1C12]/45 to-[#2B1C12]/5" aria-hidden="true" />
             <div className="relative flex min-h-[200px] flex-col justify-center px-5 py-6 text-white md:min-h-[420px] md:px-16">
               <p className="text-[13px] font-medium text-white/90 md:text-base">{slide.eyebrow}</p>
               <h2 className="mt-1.5 text-[24px] font-bold leading-[1.2] tracking-tight md:mt-3 md:text-5xl md:leading-[1.1]">{slide.title}</h2>
