@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Providers\AppServiceProvider;
 use App\Support\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsTenants;
@@ -60,5 +61,14 @@ class PublicSiteTest extends TestCase
     public function test_backoffice_pages_are_kept_out_of_search_engines(): void
     {
         $this->get('/admin-panel/login')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function test_an_https_app_url_makes_every_link_https_behind_a_tunnel(): void
+    {
+        config(['app.url' => 'https://shop.example.test']);
+        (new AppServiceProvider($this->app))->boot();
+
+        $this->assertStringStartsWith('https://', url('/ana-food'));
+        $this->assertStringStartsWith('https://', asset('build/app.css'));
     }
 }

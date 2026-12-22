@@ -45,7 +45,9 @@ class AppServiceProvider extends ServiceProvider
             'supplier_return' => SupplierReturn::class,
         ]);
 
-        if ($this->app->isProduction()) {
+        // Behind https (production, or a tunnel such as Cloudflare in front of a local server),
+        // links and asset URLs must be https too or the browser blocks the CSS and JS as mixed content.
+        if ($this->app->isProduction() || str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
 
