@@ -69,7 +69,7 @@
         <label class="flex items-center justify-between gap-4 rounded-lg border border-line px-3 py-2.5">
             <span>
                 <span class="block text-sm font-medium">Show in the online shop</span>
-                <span class="block text-[13px] text-muted">Trade customers can see and order it at /store.</span>
+                <span class="block text-[13px] text-muted">Trade customers can see and order it in the web store.</span>
             </span>
             <input type="hidden" name="web_visible" value="0">
             <input type="checkbox" name="web_visible" value="1" class="switch" @checked(old('web_visible', $source?->web_visible ?? true))>

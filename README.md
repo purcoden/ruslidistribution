@@ -51,10 +51,10 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Prices & credit (B2B): price levels (3 to start, up to 10) with a % off and fixed or % prices per item and unit,
   special prices per customer with an end date, payment terms (days, end of month, COD) with a default, and a credit
   limit plus over-limit rule (warn, needs approval, not allowed) per company and per customer.
-- Web store for ANA Foods at `/store` (React, `resources/storefront`): catalogue for guests, prices for approved
+- Web store for ANA Foods at `/ana-food` (React, `resources/storefront`): catalogue for guests, prices for approved
   trade customers, quantity prices, promo codes, delivery fee or pick-up, checkout to a sales order, order history
   with invoice PDFs, password reset, wishlist. Staff signed in to the admin panel get a cashier screen at
-  `/store#pos`. Settings → Web store holds the delivery fee, cashier discount limit and promo codes.
+  `/ana-food#pos`. Settings → Web store holds the delivery fee, cashier discount limit and promo codes.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission), **Purchasing** and **Warehouse** starter roles, and custom
   roles with a permission matrix, plus extra per-user permissions.

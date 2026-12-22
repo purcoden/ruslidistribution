@@ -1,12 +1,12 @@
-// Talks to the Laravel store API (/store/api) with the session cookie and CSRF token.
+// Talks to the Laravel store API (/ana-food/api) with the session cookie and CSRF token.
 
 const root = document.getElementById('root');
-const base = root?.dataset.api ?? '/store/api';
+const base = root?.dataset.api ?? '/ana-food/api';
 
 let csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
 export const urls = {
-  staffLogin: root?.dataset.staffLogin ?? '/store/staff',
+  staffLogin: root?.dataset.staffLogin ?? '/ana-food/staff',
   panel: root?.dataset.panel ?? '/admin-panel',
 };
 

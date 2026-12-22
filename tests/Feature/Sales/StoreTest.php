@@ -70,6 +70,18 @@ class StoreTest extends TestCase
         return $user;
     }
 
+    public function test_the_shop_lives_at_ana_food_and_old_store_links_redirect(): void
+    {
+        $this->assertSame(url('/ana-food'), route('store.app'));
+        $this->get('/ana-food')->assertOk()->assertSee('data-api="'.url('/ana-food/api').'"', false);
+        $this->getJson('/ana-food/api/session')->assertOk();
+
+        $this->get('/store')->assertRedirect('/ana-food')->assertStatus(301);
+        $this->get('/store/login')->assertRedirect('/ana-food/login');
+        $this->get('/ana-food/login')->assertRedirect('/ana-food#account');
+        $this->get('/admin-panel/settings/store')->assertRedirect(); // the admin page keeps its own address
+    }
+
     public function test_the_app_page_and_session_load(): void
     {
         $this->get(route('store.app'))->assertOk()->assertSee('id="root"', false)->assertHeader('Cache-Control');

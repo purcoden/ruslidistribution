@@ -14,7 +14,7 @@
 </head>
 <body class="bg-[#FAF8F3] text-[#14291A] antialiased">
     <div id="root"
-         data-api="{{ url('/store/api') }}"
+         data-api="{{ url(config('store.path').'/api') }}"
          data-staff-login="{{ route('store.staff') }}"
          data-panel="{{ route('dashboard') }}"></div>
     <noscript>Please turn on JavaScript to use the {{ $company->name }} shop.</noscript>
