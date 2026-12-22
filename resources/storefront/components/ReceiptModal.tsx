@@ -93,7 +93,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <img
                 src={logoUrl}
                 alt="ANA Food"
-                className="w-11 h-11 rounded-xl object-cover border border-[#EAE6DC] bg-[#F5F7EE]"
+                className="h-14 w-[42px] object-contain"
               />
               <div>
                 <p className="font-display font-bold text-base text-[#0B3E1D]">
