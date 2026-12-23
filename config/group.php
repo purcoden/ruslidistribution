@@ -27,7 +27,7 @@ return [
     // Landing page copy per company code. The company in STORE_COMPANY links to the web store instead of showing its channel.
     // tint/accent colour the card behind each logo. url: the business's own online shop, once it has one.
     'businesses' => [
-        'SHOP' => ['summary' => 'Groceries and everyday essentials, in our shop and our online shop.', 'channel' => 'Online shop coming soon', 'tint' => '#eaf2fe', 'accent' => '#1659c7', 'url' => env('ANA_SHOP_URL')],
+        'SHOP' => ['summary' => 'Groceries and everyday essentials, in our shop and our online shop.', 'channel' => 'In store and online', 'tint' => '#eaf2fe', 'accent' => '#1659c7', 'url' => env('ANA_SHOP_URL')],
         'FOOD' => ['summary' => 'Food distributor supplying shops and wholesalers, with trade pricing by the carton.', 'channel' => 'Trade shop online', 'tint' => '#eef5e6', 'accent' => '#3d7b1b'],
         'FURN' => ['summary' => 'Furniture in our store and our online shop.', 'channel' => 'In store and online', 'tint' => '#fdf1e6', 'accent' => '#c2410c', 'url' => env('ANA_FURNITURE_URL')],
     ],

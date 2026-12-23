@@ -2,6 +2,7 @@
 
 namespace App\Modules\Store\Notifications;
 
+use App\Modules\Store\Support\Shop;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -21,8 +22,9 @@ class StorePasswordReset extends Notification
     {
         // The link opens the shop the account belongs to.
         $company = $notifiable->company;
-        $retail = $company?->code === config('store.furniture.company');
-        $url = route($retail ? 'furniture.app' : 'store.app').'#reset?'.http_build_query(['token' => $this->token, 'email' => $notifiable->email]);
+        $shop = Shop::forCompany($company?->code) ?? Shop::FOOD;
+        $retail = Shop::isRetail($shop);
+        $url = Shop::route('app', [], $shop).'#reset?'.http_build_query(['token' => $this->token, 'email' => $notifiable->email]);
         $what = $retail ? "{$company->name} account" : 'trade account';
 
         return (new MailMessage)

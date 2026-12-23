@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::middleware('public')->group(base_path('routes/public.php'));
             Route::group([], base_path('routes/store.php'));
-            Route::group([], base_path('routes/furniture.php'));
+            Route::group([], base_path('routes/retail.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => match (true) {
             $request->is(config('store.path'), config('store.path').'/*') => route('store.app'),
             $request->is(config('store.furniture.path'), config('store.furniture.path').'/*') => route('furniture.app'),
+            $request->is(config('store.grocery.path'), config('store.grocery.path').'/*') => route('grocery.app'),
             default => route('dashboard'),
         });
 

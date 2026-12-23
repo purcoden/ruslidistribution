@@ -93,6 +93,11 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    hidden sample testimonials; then `php artisan stock:opening --company=FURN --cartons=10`. Articles and testimonials are
    managed in Settings → Web content (shoppers can also send reviews, which wait for staff); products on sale in Settings → Web store.
    Only publish testimonials in a real customer's words, with their permission. If shop photos don't load, run `php artisan storage:link`.
+   Optional: `php artisan db:seed --class=AnaShopCatalogSeeder` adds the ANA Shop grocery demo range for `/ana-shop` (72
+   products across Fruit, Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry, Snacks & Drinks, Frozen and Household,
+   with net content for unit prices, origin, ingredients and allergens, real photos, a dozen on sale, basic foods GST-free),
+   four guides and three hidden sample testimonials; then `php artisan stock:opening --company=SHOP --cartons=20`.
+   Prices, origins and ingredients are examples: check them against your own labels before selling.
    Optional: `php artisan stock:opening` adds 100 cartons of every stock item that has no stock at `WH` (one posted
    "Opening stock" adjustment; `--company=all`, `--cartons=`, `--location=`, `--dry-run`). Items without a cost get
    60% of the price as cost (`--cost-ratio=`), and expiry-tracked items an `OPEN-` batch expiring in 18 months.

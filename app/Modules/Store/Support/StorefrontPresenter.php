@@ -5,6 +5,7 @@ namespace App\Modules\Store\Support;
 use App\Models\User;
 use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Support\UnitPrice;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
@@ -115,6 +116,9 @@ final class StorefrontPresenter
             'accentColor' => $accent,
             'secondaryColor' => $second,
             'image' => self::localUrl($product->photoUrl()),
+            // "$4.80 per kg" from the net content, for groceries.
+            'unitPrice' => $packQuote ? UnitPrice::label($variant, (float) $packQuote->price) : null,
+            'size' => $content && ! ($variant->content_unit === 'ea' && (float) $variant->content_quantity === 1.0) ? $content : null,
             'origin' => $product->origin,
             'ingredients' => $product->ingredients,
             'allergenNote' => $product->allergens,

@@ -13,7 +13,7 @@
     <x-section-tabs group="settings" active="settings.store" />
 
     @unless ($isStoreCompany)
-        <p class="rounded-lg border border-line bg-white px-4 py-3 text-sm">This company has no online shop. The shops are <a href="{{ route('store.app') }}" class="font-semibold underline">/{{ config('store.path') }}</a> and <a href="{{ route('furniture.app') }}" class="font-semibold underline">/{{ config('store.furniture.path') }}</a>; these settings only apply to a company that runs one.</p>
+        <p class="rounded-lg border border-line bg-white px-4 py-3 text-sm">This company has no online shop. The shops are <a href="{{ route('store.app') }}" class="font-semibold underline">/{{ config('store.path') }}</a>, <a href="{{ route('furniture.app') }}" class="font-semibold underline">/{{ config('store.furniture.path') }}</a> and <a href="{{ route('grocery.app') }}" class="font-semibold underline">/{{ config('store.grocery.path') }}</a>; these settings only apply to a company that runs one.</p>
     @endunless
 
     <section class="rounded-xl border border-line bg-white" aria-labelledby="delivery-title">

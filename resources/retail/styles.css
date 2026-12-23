@@ -1,0 +1,116 @@
+@import "tailwindcss" source("./");
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Warm walnut browns to match the shop design, with the logo's orange kept for small accents. */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #F8F2EC;
+  --color-brand-100: #F1E5D9;
+  --color-brand-200: #E3CCB5;
+  --color-brand-300: #CDA886;
+  --color-brand-400: #B5865C;
+  --color-brand-500: #A87443;
+  --color-brand-600: #96623A;
+  --color-brand-700: #8A5530;
+  --color-brand-800: #6F4426;
+  --color-brand-900: #55341D;
+  --color-brand-950: #33200F;
+  --color-accent: #F06C00;
+  /* Soft circles on the dark promo cards. */
+  --color-glow: #F06C00;
+
+  --color-cream: #FAF7F3;
+  --color-sand: #F4EFE9;
+  --color-ink: #2B1C12;
+  --color-muted: #7B6656;
+  --color-line: #ECE5DD;
+  --color-leaf: #5E7A45;
+
+  /* Text and lines on dark brown panels (footer, account, sign-in photo), and the photo viewer backdrop. */
+  --color-night-100: #E9DCCD;
+  --color-night-200: #D9C9B8;
+  --color-night-300: #C4AF9B;
+  --color-night-400: #A8927E;
+  --color-night-900: #3B2616;
+  --color-night-950: #120B06;
+
+  --shadow-card: 0 1px 2px rgb(var(--ink-rgb) / 0.04), 0 8px 24px -12px rgb(var(--ink-rgb) / 0.12);
+  --shadow-float: 0 18px 40px -18px rgb(var(--ink-rgb) / 0.35);
+}
+
+/* Ink and brand as RGB triplets, for shadows with opacity. */
+:root {
+  --ink-rgb: 43 28 18;
+  --brand-rgb: 138 85 48;
+}
+
+/* ANA Shop: the logo's blue with deep navy text, and a warm red for sale prices. */
+html[data-shop="grocery"] {
+  --color-brand-50: #EEF4FE;
+  --color-brand-100: #DDE8FC;
+  --color-brand-200: #BDD3F9;
+  --color-brand-300: #8FB4F3;
+  --color-brand-400: #5B8FEA;
+  --color-brand-500: #3471DD;
+  --color-brand-600: #1F5ECC;
+  --color-brand-700: #1A50B0;
+  --color-brand-800: #17428E;
+  --color-brand-900: #163870;
+  --color-brand-950: #0E2247;
+  --color-accent: #D9362B;
+  --color-glow: #3471DD;
+
+  --color-cream: #F6F8FB;
+  --color-sand: #EFF3F8;
+  --color-ink: #0F1B33;
+  --color-muted: #5A687E;
+  --color-line: #E2E8F0;
+  --color-leaf: #2F7D4F;
+
+  --color-night-100: #DCE5F3;
+  --color-night-200: #C3D0E6;
+  --color-night-300: #9FB0CC;
+  --color-night-400: #8193B1;
+  --color-night-900: #0E2247;
+  --color-night-950: #070F1F;
+
+  --ink-rgb: 15 27 51;
+  --brand-rgb: 26 80 176;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: var(--font-sans);
+    background-color: #fff;
+    color: var(--color-ink);
+  }
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.anim-fade-up { animation: fade-up 0.45s cubic-bezier(.2,.7,.2,1) both; }
+.anim-sheet { animation: sheet-up 0.3s cubic-bezier(.2,.7,.2,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

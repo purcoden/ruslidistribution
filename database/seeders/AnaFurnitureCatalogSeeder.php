@@ -8,13 +8,9 @@ use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Organization\Models\Company;
-use App\Modules\Store\Models\StoreArticle;
-use App\Modules\Store\Models\StoreTestimonial;
 use App\Support\CompanyContext;
+use Database\Seeders\Concerns\SeedsShopCatalog;
 use Illuminate\Database\Seeder;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Demo range for the ANA Furniture online shop (FURNITURE_COMPANY, default FURN): about ten products in each of
@@ -30,6 +26,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class AnaFurnitureCatalogSeeder extends Seeder
 {
+    use SeedsShopCatalog;
+
     /** Demo products on sale, % off. */
     private const SALES = [
         'Chesterfield Sofa' => 20, 'Sky Blue Sofa' => 15, 'Mocha Sofa' => 25, 'Mustard Accent Chair' => 20, 'Swivel Lounge Chair' => 15,
@@ -60,7 +58,7 @@ class AnaFurnitureCatalogSeeder extends Seeder
             $existing = ProductVariant::query()->where('company_id', $company->id)->whereIn('sku', $skus)->first()?->product;
             if ($existing) {
                 $refreshed += $this->refreshPhotos($existing, $row['photo']) ? 1 : 0;
-                $this->demoSale($existing);
+                $this->demoSale($existing, self::SALES);
 
                 continue;
             }
@@ -84,50 +82,12 @@ class AnaFurnitureCatalogSeeder extends Seeder
                 ], $row['variants']),
             ], $this->photos($row['photo']), false);
             $added++;
-            $this->demoSale(ProductVariant::query()->where('company_id', $company->id)->where('sku', $skus[0])->firstOrFail()->product);
+            $this->demoSale(ProductVariant::query()->where('company_id', $company->id)->where('sku', $skus[0])->firstOrFail()->product, self::SALES);
         }
 
         $onSale = Product::query()->where('company_id', $company->id)->whereNotNull('sale_percent')->count();
         $this->command?->info("ANA Furniture catalogue: {$added} products added, photos updated on {$refreshed}, {$onSale} on sale, for {$company->name}.");
-        $this->seedContent($company);
-    }
-
-    /**
-     * Published guides for the Articles section, and hidden sample testimonials that show staff the format: only
-     * publish testimonials with a real customer's words.
-     */
-    private function seedContent(Company $company): void
-    {
-        $articles = 0;
-        foreach ($this->articles() as $i => $row) {
-            $slug = StoreArticle::uniqueSlug($company->id, $row['title']);
-            if (StoreArticle::query()->where('company_id', $company->id)->where('title', $row['title'])->exists()) {
-                continue;
-            }
-            $article = new StoreArticle(['title' => $row['title'], 'slug' => $slug, 'category' => $row['category'], 'excerpt' => $row['excerpt'], 'body' => $row['body']]);
-            $article->company_id = $company->id;
-            $article->published_at = now()->subDays(3 + $i * 9);
-            $cover = $this->upload($row['cover']);
-            $article->cover_path = $cover?->store("store-content/{$company->id}", 'public');
-            $article->save();
-            $articles++;
-        }
-
-        $samples = 0;
-        if (! StoreTestimonial::query()->where('company_id', $company->id)->exists()) {
-            foreach ([
-                ['Sample review', 'Replace with a real customer', 'Write the customer\'s own words here, then turn on “Show on the shop”.', 5],
-                ['Sample review', 'Replace with a real customer', 'Ask happy customers if you may quote them, and how they\'d like to be named.', 5],
-                ['Sample review', 'Replace with a real customer', 'Link the product they bought so shoppers can open it from the review.', 4],
-            ] as $sort => [$name, $location, $quote, $rating]) {
-                $testimonial = new StoreTestimonial(['name' => $name, 'location' => $location, 'quote' => $quote, 'rating' => $rating, 'published' => false, 'sort' => $sort]);
-                $testimonial->company_id = $company->id;
-                $testimonial->save();
-                $samples++;
-            }
-        }
-
-        $this->command?->info("Web content: {$articles} articles published, {$samples} hidden sample testimonials added.");
+        $this->seedContent($company, $this->articles());
     }
 
     /**
@@ -159,59 +119,9 @@ class AnaFurnitureCatalogSeeder extends Seeder
         ];
     }
 
-    private function upload(string $photo): ?UploadedFile
+    protected function photoDir(): string
     {
-        $path = database_path("seeders/furniture/{$photo}.jpg");
-        if (! is_file($path)) {
-            return null;
-        }
-        // Work on a copy: the saver moves the upload into storage.
-        $copy = tempnam(sys_get_temp_dir(), 'anaf');
-        copy($path, $copy);
-
-        return new UploadedFile($copy, "{$photo}.jpg", 'image/jpeg', null, true);
-    }
-
-    /**
-     * The product photo first, then its close-ups for the gallery.
-     *
-     * @return list<UploadedFile>
-     */
-    private function photos(string $photo): array
-    {
-        return array_values(array_filter([$this->upload($photo), $this->upload("gallery/{$photo}-2"), $this->upload("gallery/{$photo}-3")]));
-    }
-
-    private function refreshPhotos(Product $product, string $photo): bool
-    {
-        $files = $this->photos($photo);
-        if (! $files) {
-            return false;
-        }
-
-        return DB::transaction(function () use ($product, $files) {
-            $product->photos()->get()->each->delete();
-            $paths = [];
-            foreach ($files as $i => $file) {
-                $paths[] = $path = $file->store("products/{$product->company_id}", 'public');
-                $product->photos()->create(['path' => $path, 'sort' => $i + 1]);
-            }
-
-            return collect($paths)->every(fn ($path) => Storage::disk('public')->exists($path));
-        });
-    }
-
-    /**
-     * A few demo products on sale for 30 days, so the promo page has something to show. A sale staff ended comes
-     * back only if the seeder runs again.
-     */
-    private function demoSale(Product $product): void
-    {
-        $percent = self::SALES[$product->name] ?? null;
-        if ($percent === null || $product->sale_percent !== null) {
-            return;
-        }
-        $product->forceFill(['sale_percent' => $percent, 'sale_starts_on' => null, 'sale_ends_on' => today()->addDays(30)])->save();
+        return 'furniture';
     }
 
     /**

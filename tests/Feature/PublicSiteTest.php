@@ -26,7 +26,7 @@ class PublicSiteTest extends TestCase
             ->assertSee('ANA Food')
             ->assertSee('ANA Shop')
             ->assertSee('ANA Furniture')
-            ->assertSee('Online shop coming soon')
+            ->assertSee('href="'.route('grocery.app').'"', false)
             ->assertSee('href="'.route('store.app').'"', false)
             ->assertSee('Trade shop online')
             ->assertDontSee('Staff sign in')
