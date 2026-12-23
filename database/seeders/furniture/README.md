@@ -6,7 +6,7 @@ Replace them with photos of your own stock before going live.
 
 `gallery/{file}-2.jpg` and `gallery/{file}-3.jpg` are close-up crops of the same photo, shown in the product page gallery.
 
-The home banners and stand-in pictures in `resources/furniture/assets/images` come from the same set.
+The home banners and stand-in pictures in `resources/retail/assets/images` come from the same set.
 
 | File | Unsplash photo |
 | --- | --- |

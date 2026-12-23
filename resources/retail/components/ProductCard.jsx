@@ -1,0 +1,57 @@
+import { Heart } from 'lucide-react';
+import { shortDate } from '../lib/format';
+import { href } from '../lib/route';
+import { useShop } from '../lib/shop';
+import { ProductImage } from './ProductImage';
+import { Price } from './ui';
+
+export function ProductCard({ product, style }) {
+  const { isFavourite, toggleFavourite } = useShop();
+  const saved = isFavourite(product);
+  const link = href('product', product.id);
+
+  return (
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(var(--ink-rgb)/0.05),0_6px_18px_-10px_rgb(var(--ink-rgb)/0.18)] ring-1 ring-line/60 transition duration-300 hover:-translate-y-0.5 hover:shadow-float anim-fade-up" style={style}>
+      <div className="relative aspect-[1/0.86] overflow-hidden bg-sand">
+        <ProductImage src={product.images[0]} alt="" name={product.name} category={product.category} className="transition duration-500 group-hover:scale-105" />
+        {!product.inStock ? (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-semibold text-white">Out of stock</span>
+        ) : product.onSale ? (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-white">{product.sale ? `−${Math.round(product.sale.percent)}%` : 'Sale'}</span>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => toggleFavourite(product)}
+          aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-pressed={saved}
+          className={`absolute right-2.5 top-2.5 z-10 grid size-8 place-items-center rounded-full bg-white shadow-sm transition active:scale-90 ${saved ? 'text-brand-700' : 'text-ink hover:text-brand-700'}`}
+        >
+          <Heart className={`size-[17px] ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
+        <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug md:text-[15px]">
+          <a href={link} className="after:absolute after:inset-0 after:rounded-2xl focus:outline-none">
+            {product.name}
+          </a>
+        </h3>
+        <div className="mt-auto pt-1">
+          {product.size ? <p className="mb-0.5 text-[12px] text-muted">{product.size}</p> : null}
+          <Price value={product.price} list={product.onSale ? product.listPrice : null} size="sm" prefix={product.maxPrice > product.price ? 'From ' : ''} />
+          {product.unitPrice ? <p className="mt-0.5 text-[11px] text-muted">{product.unitPrice}</p> : null}
+          {product.sale?.endsOn ? <p className="mt-0.5 text-[11px] font-semibold text-accent">Sale ends {shortDate(product.sale.endsOn).replace(/ \d{4}$/, '')}</p> : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ProductGrid({ products, className = '' }) {
+  return (
+    <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 ${className}`}>
+      {products.map((product, i) => (
+        <ProductCard key={product.id} product={product} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} />
+      ))}
+    </div>
+  );
+}

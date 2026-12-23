@@ -13,6 +13,12 @@ return [
         'path' => env('FURNITURE_PATH', 'ana-furniture'),
     ],
 
+    // ANA Shop's retail online shop for groceries and everyday essentials: example.com/ana-shop. Works like the furniture shop.
+    'grocery' => [
+        'company' => env('ANA_SHOP_COMPANY', 'SHOP'),
+        'path' => env('ANA_SHOP_PATH', 'ana-shop'),
+    ],
+
     // Location code the shop's cashier screen sells from.
     'pos_location' => env('STORE_POS_LOCATION', 'WH'),
 ];

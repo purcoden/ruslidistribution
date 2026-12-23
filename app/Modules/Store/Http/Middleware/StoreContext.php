@@ -18,7 +18,8 @@ class StoreContext
 
     public function handle(Request $request, Closure $next, string $mode = 'any', string $shop = Shop::FOOD): Response
     {
-        $request->attributes->set('shop', $shop === Shop::FURNITURE ? Shop::FURNITURE : Shop::FOOD);
+        $shop = Shop::normalise($shop);
+        $request->attributes->set('shop', $shop);
         $company = Company::query()->where('code', Shop::companyCode($shop))->first();
         abort_if($company === null, 404);
         $this->context->set($company);

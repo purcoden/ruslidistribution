@@ -4,6 +4,7 @@ namespace App\Modules\Labels\Support;
 
 use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Support\UnitPrice;
 use App\Modules\Inventory\Models\Bin;
 use App\Modules\Inventory\Models\StockBatch;
 use App\Modules\Labels\Models\LabelTemplate;
@@ -41,7 +42,7 @@ final class LabelSheet
             'sku' => $variant->sku,
             'symbol' => $code ? BarcodeSymbol::for($code) : null,
             'price' => $showPrice ? Money::format($price) : null,
-            'unit_price' => $showPrice && $this->template->show_unit_price ? $this->unitPrice($variant, $price, $factor) : null,
+            'unit_price' => $showPrice && $this->template->show_unit_price ? UnitPrice::label($variant, $price, $factor) : null,
             'pack' => $factor > 1 ? "{$unit->name} · {$factor} ".($product->units->firstWhere('factor', 1)->name ?? 'units') : null,
             'batch' => $batch && ($this->template->show_batch || $kind === 'carton') ? $batch->label() : null,
         ];
@@ -145,32 +146,5 @@ final class LabelSheet
         }
 
         return round($price, 2);
-    }
-
-    /**
-     * "$4.80 per kg", per 100 g / 100 mL below 1 kg / 1 L, per item for multipacks.
-     */
-    private function unitPrice(ProductVariant $variant, float $price, int $factor): ?string
-    {
-        $quantity = (float) $variant->content_quantity * $factor;
-        if ($quantity <= 0 || $variant->content_unit === null) {
-            return null;
-        }
-
-        [$base, $big, $small] = match ($variant->content_unit) {
-            'g' => [$quantity, 'kg', '100 g'],
-            'kg' => [$quantity * 1000, 'kg', '100 g'],
-            'ml' => [$quantity, 'L', '100 mL'],
-            'l' => [$quantity * 1000, 'L', '100 mL'],
-            default => [null, null, null],
-        };
-
-        if ($base === null) {
-            return $quantity > 1 ? Money::format($price / $quantity).' each' : null;
-        }
-
-        return $base >= 1000
-            ? Money::format($price / ($base / 1000))." per {$big}"
-            : Money::format($price / ($base / 100))." per {$small}";
     }
 }

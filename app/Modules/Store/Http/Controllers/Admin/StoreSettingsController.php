@@ -7,6 +7,7 @@ use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\PriceRule;
+use App\Modules\Store\Support\Shop;
 use App\Support\ChangeSummary;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
@@ -33,7 +34,7 @@ class StoreSettingsController extends Controller
             'sales' => Product::query()->where('company_id', $this->context->id())->whereNotNull('sale_percent')->orderBy('sale_ends_on')->orderBy('name')->get(),
             'saleProducts' => Product::query()->where('company_id', $this->context->id())->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'canUpdate' => $request->user()->can('pricing.update'),
-            'isStoreCompany' => in_array($this->context->current()->code, [config('store.company'), config('store.furniture.company')], true),
+            'isStoreCompany' => in_array($this->context->current()->code, Shop::companyCodes(), true),
         ]);
     }
 

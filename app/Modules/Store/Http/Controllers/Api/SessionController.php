@@ -35,7 +35,7 @@ class SessionController extends Controller
             $profile = CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)->with('customer')->first();
             $customer = $profile ? $this->presenter->account($account, $profile, $company, $this->orders) : null;
         }
-        // The furniture shop has no cashier screen: staff browse it like a shopper.
+        // Retail shops have no cashier screen: staff browse it like a shopper.
         $staff = Shop::isRetail() ? null : $this->staff->user($request);
         $retail = Shop::isRetail();
         // The home page advertises the promo code that ends soonest; without an end date there's nothing to count down to.
@@ -53,7 +53,7 @@ class SessionController extends Controller
                 'name' => $company->name,
                 'legalName' => $company->legal_name,
                 'abn' => $company->formattedAbn(),
-                // The furniture shop falls back to the group's contact details until the company has its own.
+                // A retail shop falls back to the group's contact details until the company has its own.
                 'phone' => $company->phone ?: ($retail ? config('group.contact.phone') : null),
                 'email' => $company->email ?: ($retail ? config('group.contact.email') : null),
                 'address' => collect($company->addressLines())->implode(', ') ?: ($retail ? (string) config('group.contact.address') : ''),
