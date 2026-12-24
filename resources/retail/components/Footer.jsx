@@ -48,7 +48,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className={`mx-auto flex max-w-7xl flex-col gap-1 px-5 py-5 pb-24 text-xs text-night-400 md:flex-row md:justify-between md:px-6 md:pb-5`}>
+        <div className={`mx-auto flex max-w-7xl flex-col gap-1 px-5 py-5 pb-[calc(max(env(safe-area-inset-bottom),12px)+96px)] text-xs text-night-400 md:flex-row md:justify-between md:px-6 md:pb-5`}>
           <p>© {year} {shop?.legalName || shop?.name}{shop?.abn ? ` · ABN ${shop.abn}` : ''}</p>
           <a href={assets.group} className="hover:text-white">Part of Rusli Distributions</a>
         </div>
