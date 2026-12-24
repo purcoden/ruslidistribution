@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { BottomNav } from './components/BottomNav';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { MobileHeader } from './components/MobileHeader';
 import { ConfirmDialog, Toast } from './components/Overlays';
 import { Button, Spinner } from './components/ui';
 import { useRoute } from './lib/route';
@@ -91,6 +92,7 @@ function Shell() {
         Skip to content
       </a>
       <Header page={page} />
+      {page === 'home' ? <MobileHeader /> : null}
       <main id="main" className="flex-1">
         <Page route={route} />
       </main>
