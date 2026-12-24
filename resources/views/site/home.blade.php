@@ -44,10 +44,10 @@
                         <span class="size-1.5 rounded-full bg-brand-500" aria-hidden="true"></span>{{ config('group.tagline') }}
                     </p>
                     <h1 class="site-rise mt-5 text-[2.1rem] font-bold leading-[1.12] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]" style="--d:80ms">
-                        Food, groceries and furniture, <span class="text-brand-700">sourced and delivered.</span>
+                        Food, essentials and furniture, <span class="text-brand-700">sourced and delivered.</span>
                     </h1>
                     <p class="site-rise mt-5 max-w-xl text-lg leading-relaxed text-muted" style="--d:160ms">
-                        {{ config('group.name') }} is the parent company of {{ $names }}. We distribute food to shops and wholesalers, and sell groceries and furniture to households in store and online.
+                        {{ config('group.name') }} is the parent company of {{ $names }}. We distribute food to shops and wholesalers, and sell everyday essentials and furniture to households in store and online.
                     </p>
                     <div class="site-rise mt-8 flex flex-col gap-3 sm:flex-row" style="--d:240ms">
                         <a href="#businesses" class="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-900 px-6 text-[15px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-800 hover:shadow-[0_12px_24px_-12px_rgba(11,37,89,0.6)]">
@@ -158,7 +158,7 @@
                             <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v11H4zM9 20v-6h6v6"/></svg>
                         </span>
                         <h3 class="mt-4 text-lg font-bold text-ink">Retail, in store and online</h3>
-                        <p class="mt-1.5 leading-relaxed text-muted">Groceries and everyday essentials at ANA Shop, and furniture at ANA Furniture, each in store and through its online shop.</p>
+                        <p class="mt-1.5 leading-relaxed text-muted">Everyday essentials at ANA Shop, and furniture at ANA Furniture, each in store and through its online shop.</p>
                     </li>
                 </ul>
             </div>

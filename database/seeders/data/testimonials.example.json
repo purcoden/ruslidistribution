@@ -4,6 +4,6 @@
         {"name": "Customer's name", "location": "Suburb STATE", "quote": "The customer's own words go here.", "rating": 5, "product": "ANAF-SOF-GRN", "published": false}
     ],
     "grocery": [
-        {"name": "Customer's name", "location": "Suburb STATE", "quote": "The customer's own words go here.", "rating": 5, "product": "ANAS-STR-250", "published": false}
+        {"name": "Customer's name", "location": "Suburb STATE", "quote": "The customer's own words go here.", "rating": 5, "product": "ANAS-RJS-5K", "published": false}
     ]
 }

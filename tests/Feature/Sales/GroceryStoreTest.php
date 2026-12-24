@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sales;
 
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Sales\Models\SalesOrder;
@@ -44,7 +45,7 @@ class GroceryStoreTest extends TestCase
         $this->get('/ana-shop')->assertOk()
             ->assertSee('data-shop="grocery"', false)
             ->assertSee('data-api="'.url('/ana-shop/api').'"', false)
-            ->assertSee('ANA Shop — Groceries and everyday essentials');
+            ->assertSee('ANA Shop — Everyday essentials for every home');
         $this->getJson('/ana-shop/api/session')->assertOk()->assertJsonPath('shop.name', 'ANA Shop');
 
         $catalog = $this->getJson('/ana-shop/api/catalog')->assertOk()->assertJsonPath('pricesShown', true)->json('products');
@@ -84,25 +85,48 @@ class GroceryStoreTest extends TestCase
         Notification::assertSentTo($account, StorePasswordReset::class, fn (StorePasswordReset $n) => str_starts_with($n->toMail($account)->actionUrl, route('grocery.app').'#reset?'));
     }
 
-    public function test_demo_seeder_adds_groceries_with_photos_sales_and_gst_split(): void
+    public function test_demo_seeder_adds_everyday_goods_with_photos_sales_and_gst_split(): void
     {
         Storage::fake('public');
         $this->seed(AnaShopCatalogSeeder::class);
         $shop = $this->company('SHOP');
 
-        $products = Product::query()->where('company_id', $shop->id)->whereKeyNot($this->milk->product_id)->with('taxCode', 'photos')->get();
-        $this->assertCount(72, $products);
+        $products = Product::query()->where('company_id', $shop->id)->whereKeyNot($this->milk->product_id)->with('taxCode', 'photos', 'category')->get();
+        $this->assertCount(80, $products);
         $this->assertTrue($products->every(fn (Product $p) => $p->photos->count() === 3 && $p->web_visible));
         $this->assertSame(12, $products->whereNotNull('sale_percent')->count());
-        $this->assertSame('FRE', $products->firstWhere('name', 'Bananas')->taxCode->code);
-        $this->assertSame('GST', $products->firstWhere('name', 'Sea Salt Potato Chips')->taxCode->code);
-        $this->assertSame('FRE', $products->firstWhere('name', 'Spring Water')->taxCode->code);
-        $this->assertSame('GST', $products->firstWhere('name', 'Toilet Paper')->taxCode->code);
-        $this->assertSame(72 * 1, count(glob(database_path('seeders/grocery/*.jpg'))));
-        $this->assertSame(72 * 2, count(glob(database_path('seeders/grocery/gallery/*.jpg'))));
+        $this->assertEqualsCanonicalizing(['Rice & Staples', 'Noodles & Pasta', 'Sauces & Spices', 'Snacks & Biscuits', 'Drinks', 'Personal Care', 'Laundry & Cleaning', 'Household'], $products->pluck('category.name')->unique()->values()->all());
+        foreach (['Jasmine Rice' => 'FRE', 'Tea Bags' => 'FRE', 'Spring Water' => 'FRE', 'Sea Salt Potato Chips' => 'GST', 'Laundry Powder' => 'GST', 'Toilet Paper' => 'GST'] as $name => $tax) {
+            $this->assertSame($tax, $products->firstWhere('name', $name)->taxCode->code, $name);
+        }
+        $this->assertCount(80, glob(database_path('seeders/grocery/*.jpg')));
+        $this->assertCount(160, glob(database_path('seeders/grocery/gallery/*.jpg')));
 
         // Running again adds nothing.
         $this->seed(AnaShopCatalogSeeder::class);
-        $this->assertSame(73, Product::query()->where('company_id', $shop->id)->count());
+        $this->assertSame(81, Product::query()->where('company_id', $shop->id)->count());
+    }
+
+    public function test_demo_seeder_hides_the_earlier_fresh_food_and_moves_what_stays(): void
+    {
+        Storage::fake('public');
+        $shop = $this->company('SHOP');
+        $pantry = ProductCategory::query()->forceCreate(['company_id' => $shop->id, 'name' => 'Pantry']);
+        $mine = ProductCategory::query()->forceCreate(['company_id' => $shop->id, 'name' => 'Specials']);
+        $web = ['type' => 'stock', 'active' => true, 'web_visible' => true];
+        $bananas = $this->sku('SHOP', 'ANAS-BAN-CAV', ['name' => 'Bananas', 'featured' => true, 'sale_percent' => 10] + $web, ['price' => 3.9]);
+        $flour = $this->sku('SHOP', 'ANAS-FLR-2K', ['name' => 'Plain Flour', 'category_id' => $pantry->id] + $web, ['price' => 3.5]);
+        $honey = $this->sku('SHOP', 'ANAS-HON-500', ['name' => 'Raw Honey', 'category_id' => $mine->id] + $web, ['price' => 11.9]);
+        $this->stockIn($bananas, 'WH', 5, 2);
+
+        $this->seed(AnaShopCatalogSeeder::class);
+
+        $gone = $bananas->product->fresh();
+        $this->assertFalse($gone->web_visible);
+        $this->assertTrue($gone->active, 'Staff can still sell what is left.');
+        $this->assertNull($gone->sale_percent);
+        $this->assertSame('Rice & Staples', $flour->product->fresh()->category->name);
+        $this->assertSame('Specials', $honey->product->fresh()->category->name, 'A category staff chose stays.');
+        $this->assertTrue($this->milk->product->fresh()->web_visible, 'Products staff added stay.');
     }
 }

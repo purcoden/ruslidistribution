@@ -1,56 +1,26 @@
 # ANA Shop demo photos
 
-Photos for `AnaShopCatalogSeeder`, from [Unsplash](https://unsplash.com), used under the
-[Unsplash License](https://unsplash.com/license): free for commercial use, no permission needed. Cropped to 800 × 729 px.
+Photos for `AnaShopCatalogSeeder`, from [Unsplash](https://unsplash.com) ([licence](https://unsplash.com/license)) and
+[Pexels](https://www.pexels.com) ([licence](https://www.pexels.com/license/)): free for commercial use, no permission
+needed. Cropped to 800 × 729 px. Some show the ingredient, a serving or the product in use rather than the pack.
 Replace them with photos of your own stock before going live: a product photo should show what the shopper receives.
 
 `gallery/{file}-2.jpg` and `gallery/{file}-3.jpg` are close-up crops of the same photo, shown in the product page gallery.
 
 The home banners and stand-in pictures in `resources/retail/assets/images/grocery` come from the same source.
 
-| File | Unsplash image |
+| File | Source |
 | --- | --- |
+| (banner) banner-pantry.webp | https://images.unsplash.com/photo-1506368249639-73a05d6f6488 |
+| (banner) banner-home.webp | https://www.pexels.com/photo/4239013/ |
+| (home page) project-bulk.webp | https://www.pexels.com/photo/1393382/ |
 | bakery-choc-chip-cookies.jpg | https://images.unsplash.com/photo-1558961363-fa8fdf82db35 |
 | bakery-choc-chunk-cookies.jpg | https://images.unsplash.com/photo-1499636136210-6f4ee915583e |
-| bakery-rye-loaf.jpg | https://images.unsplash.com/photo-1549931319-a545dcf3bc73 |
-| bakery-seeded-sourdough.jpg | https://images.unsplash.com/photo-1509440159596-0249088772ff |
-| bakery-white-sourdough.jpg | https://images.unsplash.com/photo-1586444248902-2f64eddc13df |
-| (banner) banner-bakery.jpg | https://images.unsplash.com/photo-1608198093002-ad4e005484ec |
-| (banner) banner-breakfast.jpg | https://images.unsplash.com/photo-1628088062854-d1870b4553da |
-| (banner) banner-fresh.jpg | https://images.unsplash.com/photo-1610832958506-aa56368176cf |
-| (banner) banner-juice.jpg | https://images.unsplash.com/photo-1603569283847-aa295f0d016a |
-| (banner) banner-market.jpg | https://images.unsplash.com/photo-1619566636858-adf3ef46400b |
-| (home page) project-produce.webp | https://images.unsplash.com/photo-1542838132-92c53300491e |
-| dairy-blue-cheese.jpg | https://images.unsplash.com/photo-1452195100486-9cc805987862 |
-| dairy-butter.jpg | https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d |
-| dairy-cheese-wheel.jpg | https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d |
 | dairy-eggs-bowl.jpg | https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f |
 | dairy-eggs-tray.jpg | https://images.unsplash.com/photo-1506976785307-8732e854ad03 |
-| dairy-greek-yoghurt.jpg | https://images.unsplash.com/photo-1571212515416-fef01fc43637 |
-| dairy-milk.jpg | https://images.unsplash.com/photo-1550583724-b2692b85b150 |
-| dairy-yoghurt-cups.jpg | https://images.unsplash.com/photo-1488477181946-6428a0291777 |
 | drink-iced-tea.jpg | https://images.unsplash.com/photo-1556679343-c7306c1976bc |
 | drink-lemonade.jpg | https://images.unsplash.com/photo-1621263764928-df1444c5e859 |
-| drink-orange-juice.jpg | https://images.unsplash.com/photo-1600271886742-f049cd451bba |
 | drink-spring-water.jpg | https://images.unsplash.com/photo-1523362628745-0c100150b504 |
-| frozen-berries.jpg | https://images.unsplash.com/photo-1596591606975-97ee5cef3a1e |
-| frozen-ice-cream-cones.jpg | https://images.unsplash.com/photo-1497034825429-c343d7c6a68f |
-| frozen-mango-ice-cream.jpg | https://images.unsplash.com/photo-1570197788417-0e82375c9371 |
-| frozen-veg-pizza.jpg | https://images.unsplash.com/photo-1585238342024-78d387f4a707 |
-| fruit-avocado.jpg | https://images.unsplash.com/photo-1601039641847-7857b994d704 |
-| fruit-bananas.jpg | https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e |
-| fruit-blueberries.jpg | https://images.unsplash.com/photo-1498557850523-fd3d118b962e |
-| fruit-lemons.jpg | https://images.unsplash.com/photo-1590502593747-42a996133562 |
-| fruit-mandarin.jpg | https://images.unsplash.com/photo-1557800636-894a64c1696f |
-| fruit-mango.jpg | https://images.unsplash.com/photo-1553279768-865429fa0078 |
-| fruit-navel-oranges.jpg | https://images.unsplash.com/photo-1547514701-42782101795e |
-| fruit-pear.jpg | https://images.unsplash.com/photo-1615484477778-ca3b77940c25 |
-| fruit-pineapple.jpg | https://images.unsplash.com/photo-1550258987-190a2d41a8ba |
-| fruit-pink-lady-apple.jpg | https://images.unsplash.com/photo-1568702846914-96b305d2aaeb |
-| fruit-red-apples.jpg | https://images.unsplash.com/photo-1567306226416-28f0efdc88ce |
-| fruit-strawberries.jpg | https://images.unsplash.com/photo-1464965911861-746a04b4bca6 |
-| fruit-valencia-oranges.jpg | https://images.unsplash.com/photo-1580052614034-c55d20bfee3b |
-| fruit-watermelon.jpg | https://images.unsplash.com/photo-1587049352846-4a222e784d38 |
 | home-candle.jpg | https://images.unsplash.com/photo-1603006905003-be475563bc59 |
 | home-cleaner-bottles.jpg | https://images.unsplash.com/photo-1528740561666-dc2479dc08ab |
 | home-laundry-basket.jpg | https://images.unsplash.com/photo-1582735689369-4fe89db7114c |
@@ -60,11 +30,6 @@ The home banners and stand-in pictures in `resources/retail/assets/images/grocer
 | home-spray-cleaner.jpg | https://images.unsplash.com/photo-1563453392212-326f5e854473 |
 | home-toilet-paper.jpg | https://images.unsplash.com/photo-1584556812952-905ffd0c611a |
 | home-water-bottle.jpg | https://images.unsplash.com/photo-1602143407151-7111542de6e8 |
-| meat-bbq-pack.jpg | https://images.unsplash.com/photo-1607623814075-e51df1bdc82f |
-| meat-chicken-breast.jpg | https://images.unsplash.com/photo-1604503468506-a8da13d82791 |
-| meat-salmon.jpg | https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2 |
-| meat-scotch-fillet.jpg | https://images.unsplash.com/photo-1603048297172-c92544798d5a |
-| meat-whole-chicken.jpg | https://images.unsplash.com/photo-1587593810167-a84920ea0781 |
 | pantry-basmati-rice.jpg | https://images.unsplash.com/photo-1586201375761-83865001e31c |
 | pantry-coffee-beans.jpg | https://images.unsplash.com/photo-1447933601403-0c6688de566e |
 | pantry-egg-noodles.jpg | https://images.unsplash.com/photo-1612929633738-8fe44f7ec841 |
@@ -78,13 +43,54 @@ The home banners and stand-in pictures in `resources/retail/assets/images/grocer
 | snack-almonds.jpg | https://images.unsplash.com/photo-1508061253366-f7da158b6d46 |
 | snack-chips.jpg | https://images.unsplash.com/photo-1599490659213-e2b9527bd087 |
 | snack-chocolates.jpg | https://images.unsplash.com/photo-1599599810769-bcde5a160d32 |
-| veg-broccoli.jpg | https://images.unsplash.com/photo-1615485290382-441e4d049cb5 |
-| veg-capsicums.jpg | https://images.unsplash.com/photo-1563565375-f3fdfdbefa83 |
-| veg-carrots.jpg | https://images.unsplash.com/photo-1598170845058-32b9d6a5da37 |
-| veg-cucumbers.jpg | https://images.unsplash.com/photo-1604977042946-1eecc30f269e |
-| veg-kale.jpg | https://images.unsplash.com/photo-1515543237350-b3eea1ec8082 |
-| veg-lettuce.jpg | https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1 |
-| veg-onions.jpg | https://images.unsplash.com/photo-1587049633312-d628ae50a8ae |
-| veg-potatoes.jpg | https://images.unsplash.com/photo-1518977676601-b53f82aba655 |
-| veg-spinach.jpg | https://images.unsplash.com/photo-1576045057995-568f588f82fb |
-| veg-tomatoes.jpg | https://images.unsplash.com/photo-1592924357228-91a4daadcfea |
+| staple-jasmine-rice.jpg | https://www.pexels.com/photo/4110251/ |
+| staple-red-rice.jpg | https://www.pexels.com/photo/1311771/ |
+| staple-white-sugar.jpg | https://images.unsplash.com/photo-1610219171722-87b3f4170557 |
+| staple-corn.jpg | https://images.unsplash.com/photo-1551754655-cd27e38d2076 |
+| staple-chickpeas.jpg | https://images.unsplash.com/photo-1515543904379-3d757afe72e4 |
+| staple-tuna.jpg | https://images.unsplash.com/photo-1604909052743-94e838986d24 |
+| noodle-instant-fried.jpg | https://www.pexels.com/photo/2347311/ |
+| noodle-instant-soup.jpg | https://images.unsplash.com/photo-1555126634-323283e090fa |
+| noodle-spicy-ramen.jpg | https://images.unsplash.com/photo-1552611052-33e04de081de |
+| noodle-spaghetti.jpg | https://images.unsplash.com/photo-1551462147-ff29053bfc14 |
+| sauce-chilli.jpg | https://images.unsplash.com/photo-1472476443507-c7a5948772fc |
+| sauce-coconut-oil.jpg | https://www.pexels.com/photo/725998/ |
+| sauce-coconut-milk.jpg | https://images.unsplash.com/photo-1580984969071-a8da5656c2fb |
+| sauce-sea-salt.jpg | https://images.unsplash.com/photo-1518110925495-5fe2fda0442c |
+| sauce-chilli-powder.jpg | https://images.unsplash.com/photo-1607672632458-9eb56696346b |
+| sauce-curry-powder.jpg | https://www.pexels.com/photo/2802527/ |
+| sauce-cinnamon.jpg | https://images.unsplash.com/photo-1587131782738-de30ea91a542 |
+| sauce-soup-herbs.jpg | https://images.unsplash.com/photo-1615485500704-8e990f9900f7 |
+| snack-crisps.jpg | https://images.unsplash.com/photo-1613919113640-25732ec5e61f |
+| snack-popcorn.jpg | https://images.unsplash.com/photo-1505686994434-e3cc5abf1330 |
+| snack-peanuts.jpg | https://images.unsplash.com/photo-1567892737950-30c4db37cd89 |
+| snack-mixed-nuts.jpg | https://images.unsplash.com/photo-1543208541-0961a29a8c3d |
+| snack-gummy-bears.jpg | https://images.unsplash.com/photo-1582058091505-f87a2e55a40f |
+| snack-gummy-worms.jpg | https://images.unsplash.com/photo-1499195333224-3ce974eecb47 |
+| snack-choc-candy.jpg | https://images.unsplash.com/photo-1581798459219-318e76aecc7b |
+| snack-lollipop.jpg | https://images.unsplash.com/photo-1575224300306-1b8da36134ec |
+| snack-dark-chocolate.jpg | https://images.unsplash.com/photo-1511381939415-e44015466834 |
+| drink-instant-coffee.jpg | https://images.unsplash.com/photo-1541167760496-1628856ab772 |
+| drink-milk-tea.jpg | https://images.unsplash.com/photo-1544787219-7f47ccb76574 |
+| drink-tea-bags.jpg | https://images.unsplash.com/photo-1597318181409-cf64d0b5d8a2 |
+| drink-hot-chocolate.jpg | https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed |
+| drink-long-life-milk.jpg | https://www.pexels.com/photo/1435706/ |
+| drink-mango.jpg | https://images.unsplash.com/photo-1546173159-315724a31696 |
+| drink-orange-cordial.jpg | https://images.unsplash.com/photo-1613478223719-2ab802602423 |
+| care-toothpaste.jpg | https://www.pexels.com/photo/4465829/ |
+| care-toothbrush.jpg | https://images.unsplash.com/photo-1607613009820-a29f7bb81c04 |
+| care-hand-wash.jpg | https://images.unsplash.com/photo-1583947582886-f40ec95dd752 |
+| care-body-cream.jpg | https://www.pexels.com/photo/4465124/ |
+| care-hair-gel.jpg | https://images.unsplash.com/photo-1619451334792-150fd785ee74 |
+| care-hair-oil.jpg | https://images.unsplash.com/photo-1608571423902-eed4a5ad8108 |
+| clean-laundry-powder.jpg | https://images.unsplash.com/photo-1610557892470-55d9e80c0bce |
+| clean-lemon-spray.jpg | https://images.unsplash.com/photo-1583907659441-addbe699e921 |
+| clean-glass-cleaner.jpg | https://images.unsplash.com/photo-1550963295-019d8a8a61c5 |
+| clean-sponges.jpg | https://www.pexels.com/photo/4239146/ |
+| clean-cloths.jpg | https://www.pexels.com/photo/4239035/ |
+| clean-gloves.jpg | https://images.unsplash.com/photo-1585421514738-01798e348b17 |
+| clean-broom.jpg | https://www.pexels.com/photo/4108715/ |
+| clean-squeegee.jpg | https://www.pexels.com/photo/4239091/ |
+| home-led-bulb.jpg | https://images.unsplash.com/photo-1532007271951-c487760934ae |
+| home-notebooks.jpg | https://www.pexels.com/photo/8580788/ |
+| home-scissors.jpg | https://images.unsplash.com/photo-1503792501406-2c40da09e1e2 |
