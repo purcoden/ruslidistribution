@@ -11,7 +11,7 @@ export function Toast() {
   if (!toast) return null;
   const Icon = TOAST_ICON[toast.kind] ?? Info;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 md:bottom-auto md:top-24 md:justify-end md:px-6" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+92px)] z-[60] flex justify-center px-4 md:bottom-auto md:top-24 md:justify-end md:px-6" role="status" aria-live="polite">
       <div key={toast.id} className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-white p-3 shadow-float ring-1 ring-line anim-sheet">
         {toast.image ? (
           <SafeImage src={toast.image} fallback={toast.fallbackImage} className="size-12 shrink-0 rounded-xl object-cover" />

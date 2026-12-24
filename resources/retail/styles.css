@@ -17,6 +17,9 @@
   --color-brand-900: #55341D;
   --color-brand-950: #33200F;
   --color-accent: #F06C00;
+  /* Phone bottom bar: the current tab and the raised cart button */
+  --color-bar-active: #FFBE85;
+  --color-bar-cart: #DB6200;
   /* Soft circles on the dark promo cards. */
   --color-glow: #F06C00;
 
@@ -62,6 +65,8 @@ html[data-shop="grocery"] {
   --color-brand-900: #163870;
   --color-brand-950: #0E2247;
   --color-accent: #D9362B;
+  --color-bar-active: #8FD0FF;
+  --color-bar-cart: #2F7BEA;
   --color-glow: #3471DD;
   --color-project: #0E2247;
 
