@@ -93,7 +93,7 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    hidden sample testimonials; then `php artisan stock:opening --company=FURN --cartons=10`. Articles and testimonials are
    managed in Settings → Web content (shoppers review a product from its page or the home page; reviews wait for staff, then show on that product and on the home page, marked "Verified buyer" if they ordered it); products on sale in Settings → Web store.
    Only publish testimonials in a real customer's words, with their permission. If shop photos don't load, run `php artisan storage:link`.
-   Optional: `php artisan db:seed --class=AnaShopCatalogSeeder` adds the ANA Shop demo range for `/ana-shop` (80
+   Optional: `php artisan db:seed --class=AnaShopCatalogSeeder` adds the ANA Shop demo range for `/ana-shop` (105
    everyday packaged goods across Rice & Staples, Noodles & Pasta, Sauces & Spices, Snacks & Biscuits, Drinks, Personal Care,
    Laundry & Cleaning and Household, with net content for unit prices, origin, ingredients and allergens, real photos, a dozen
    on sale, basic foods GST-free). It hides the fresh food an earlier version added, keeping its stock and orders. It also adds

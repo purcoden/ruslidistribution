@@ -14,7 +14,7 @@ use Database\Seeders\Concerns\SeedsShopCatalog;
 use Illuminate\Database\Seeder;
 
 /**
- * Demo range for the ANA Shop online shop (ANA_SHOP_COMPANY, default SHOP): about 80 everyday packaged goods (kelontong)
+ * Demo range for the ANA Shop online shop (ANA_SHOP_COMPANY, default SHOP): about 100 everyday packaged goods (kelontong)
  * in eight categories, with net content for unit pricing, origin and allergens, and real photos plus two close-ups each
  * (database/seeders/grocery, from Unsplash and Pexels; see the README there). A dozen go on sale for 30 days. Basic
  * foods use the GST-free tax code; snacks, soft drinks, toiletries and household items carry GST.
@@ -207,11 +207,19 @@ class AnaShopCatalogSeeder extends Seeder
             ['name' => 'Chickpeas', 'category' => 'Rice & Staples', 'photo' => 'staple-chickpeas', 'origin' => 'Product of Italy', 'ingredients' => 'Chickpeas, water, salt.',
                 'description' => 'Tinned chickpeas for curries, salads and snacks. Drain and rinse before use.', 'variants' => $one('ANAS-CPE-400', 1.60, 400, 'g')],
             ['name' => 'Tuna Chunks', 'category' => 'Rice & Staples', 'photo' => 'staple-tuna', 'origin' => 'Product of Thailand', 'ingredients' => 'Tuna, spring water, salt.', 'allergens' => 'Contains fish.',
-                'description' => 'Tinned tuna in spring water for rice, sandwiches and salads. Serving suggestion shown.', 'variants' => [['ANAS-TUN-185', ['Pack' => '185 g tin'], 2.90, 185, 'g'], ['ANAS-TUN-4PK', ['Pack' => '4 × 185 g tins'], 10.50, 740, 'g']]],
+                'description' => 'Tinned tuna in spring water for rice, sandwiches and salads.', 'variants' => [['ANAS-TUN-185', ['Pack' => '185 g tin'], 2.90, 185, 'g'], ['ANAS-TUN-4PK', ['Pack' => '4 × 185 g tins'], 10.50, 740, 'g']]],
             ['name' => 'Raw Honey', 'category' => 'Rice & Staples', 'photo' => 'pantry-honey', 'origin' => $au, 'ingredients' => 'Honey.',
                 'description' => 'Unheated, unfiltered honey from local beekeepers.', 'variants' => $one('ANAS-HON-500', 11.90, 500, 'g')],
             ['name' => 'Toasted Muesli', 'category' => 'Rice & Staples', 'photo' => 'pantry-muesli', 'ingredients' => 'Rolled oats, almonds, coconut, honey, sunflower oil, pepitas, sultanas.', 'allergens' => 'Contains gluten (oats), tree nuts. May contain sesame.',
                 'description' => 'Crunchy oat clusters with nuts and seeds, lightly sweetened with honey.', 'variants' => $one('ANAS-MUE-750', 6.90, 750, 'g')],
+            ['name' => 'Sardines in Oil', 'category' => 'Rice & Staples', 'featured' => true, 'photo' => 'staple-sardines', 'origin' => 'Product of Morocco', 'ingredients' => 'Sardines, sunflower oil, salt.', 'allergens' => 'Contains fish.',
+                'description' => 'Whole sardines in a pull-tab tin. Serve on toast or stir through rice and sambal.', 'variants' => [['ANAS-SRD-125', ['Pack' => '125 g tin'], 2.50, 125, 'g'], ['ANAS-SRD-4PK', ['Pack' => '4 × 125 g tins'], 8.90, 500, 'g']]],
+            ['name' => 'Smooth Peanut Butter', 'category' => 'Rice & Staples', 'photo' => 'staple-peanut-butter', 'origin' => 'Packed in Australia from imported ingredients', 'ingredients' => 'Roasted peanuts, vegetable oil, sugar, salt.', 'allergens' => 'Contains peanuts.',
+                'description' => 'Creamy peanut butter for toast, satay sauce and baking.', 'variants' => $one('ANAS-PNB-375', 4.50, 375, 'g')],
+            ['name' => 'Strawberry Jam', 'category' => 'Rice & Staples', 'photo' => 'staple-strawberry-jam', 'origin' => 'Product of Australia', 'ingredients' => 'Strawberries, sugar, pectin, citric acid.',
+                'description' => 'Sweet strawberry jam with whole fruit pieces, for toast, scones and pancakes.', 'variants' => $one('ANAS-JAM-500', 4.20, 500, 'g')],
+            ['name' => 'Sweetened Condensed Milk', 'category' => 'Rice & Staples', 'photo' => 'staple-condensed-milk', 'origin' => 'Product of Malaysia', 'ingredients' => 'Milk, sugar.', 'allergens' => 'Contains milk.',
+                'description' => 'Thick, sweet milk for coffee, desserts and pancakes. Serving suggestion shown.', 'variants' => $one('ANAS-CDM-395', 3.60, 395, 'g')],
 
             // Noodles & Pasta
             ['name' => 'Instant Fried Noodles', 'category' => 'Noodles & Pasta', 'featured' => true, 'photo' => 'noodle-instant-fried', 'origin' => 'Product of Indonesia', 'ingredients' => 'Wheat flour, palm oil, salt, sweet soy sauce, onion, chilli, sesame oil.', 'allergens' => 'Contains gluten (wheat), soy and sesame.',
@@ -249,6 +257,12 @@ class AnaShopCatalogSeeder extends Seeder
             ['name' => 'Whole Spice Selection', 'category' => 'Sauces & Spices', 'photo' => 'pantry-spices', 'origin' => 'Packed in Australia from imported ingredients',
                 'ingredients' => 'Cumin seeds, coriander seeds, black peppercorns, cinnamon quills, cloves, cardamom, dried chillies.',
                 'description' => 'Seven whole spices in reusable jars, to toast and grind as you cook.', 'variants' => $one('ANAS-SPC-SET', 19.90, 7, 'ea')],
+            ['name' => 'Sweet Soy Sauce (Kecap Manis)', 'category' => 'Sauces & Spices', 'featured' => true, 'photo' => 'sauce-kecap-manis', 'origin' => 'Product of Indonesia', 'ingredients' => 'Palm sugar, water, soy beans, salt, wheat.', 'allergens' => 'Contains gluten (wheat) and soy.',
+                'description' => 'Thick, dark and sweet. A must for nasi goreng, satay and fried noodles. Serving suggestion shown.', 'variants' => [['ANAS-KCM-275', ['Size' => '275 mL'], 3.90, 275, 'ml'], ['ANAS-KCM-600', ['Size' => '600 mL'], 6.90, 600, 'ml']]],
+            ['name' => 'Soy Sauce', 'category' => 'Sauces & Spices', 'photo' => 'sauce-soy', 'origin' => 'Product of Indonesia', 'ingredients' => 'Water, soy beans, wheat, salt.', 'allergens' => 'Contains gluten (wheat) and soy.',
+                'description' => 'Salty, savoury soy sauce for stir-fries, marinades and dipping, in an easy-pour bottle.', 'variants' => $one('ANAS-SOY-250', 2.90, 250, 'ml')],
+            ['name' => 'Vegetable Oil', 'category' => 'Sauces & Spices', 'featured' => true, 'photo' => 'sauce-vegetable-oil', 'origin' => 'Packed in Australia from imported ingredients', 'ingredients' => 'Vegetable oil.',
+                'description' => 'Light, neutral oil for deep-frying, stir-fries and baking.', 'variants' => [['ANAS-VGO-2L', ['Size' => '2 L'], 8.50, 2, 'l'], ['ANAS-VGO-5L', ['Size' => '5 L'], 18.90, 5, 'l']]],
 
             // Snacks & Biscuits
             ['name' => 'Sea Salt Potato Chips', 'category' => 'Snacks & Biscuits', 'featured' => true, 'photo' => 'snack-chips', 'ingredients' => 'Potatoes, sunflower oil, sea salt.',
@@ -279,6 +293,10 @@ class AnaShopCatalogSeeder extends Seeder
                 'description' => 'Broken dark chocolate, for snacking or melting.', 'variants' => $one('ANAS-DKC-200', 5.50, 200, 'g')],
             ['name' => 'Assorted Chocolates', 'category' => 'Snacks & Biscuits', 'photo' => 'snack-chocolates', 'ingredients' => 'Milk chocolate, dark chocolate, cream, sugar, hazelnuts, butter.', 'allergens' => 'Contains milk, tree nuts and soy.',
                 'description' => 'A box of milk and dark truffles and pralines.', 'variants' => $one('ANAS-CHO-200', 14.90, 200, 'g')],
+            ['name' => 'Prawn Crackers', 'category' => 'Snacks & Biscuits', 'featured' => true, 'photo' => 'snack-prawn-crackers', 'origin' => 'Product of Indonesia', 'ingredients' => 'Tapioca starch, prawn (12%), vegetable oil, salt, sugar.', 'allergens' => 'Contains crustacea.',
+                'description' => 'Light, crunchy prawn crackers, ready to eat with rice, soup or on their own.', 'variants' => $one('ANAS-PRC-100', 2.90, 100, 'g')],
+            ['name' => 'Round Crackers', 'category' => 'Snacks & Biscuits', 'photo' => 'snack-crackers', 'origin' => 'Product of Malaysia', 'ingredients' => 'Wheat flour, palm oil, sugar, salt, raising agents.', 'allergens' => 'Contains gluten (wheat).',
+                'description' => 'Crisp, lightly salted crackers for cheese, dips and lunch boxes.', 'variants' => $one('ANAS-CRK-250', 2.80, 250, 'g')],
 
             // Drinks
             ['name' => 'Instant Coffee', 'category' => 'Drinks', 'featured' => true, 'photo' => 'drink-instant-coffee', 'gst' => false, 'ingredients' => '100% coffee.',
@@ -325,6 +343,20 @@ class AnaShopCatalogSeeder extends Seeder
                 'description' => 'Gentle cold-process soap bars scented with lavender. Three bars.', 'variants' => $one('ANAS-SOP-LAV', 12.90, 3, 'ea')],
             ['name' => 'Charcoal & Clay Soap Trio', 'category' => 'Personal Care', 'photo' => 'home-soap-stack', 'ingredients' => 'Coconut oil, olive oil, activated charcoal, kaolin clay, essential oils.',
                 'description' => 'Charcoal, white clay and pink clay soaps in one pack.', 'variants' => $one('ANAS-SOP-TRI', 13.90, 3, 'ea')],
+            ['name' => 'Daily Shampoo', 'category' => 'Personal Care', 'featured' => true, 'photo' => 'care-shampoo',
+                'description' => 'Gentle shampoo for everyday use, for all hair types, in a pump bottle.', 'variants' => [['ANAS-SHP-400', ['Size' => '400 mL'], 6.90, 400, 'ml'], ['ANAS-SHP-900', ['Size' => '900 mL'], 12.90, 900, 'ml']]],
+            ['name' => 'Hair Conditioner', 'category' => 'Personal Care', 'photo' => 'care-conditioner',
+                'description' => 'Lightweight conditioner that leaves hair soft and easy to comb.', 'variants' => $one('ANAS-CNR-350', 6.90, 350, 'ml')],
+            ['name' => 'Cotton Buds', 'category' => 'Personal Care', 'photo' => 'care-cotton-buds',
+                'description' => 'Soft cotton tips on bamboo sticks. 200 per pack.', 'variants' => $one('ANAS-CTB-200', 2.50, 200, 'ea')],
+            ['name' => 'Cotton Balls', 'category' => 'Personal Care', 'photo' => 'care-cotton-balls',
+                'description' => 'Soft, absorbent cotton balls for make-up and first aid. 100 per bag.', 'variants' => $one('ANAS-CTN-100', 2.90, 100, 'ea')],
+            ['name' => 'Adhesive Plasters', 'category' => 'Personal Care', 'photo' => 'care-plasters',
+                'description' => 'Flexible fabric strips for small cuts and grazes. 40 per box.', 'variants' => $one('ANAS-PLS-40', 3.90, 40, 'ea')],
+            ['name' => 'Shaving Razor', 'category' => 'Personal Care', 'photo' => 'care-razor',
+                'description' => 'Multi-blade razor with a non-slip handle and a pivoting head.', 'variants' => $one('ANAS-RZR-1', 7.90, 1, 'ea')],
+            ['name' => 'Sanitary Pads', 'category' => 'Personal Care', 'photo' => 'care-sanitary-pads', 'gst' => false,
+                'description' => 'Soft everyday pads with a secure adhesive back. 20 per pack.', 'variants' => $one('ANAS-PAD-20', 4.50, 20, 'ea')],
 
             // Laundry & Cleaning
             ['name' => 'Laundry Powder', 'category' => 'Laundry & Cleaning', 'featured' => true, 'photo' => 'clean-laundry-powder',
@@ -349,6 +381,14 @@ class AnaShopCatalogSeeder extends Seeder
                 'description' => 'Two amber glass spray bottles labelled for kitchen and bathroom. Fill with your own cleaner.', 'variants' => $one('ANAS-HCB-2', 14.90, 2, 'ea')],
             ['name' => 'Laundry Basket', 'category' => 'Laundry & Cleaning', 'photo' => 'home-laundry-basket',
                 'description' => 'A sturdy 50 L plastic basket with handles.', 'variants' => $one('ANAS-LBK-50', 12.90, 1, 'ea')],
+            ['name' => 'Dishwashing Liquid', 'category' => 'Laundry & Cleaning', 'featured' => true, 'photo' => 'clean-dish-liquid',
+                'description' => 'Cuts through grease and rinses clean. A small squeeze is enough for a full sink.', 'variants' => [['ANAS-DWL-500', ['Size' => '500 mL'], 2.90, 500, 'ml'], ['ANAS-DWL-1L', ['Size' => '1 L'], 4.90, 1, 'l']]],
+            ['name' => 'Laundry Liquid', 'category' => 'Laundry & Cleaning', 'photo' => 'clean-laundry-liquid',
+                'description' => 'Concentrated liquid for top and front loaders. Works in cold water.', 'variants' => [['ANAS-LQD-1L', ['Size' => '1 L'], 7.50, 1, 'l'], ['ANAS-LQD-2L', ['Size' => '2 L'], 12.90, 2, 'l']]],
+            ['name' => 'Clothes Pegs', 'category' => 'Laundry & Cleaning', 'photo' => 'clean-pegs',
+                'description' => 'Strong plastic pegs with steel springs, in assorted colours. 24 per pack.', 'variants' => $one('ANAS-PEG-24', 3.50, 24, 'ea')],
+            ['name' => 'Plastic Bucket', 'category' => 'Laundry & Cleaning', 'photo' => 'clean-bucket',
+                'description' => 'A sturdy 10 L bucket for mopping, washing and carrying supplies. Bucket only.', 'variants' => $one('ANAS-BKT-10', 6.90, 1, 'ea')],
 
             // Household
             ['name' => 'Toilet Paper', 'category' => 'Household', 'featured' => true, 'photo' => 'home-toilet-paper',
@@ -363,6 +403,16 @@ class AnaShopCatalogSeeder extends Seeder
                 'description' => 'A clean-burning soy candle in a glass jar, about 40 hours burn time.', 'variants' => $one('ANAS-CND-SOY', 19.90, 1, 'ea')],
             ['name' => 'Insulated Water Bottle', 'category' => 'Household', 'photo' => 'home-water-bottle',
                 'description' => 'Double-walled stainless steel. Keeps drinks cold for 24 hours, 750 mL.', 'variants' => $one('ANAS-WBT-750', 29.90, 1, 'ea')],
+            ['name' => 'Alkaline Batteries', 'category' => 'Household', 'featured' => true, 'photo' => 'home-batteries',
+                'description' => 'Long-lasting 1.5 V alkaline batteries for remotes, clocks, toys and torches.', 'variants' => [['ANAS-BAT-AA4', ['Type' => 'AA, pack of 4'], 4.90, 4, 'ea'], ['ANAS-BAT-A34', ['Type' => 'AAA, pack of 4'], 4.90, 4, 'ea'], ['ANAS-BAT-D2', ['Type' => 'D, pack of 2'], 6.90, 2, 'ea']]],
+            ['name' => 'LED Torch', 'category' => 'Household', 'photo' => 'home-torch',
+                'description' => 'Bright LED torch with a metal body. Takes two D batteries, sold separately.', 'variants' => $one('ANAS-TOR-1', 14.90, 1, 'ea')],
+            ['name' => 'Safety Matches', 'category' => 'Household', 'photo' => 'home-matches',
+                'description' => 'Wooden safety matches for stoves, candles and barbecues. Keep away from children.', 'variants' => $one('ANAS-MTC-5', 2.50, 5, 'ea')],
+            ['name' => 'Ballpoint Pens', 'category' => 'Household', 'photo' => 'home-pens',
+                'description' => 'Smooth-writing blue ink pens with coloured barrels. Pack of three.', 'variants' => $one('ANAS-PEN-3', 3.50, 3, 'ea')],
+            ['name' => 'Rubber Thongs', 'category' => 'Household', 'photo' => 'home-thongs',
+                'description' => 'Light rubber thongs for the house, garden and beach.', 'variants' => [['ANAS-THG-S', ['Size' => 'S (36-38)'], 6.90, 1, 'ea'], ['ANAS-THG-M', ['Size' => 'M (39-41)'], 6.90, 1, 'ea'], ['ANAS-THG-L', ['Size' => 'L (42-44)'], 6.90, 1, 'ea']]],
         ];
     }
 }
