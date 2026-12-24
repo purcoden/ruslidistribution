@@ -9,7 +9,7 @@
     <meta name="description" content="{{ str_replace(':name', $company->name, $page['description']) }}">
     <meta property="og:title" content="{{ $company->name }} — {{ $page['tagline'] }}">
     <meta property="og:type" content="website">
-    <link rel="icon" href="{{ \App\Support\BrandAsset::url($page['logo']) }}">
+    @include('partials.favicon', ['icon' => $page['icon']])
     @viteReactRefresh
     @vite('resources/retail/main.jsx')
 </head>

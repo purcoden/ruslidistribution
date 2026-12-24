@@ -38,6 +38,16 @@ class PublicSiteTest extends TestCase
         $this->assertSame([], $response->headers->getCookies(), 'Public pages must not set cookies.');
     }
 
+    public function test_each_online_shop_has_the_favicon_of_its_own_logo(): void
+    {
+        foreach (['store.app' => 'ana-food', 'furniture.app' => 'ana-furniture', 'grocery.app' => 'ana-shop'] as $route => $icon) {
+            $page = $this->get(route($route))->assertOk();
+            foreach (["{$icon}-48.png", "{$icon}-192.png", "{$icon}-180.png"] as $file) {
+                $page->assertSee("images/favicon/{$file}?v=", false);
+            }
+        }
+    }
+
     public function test_landing_page_does_not_offer_the_backoffice_app_to_signed_in_staff(): void
     {
         $this->actingAs($this->userWith(['SHOP' => Role::Administrator]))
