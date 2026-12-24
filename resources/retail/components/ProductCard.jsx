@@ -48,9 +48,16 @@ export function ProductCard({ product, style }) {
   );
 }
 
-export function ProductGrid({ products, className = '' }) {
+// Rows are cut to whole ones where there are fewer than five columns: 4 (or 10) on phones, 3 (or 9) on tablets.
+const WHOLE_ROWS = {
+  5: 'max-md:[&>:nth-child(5)]:hidden md:max-lg:[&>:nth-child(n+4)]:hidden',
+  10: 'md:max-lg:[&>:nth-child(10)]:hidden',
+};
+
+/** Five columns from 1024px. Pass preview (5 or 10, the most it shows) for a short selection that links to the full list. */
+export function ProductGrid({ products, preview, className = '' }) {
   return (
-    <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 ${className}`}>
+    <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5 ${WHOLE_ROWS[preview] ?? ''} ${className}`}>
       {products.map((product, i) => (
         <ProductCard key={product.id} product={product} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} />
       ))}

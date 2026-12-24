@@ -125,7 +125,7 @@ export function ShopPage({ query }) {
         {results.length ? (
           <>
             {paged.total > 1 ? <p className="mt-5 text-sm text-muted">Showing {paged.from}–{paged.to} of {results.length}</p> : null}
-            <ProductGrid key={paged.page} products={paged.items} className={`${paged.total > 1 ? 'mt-3' : 'mt-5'} xl:grid-cols-5`} />
+            <ProductGrid key={paged.page} products={paged.items} className={paged.total > 1 ? 'mt-3' : 'mt-5'} />
             <Pagination page={paged.page} total={paged.total} onChange={(p) => { update({ p: p > 1 ? String(p) : '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} label="Product pages" />
           </>
         ) : (
