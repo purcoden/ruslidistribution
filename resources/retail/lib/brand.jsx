@@ -42,7 +42,6 @@ const SHOPS = {
   furniture: {
     name: 'ANA Furniture',
     tagline: 'Furniture for every room',
-    greeting: 'Find the best furniture for your space',
     search: 'Search furniture',
     searchHint: 'Search sofas, oak, beds…',
     all: 'All furniture',
@@ -104,7 +103,6 @@ const SHOPS = {
   grocery: {
     name: 'ANA Shop',
     tagline: 'Everyday essentials for every home',
-    greeting: 'Everyday essentials for your home',
     search: 'Search products',
     searchHint: 'Search rice, noodles, soap…',
     all: 'All products',

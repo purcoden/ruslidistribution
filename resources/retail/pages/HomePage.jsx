@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, Pause, Play, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Pause, Play, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
 import { ArticleCard } from '../components/Articles';
 import { ReviewSheet } from '../components/ReviewForm';
 import { ReviewCard, Stars } from '../components/Reviews';
@@ -10,14 +10,14 @@ import { ProductGrid } from '../components/ProductCard';
 import { EmptyState, SectionHeader } from '../components/ui';
 import { sortCategories } from '../lib/catalog';
 import { banners, standInImage } from '../lib/demoImages';
-import { firstName, money } from '../lib/format';
+import { money } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
 import { useAutoSlider } from '../lib/useAutoSlider';
 
 export function HomePage({ query: route = {} }) {
-  const { customer, products, categories, shop } = useShop();
+  const { products, categories, shop } = useShop();
   const [query, setQuery] = useState('');
 
   const popular = useMemo(() => {
@@ -36,20 +36,9 @@ export function HomePage({ query: route = {} }) {
 
   return (
     <div className="pb-6">
-      {/* Phone greeting */}
-      <div className="px-5 pt-[max(env(safe-area-inset-top),20px)] md:hidden">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[24px] font-bold leading-tight tracking-tight">
-              Hello{customer ? `, ${firstName(customer.name)}` : ''} <span aria-hidden="true">👋</span>
-            </p>
-            <p className="mt-1 max-w-[220px] text-[15px] leading-snug text-ink/80">{brand.greeting}</p>
-          </div>
-          <a href={customer ? '#account/orders' : '#login?next=account/orders'} aria-label="Your orders" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-ink ring-1 ring-line">
-            <Bell className="size-5" aria-hidden="true" />
-          </a>
-        </div>
-        <form onSubmit={search} role="search" className="mt-5 flex gap-3">
+      {/* Phone search; larger screens have it in the header */}
+      <div className="px-5 pt-4 md:hidden">
+        <form onSubmit={search} role="search" className="flex gap-3">
           <label className="relative flex-1">
             <span className="sr-only">{brand.search}</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-ink/70" aria-hidden="true" />

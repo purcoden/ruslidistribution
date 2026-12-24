@@ -28,7 +28,7 @@ export function Logo({ compact = false }) {
   );
 }
 
-/** Desktop and tablet header. Phones use PageBar and the bottom navigation instead. */
+/** Desktop and tablet header. Phones use MobileHeader (home), PageBar and the bottom navigation instead. */
 export function Header({ page }) {
   const { customer, cartCount, wishlist } = useShop();
   const [query, setQuery] = useState('');
