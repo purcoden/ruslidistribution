@@ -69,11 +69,14 @@ export function HomePage({ query: route = {} }) {
         <HeroCarousel />
 
         {categories.length ? (
-          <nav aria-label="Categories" className="no-scrollbar mt-6 flex gap-3 overflow-x-auto px-5 md:mt-10 md:gap-5 md:px-0 lg:justify-center">
-            <CategoryChip label="All" all link={href('shop')} />
-            {categories.map((c) => (
-              <CategoryChip key={c} label={c} link={href('shop', null, { c })} />
-            ))}
+          <nav aria-labelledby="categories" className="mt-8 md:mt-14">
+            <h2 id="categories" className="px-5 text-[20px] font-bold tracking-tight md:px-0 md:text-3xl lg:text-center">Start with what you need.</h2>
+            <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto px-5 pt-1 md:mt-7 md:gap-5 md:px-0 lg:justify-center">
+              <CategoryChip label="All" all link={href('shop')} />
+              {categories.map((c) => (
+                <CategoryChip key={c} label={c} link={href('shop', null, { c })} />
+              ))}
+            </div>
           </nav>
         ) : null}
 
