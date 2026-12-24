@@ -46,7 +46,7 @@
                 @foreach ($testimonials as $testimonial)
                     <x-mobile-card :href="$canUpdate ? route('settings.content.testimonials.edit', $testimonial) : null" :title="$testimonial->name.($testimonial->location ? ', '.$testimonial->location : '')" :subtitle="Str::limit($testimonial->quote, 110)"
                                    :status="$testimonial->published ? 'Published' : 'Hidden'" :tone="$testimonial->published ? 'success' : 'neutral'"
-                                   :meta="array_values(array_filter([$testimonial->rating ? $testimonial->rating.' ★' : null, $testimonial->product?->name, $testimonial->customer_account_id ? 'Sent from the shop '.$testimonial->created_at->format('j M Y') : null]))" />
+                                   :meta="array_values(array_filter([$testimonial->rating ? $testimonial->rating.' ★' : null, $testimonial->product?->name, $testimonial->customer_account_id ? 'Sent from the shop '.$testimonial->created_at->format('j M Y') : null, $testimonial->verified_purchase ? 'Verified buyer' : null]))" />
                 @endforeach
             </ul>
         @endif

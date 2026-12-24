@@ -28,6 +28,7 @@ foreach (Shop::RETAIL as $shop => $name) {
             Route::post('/password/reset', [AuthController::class, 'reset'])->middleware('throttle:10,10')->name('password.reset');
             Route::get('/articles', [ContentController::class, 'articles'])->middleware('throttle:120,1')->name('articles');
             Route::get('/articles/{slug}', [ContentController::class, 'article'])->middleware('throttle:120,1')->where('slug', '[a-z0-9-]+')->name('articles.show');
+            Route::get('/products/{product}/reviews', [ContentController::class, 'productReviews'])->middleware('throttle:120,1')->whereNumber('product')->name('products.reviews');
             Route::post('/enquiry', EnquiryController::class)->middleware('throttle:5,10')->name('enquiry');
 
             Route::middleware("store.company:auth,{$shop}")->group(function () {
@@ -35,7 +36,7 @@ foreach (Shop::RETAIL as $shop => $name) {
                 Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10')->name('account.password');
                 Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10')->name('account.addresses');
                 Route::get('/favorites', [AccountController::class, 'favorites'])->name('favorites');
-                Route::post('/testimonials', [ContentController::class, 'submitTestimonial'])->middleware('throttle:5,60')->name('testimonials.store');
+                Route::post('/testimonials', [ContentController::class, 'submitTestimonial'])->middleware('throttle:20,60')->name('testimonials.store');
                 Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1')->name('favorites.toggle');
                 Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
                 Route::get('/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('invoices.pdf');

@@ -4,6 +4,7 @@ namespace Tests\Feature\Sales;
 
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Store\Models\StoreTestimonial;
 use App\Support\Enums\Role;
@@ -98,7 +99,41 @@ class ProductSaleTest extends TestCase
         $this->assertSame(['Alex L.', 'Hornsby', false, $account->id, $this->company('FURN')->id], [$testimonial->name, $testimonial->location, $testimonial->published, $testimonial->customer_account_id, $testimonial->company_id]);
         $this->getJson(route('furniture.api.session'))->assertJsonCount(0, 'content.testimonials');
 
-        // One waiting review at a time.
-        $this->postJson(route('furniture.api.testimonials.store'), $review)->assertJsonValidationErrors('quote');
+        // One review per product, always about a product.
+        $this->postJson(route('furniture.api.testimonials.store'), $review)->assertJsonValidationErrors('product_id');
+        $this->postJson(route('furniture.api.testimonials.store'), ['product_id' => null] + $review)->assertJsonValidationErrors('product_id');
+    }
+
+    public function test_product_reviews_show_on_the_product_and_the_home_page(): void
+    {
+        $account = $this->signIn();
+        $write = fn (ProductVariant $v) => $this->postJson(route('furniture.api.testimonials.store'), ['quote' => 'Lovely piece, delivered on time.', 'rating' => 4, 'product_id' => $v->product_id])->assertCreated();
+        $lamp = $this->sku('FURN', 'LAMP-1', ['name' => 'Floor Lamp', 'type' => 'stock', 'active' => true, 'web_visible' => true], ['price' => 90]);
+
+        // Only a shopper with a confirmed or completed order for that product is a verified buyer.
+        $this->stockIn($lamp, 'WH', 5, 40);
+        $address = $this->postJson(route('furniture.api.account.addresses'), ['label' => 'Home', 'address' => '1 Test St', 'suburb' => 'Hornsby', 'state' => 'NSW', 'postcode' => '2077'])->json('id');
+        $this->postJson(route('furniture.api.checkout'), ['items' => [['productId' => $lamp->id, 'unit' => 'pack', 'quantity' => 1]], 'deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'addressId' => $address, 'phone' => '0400 111 222'])->assertOk();
+        $order = SalesOrder::query()->firstOrFail();
+        $order->forceFill(['status' => 'cancelled'])->save();
+        $write($lamp);
+        $this->assertFalse(StoreTestimonial::query()->firstOrFail()->verified_purchase);
+        $order->forceFill(['status' => 'confirmed'])->save();
+        StoreTestimonial::query()->delete();
+        $write($lamp);
+        $write($this->sofa);
+        $this->assertSame([true, false], StoreTestimonial::query()->orderBy('id')->pluck('verified_purchase')->all());
+
+        $reviews = route('furniture.api.products.reviews', $lamp->product_id);
+        $this->getJson($reviews)->assertOk()->assertJsonPath('count', 0);
+        StoreTestimonial::query()->update(['published' => true]);
+
+        $this->getJson($reviews)->assertJsonPath('count', 1)->assertJsonPath('average', 4)
+            ->assertJsonPath('reviews.0.productName', 'Floor Lamp')->assertJsonPath('reviews.0.verified', true)->assertJsonMissing(['customer_account_id' => $account->id]);
+        $this->getJson(route('furniture.api.session'))->assertJsonCount(2, 'content.testimonials')->assertJsonPath('content.reviewSummary.count', 2);
+        $this->assertEquals(['average' => 4, 'count' => 1], $this->item()['rating'], 'The sofa has its own rating.');
+
+        // Another shop doesn't see them.
+        $this->getJson(route('grocery.api.products.reviews', $lamp->product_id))->assertJsonPath('count', 0);
     }
 }

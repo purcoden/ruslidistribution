@@ -44,6 +44,7 @@ export function groupProducts(items) {
         featured: Boolean(item.bestSeller),
         addedAt: item.addedAt ?? null,
         origin: item.origin ?? null,
+        rating: item.rating ?? null,
         ingredients: item.ingredients ?? null,
         allergens: item.allergenNote ?? null,
         variants: [],
