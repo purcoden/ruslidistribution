@@ -1,0 +1,9 @@
+{
+    "_help": "Copy to testimonials.json, replace the entries with real customer reviews (their own words, with permission), then run: php artisan db:seed --class=StoreTestimonialSeeder. name: how the customer agreed to be named, e.g. first name and last initial. product: optional SKU. published: false keeps it hidden.",
+    "furniture": [
+        {"name": "Customer's name", "location": "Suburb STATE", "quote": "The customer's own words go here.", "rating": 5, "product": "ANAF-SOF-GRN", "published": false}
+    ],
+    "grocery": [
+        {"name": "Customer's name", "location": "Suburb STATE", "quote": "The customer's own words go here.", "rating": 5, "product": "ANAS-STR-250", "published": false}
+    ]
+}

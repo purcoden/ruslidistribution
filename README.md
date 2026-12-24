@@ -98,6 +98,11 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    with net content for unit prices, origin, ingredients and allergens, real photos, a dozen on sale, basic foods GST-free),
    four guides and three hidden sample testimonials; then `php artisan stock:opening --company=SHOP --cartons=20`.
    Prices, origins and ingredients are examples: check them against your own labels before selling.
+   Testimonials: copy `database/seeders/data/testimonials.example.json` to `testimonials.json` (not committed), fill in
+   real customer reviews (their own words, with permission) and run `php artisan db:seed --class=StoreTestimonialSeeder`:
+   they are published on the shops' home pages, and running again updates them instead of adding duplicates. Without
+   that file, and only when `APP_ENV=local`, it publishes three reviews named "Demo review" per shop so you can preview
+   the layout; the import removes them.
    Optional: `php artisan stock:opening` adds 100 cartons of every stock item that has no stock at `WH` (one posted
    "Opening stock" adjustment; `--company=all`, `--cartons=`, `--location=`, `--dry-run`). Items without a cost get
    60% of the price as cost (`--cost-ratio=`), and expiry-tracked items an `OPEN-` batch expiring in 18 months.

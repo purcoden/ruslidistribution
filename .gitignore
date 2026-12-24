@@ -27,3 +27,6 @@ Homestead.yaml
 Thumbs.db
 
 /crm_binagroup
+
+# Real customer reviews for StoreTestimonialSeeder (names stay out of git)
+/database/seeders/data/testimonials.json
