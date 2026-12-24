@@ -48,7 +48,7 @@ function Page({ route }) {
     case 'about':
       return <AboutPage />;
     case 'contact':
-      return <ContactPage />;
+      return <ContactPage key={route.query.topic ?? 'message'} project={route.query.topic === 'project'} />;
     case 'login':
     case 'register':
     case 'forgot':

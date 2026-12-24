@@ -11,6 +11,8 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Store\Notifications\StorePasswordReset;
+use App\Notifications\SystemNotification;
+use App\Support\Enums\Role;
 use Database\Seeders\AnaFurnitureCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -187,6 +189,18 @@ class FurnitureStoreTest extends TestCase
     {
         $this->postJson(route('furniture.api.enquiry'), ['fullName' => 'Alex', 'email' => 'alex@home.test', 'phone' => '0400 111 222', 'notes' => 'Is the sofa in stock?'])->assertOk();
         $this->postJson(route('store.api.enquiry'), ['fullName' => 'Alex', 'email' => 'alex@home.test', 'phone' => '0400 111 222'])->assertJsonValidationErrors('businessName');
+    }
+
+    public function test_a_long_quote_request_reaches_staff_in_full(): void
+    {
+        Notification::fake();
+        $admin = $this->userWith(['FURN' => Role::Administrator]);
+        $notes = str_repeat('Dining chair, oak. ', 45).'Last line.';
+        $this->postJson(route('furniture.api.enquiry'), ['fullName' => 'Alex', 'businessName' => 'Studio A', 'email' => 'alex@home.test', 'phone' => '0400 111 222', 'notes' => $notes])->assertOk();
+
+        $sent = Notification::sent($admin, SystemNotification::class)->sole()->toArray($admin);
+        $this->assertStringContainsString('Studio A', $sent['title']);
+        $this->assertStringContainsString($notes, $sent['body']);
     }
 
     public function test_the_demo_catalogue_adds_each_category_once_with_real_photos(): void

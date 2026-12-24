@@ -52,7 +52,7 @@
                                 <span @class(['text-[15px] leading-snug', 'font-semibold' => $n->read_at === null, 'font-medium' => $n->read_at !== null])>{{ $n->data['title'] ?? 'Notification' }}</span>
                                 <span class="shrink-0 text-xs text-muted" title="{{ $n->created_at->format('j M Y, g:i a') }}">{{ $n->created_at->diffForHumans() }}</span>
                             </span>
-                            <span class="mt-1 block text-sm text-muted">{{ $n->data['body'] ?? '' }}</span>
+                            <span class="mt-1 block whitespace-pre-line text-sm text-muted">{{ $n->data['body'] ?? '' }}</span>
                             @if ($company = $companies[$n->data['company_id'] ?? 0] ?? null)<span class="mt-1.5 inline-block rounded bg-canvas px-2 py-0.5 text-xs text-muted">{{ $company }}</span>@endif
                         </span>
                         @if ($n->read_at === null)<span class="mt-2 size-2 shrink-0 rounded-full bg-brand-600" aria-label="Unread"></span>@endif

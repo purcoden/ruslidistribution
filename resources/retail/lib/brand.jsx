@@ -16,6 +16,8 @@ import groceryBreakfast from '../assets/images/grocery/banner-breakfast.jpg';
 import groceryFresh from '../assets/images/grocery/banner-fresh.jpg';
 import groceryJuice from '../assets/images/grocery/banner-juice.jpg';
 import groceryMarket from '../assets/images/grocery/banner-market.jpg';
+import groceryProject from '../assets/images/grocery/project-produce.webp';
+import projectRoom from '../assets/images/project-room.webp';
 
 function TableIcon(props) {
   return (
@@ -54,6 +56,15 @@ const SHOPS = {
     emptyWishlist: 'No saved pieces yet',
     hero: { eyebrow: 'New Collection', title: ['Make Your', 'Home Beautiful'] },
     banners: { main: bannerLiving, second: bannerRoom },
+    project: {
+      eyebrow: 'For homes, offices and rentals',
+      title: ['Furnishing a project?', 'Let’s plan it together.'],
+      points: ['One quote for everything on your list', 'See and try pieces in our store first', 'Delivery to your door, or pick up from us'],
+      cta: 'Talk to our team',
+      image: projectRoom,
+      contactText: 'Tell us about the space and what you need. We’ll get back to you with a quote.',
+      message: 'I’d like a quote for a project.\n\nRooms and pieces I need: ',
+    },
     storageKey: 'anafurniture',
     order: [/sofa|couch|sectional/, /chair|stool|seat|bench/, /table|desk|dining/, /bed|mattress/, /storage|cabinet|shel|drawer|wardrobe/],
     icons: [
@@ -107,6 +118,15 @@ const SHOPS = {
     emptyWishlist: 'Nothing saved yet',
     hero: { eyebrow: 'Fresh Every Day', title: ['Fresh Food,', 'Delivered'] },
     banners: { main: groceryFresh, second: groceryMarket },
+    project: {
+      eyebrow: 'For offices, cafés and events',
+      title: ['Need groceries in bulk?', 'We’ll sort the list.'],
+      points: ['One quote for everything on your list', 'Fresh, pantry and household in one order', 'Delivery to your door, or pick up from us'],
+      cta: 'Ask about bulk orders',
+      image: groceryProject,
+      contactText: 'Tell us what you need, how much and by when. We’ll get back to you with a quote.',
+      message: 'I’d like a quote for a bulk order.\n\nItems and quantities: ',
+    },
     storageKey: 'anashop',
     order: [/fruit/, /veg/, /dairy|egg/, /bakery|bread/, /meat|seafood|fish/, /pantry/, /snack|drink/, /frozen/, /household|home|clean/],
     icons: [

@@ -8,7 +8,6 @@ use App\Modules\Store\Support\Shop;
 use App\Support\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /**
  * Messages from the shops' contact pages ("Ask about trade pricing" on ANA Food). They go to the people who look after customers.
@@ -31,7 +30,7 @@ final class EnquiryController extends Controller
         $company = $this->context->current();
         $body = collect([
             "{$data['fullName']} · {$data['email']} · {$data['phone']}",
-            filled($data['notes'] ?? null) ? Str::limit(trim($data['notes']), 400) : null,
+            filled($data['notes'] ?? null) ? trim($data['notes']) : null,
         ])->filter()->implode("\n");
 
         $title = $retail ? 'Message from the online shop: '.($data['businessName'] ?? null ?: $data['fullName']) : "Trade enquiry: {$data['businessName']}";
