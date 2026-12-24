@@ -10,7 +10,7 @@ import { go } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 20;
 const SORTS = [
   { id: 'saving', label: 'Biggest saving' },
   { id: 'price-asc', label: 'Price: low to high' },
@@ -113,7 +113,7 @@ export function PromoPage({ query }) {
 
           {list.length ? (
             <>
-              <ProductGrid key={`${category}-${sort}-${paged.page}`} products={paged.items} className="mt-5 xl:grid-cols-4" />
+              <ProductGrid key={`${category}-${sort}-${paged.page}`} products={paged.items} className="mt-5" />
               <Pagination page={paged.page} total={paged.total} onChange={(p) => { update({ p: p > 1 ? String(p) : '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} label="Sale pages" />
             </>
           ) : (

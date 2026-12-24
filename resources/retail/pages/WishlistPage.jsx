@@ -19,7 +19,7 @@ export function WishlistPage() {
           </p>
         ) : null}
         {wishlist.length ? (
-          <ProductGrid products={wishlist} className="mt-4 md:mt-0 xl:grid-cols-5" />
+          <ProductGrid products={wishlist} className="mt-4 md:mt-0" />
         ) : (
           <EmptyState icon={Heart} title={brand.emptyWishlist} message="Tap the heart on anything you like to keep it here." action={<Button onClick={() => go('shop')}>{brand.browse}</Button>} />
         )}

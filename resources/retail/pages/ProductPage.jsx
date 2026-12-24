@@ -57,7 +57,7 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
   };
 
   const dims = variant.dimensions ?? {};
-  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
 
   return (
     <div className="pb-8 md:pb-12">
@@ -232,7 +232,7 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
       {related.length ? (
         <section aria-labelledby="related" className="mx-auto mt-10 max-w-7xl px-4 md:mt-16 md:px-6">
           <h2 id="related" className="mb-4 text-lg font-bold md:text-2xl">You may also like</h2>
-          <ProductGrid products={related} />
+          <ProductGrid products={related} preview={5} />
         </section>
       ) : null}
 

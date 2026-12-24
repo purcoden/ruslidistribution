@@ -23,9 +23,11 @@ export function HomePage({ query: route = {} }) {
   const popular = useMemo(() => {
     const featured = products.filter((p) => p.featured);
     const order = sortCategories(categories);
-    return [...(featured.length ? featured : products)].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category)).slice(0, 8);
+    const byCategory = (list) => [...list].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+    // Featured products first, topped up with others so both rows are full.
+    return [...byCategory(featured), ...byCategory(products.filter((p) => !featured.includes(p)))].slice(0, 10);
   }, [products, categories]);
-  const newest = useMemo(() => [...products].filter((p) => !popular.includes(p)).sort((a, b) => (b.addedAt ?? '').localeCompare(a.addedAt ?? '')).slice(0, 4), [products, popular]);
+  const newest = useMemo(() => [...products].filter((p) => !popular.includes(p)).sort((a, b) => (b.addedAt ?? '').localeCompare(a.addedAt ?? '')).slice(0, 5), [products, popular]);
 
   const search = (event) => {
     event.preventDefault();
@@ -84,7 +86,7 @@ export function HomePage({ query: route = {} }) {
         {popular.length ? (
           <section aria-labelledby="popular" className="mt-7 px-5 md:mt-14 md:px-0">
             <SectionHeader id="popular" title="Popular Products" action="View all" onAction={() => go('shop')} />
-            <ProductGrid products={popular} />
+            <ProductGrid products={popular} preview={10} />
           </section>
         ) : (
           <EmptyState title={brand.emptyRange} message={`We’re adding our range to the online shop. In the meantime, ${shop?.phone ? `call us on ${shop.phone} or ` : ''}visit our store.`} action={<a href="#contact" className="font-semibold text-brand-700">Contact us</a>} />
@@ -99,7 +101,7 @@ export function HomePage({ query: route = {} }) {
         {newest.length ? (
           <section aria-labelledby="new-in" className="mt-10 px-5 md:mt-16 md:px-0">
             <SectionHeader id="new-in" title="New in" action="Shop all" onAction={() => go('shop', null, { sort: 'newest' })} />
-            <ProductGrid products={newest} />
+            <ProductGrid products={newest} preview={5} />
           </section>
         ) : null}
 
@@ -201,7 +203,7 @@ function PromoSection({ products, categories }) {
   const { shop } = useShop();
   const promo = shop?.promo;
   const time = useCountdown(promo?.endsAt);
-  const onSale = useMemo(() => products.filter((p) => p.onSale).sort((a, b) => b.listPrice - b.price - (a.listPrice - a.price)).slice(0, 4), [products]);
+  const onSale = useMemo(() => products.filter((p) => p.onSale).sort((a, b) => b.listPrice - b.price - (a.listPrice - a.price)).slice(0, 5), [products]);
   // Two rooms with their real starting price and a photo of one of their pieces.
   const rooms = useMemo(
     () =>
@@ -235,7 +237,7 @@ function PromoSection({ products, categories }) {
       {onSale.length ? (
         <div className="mt-5">
           <div className="mb-3 flex items-center justify-between"><h3 className="text-[15px] font-semibold">On sale now</h3><a href="#promo" className="text-sm font-semibold text-brand-700 hover:text-brand-900">See all</a></div>
-          <ProductGrid products={onSale} />
+          <ProductGrid products={onSale} preview={5} />
         </div>
       ) : null}
     </section>
