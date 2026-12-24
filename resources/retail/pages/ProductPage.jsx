@@ -307,7 +307,7 @@ function ProductReviews({ product, reviewRequested }) {
         </button>
       </div>
       {reviews.length ? (
-        <ul className="mt-5 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
           {reviews.map((r) => <li key={r.id} className="flex"><ReviewCard review={r} className="w-full" /></li>)}
         </ul>
       ) : data ? (

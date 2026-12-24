@@ -271,8 +271,8 @@ function Testimonials({ reviewRequested }) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {list.length > 3 ? (
-              <div className="hidden gap-2 md:flex">
+            {list.length > 2 ? (
+              <div className={`hidden gap-2 md:flex ${list.length > 4 ? '' : 'lg:hidden'}`}>
                 <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronLeft className="size-5" aria-hidden="true" /></button>
                 <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronRight className="size-5" aria-hidden="true" /></button>
               </div>
@@ -282,17 +282,17 @@ function Testimonials({ reviewRequested }) {
         </div>
 
         {list.length ? (
-          <ul ref={rail} className="no-scrollbar relative mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 md:mt-8 md:gap-5 md:scroll-px-0 md:px-0">
+          <ul ref={rail} className="no-scrollbar relative mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-6 pt-2 md:-mx-4 md:mt-6 md:gap-5 md:scroll-px-4 md:px-4">
             {list.map((t) => (
-              <li key={t.id} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-2.5rem)/3)]">
+              <li key={t.id} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-3.75rem)/4)]">
                 <ReviewCard review={t} withProduct className="w-full" />
               </li>
             ))}
           </ul>
         ) : (
-          <div className="relative mt-6 grid gap-3 px-5 sm:grid-cols-3 md:mt-8 md:gap-5 md:px-0" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className={`rounded-3xl bg-white/70 p-5 ring-1 ring-line/60 ${i ? 'hidden sm:block' : ''}`}>
+          <div className="relative mt-6 grid gap-3 px-5 sm:grid-cols-2 md:mt-8 md:gap-5 md:px-0 lg:grid-cols-4" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className={`rounded-3xl bg-white/70 p-5 ring-1 ring-line/60 ${['', 'hidden sm:block', 'hidden lg:block', 'hidden lg:block'][i]}`}>
                 <div className="flex items-center gap-3">
                   <span className="size-12 rounded-xl bg-sand" />
                   <span className="h-2.5 w-28 rounded-full bg-line" />

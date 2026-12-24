@@ -30,15 +30,15 @@ export function RatingBadge({ rating, className = '' }) {
 /** One review. With withProduct, the product it is about leads the card and links to it. */
 export function ReviewCard({ review, withProduct = false, className = '' }) {
   return (
-    <article className={`flex flex-col rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/60 md:p-6 ${className}`}>
+    <article className={`group relative flex flex-col rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/60 transition duration-300 ease-out hover:shadow-[0_18px_32px_-18px_rgb(var(--ink-rgb)/0.35)] hover:ring-brand-300 motion-safe:hover:-translate-y-1.5 ${className}`}>
       {withProduct && review.productId ? (
-        <a href={href('product', review.productId)} className="group -mx-1 mb-4 flex items-center gap-3 rounded-2xl p-1 hover:bg-cream">
-          <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-sand">
+        <a href={href('product', review.productId)} className="mb-4 flex items-center gap-3 rounded-2xl after:absolute after:inset-0 after:rounded-3xl">
+          <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-sand [&_img]:transition-transform [&_img]:duration-500 motion-safe:group-hover:[&_img]:scale-110">
             <ProductImage src={review.productImage} name={review.productName} alt="" />
           </span>
           <span className="min-w-0">
             <span className="block text-xs text-muted">Review of</span>
-            <span className="line-clamp-1 text-[15px] font-semibold group-hover:text-brand-700">{review.productName}</span>
+            <span className="line-clamp-1 text-[15px] font-semibold transition-colors group-hover:text-brand-700">{review.productName}</span>
           </span>
         </a>
       ) : null}
@@ -50,7 +50,7 @@ export function ReviewCard({ review, withProduct = false, className = '' }) {
       <footer className="mt-5 flex items-center gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-800" aria-hidden="true">{initials(review.name)}</span>
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold">
             {review.name}
             {review.verified ? (
               <span className="inline-flex items-center gap-0.5 text-xs font-medium text-leaf">
