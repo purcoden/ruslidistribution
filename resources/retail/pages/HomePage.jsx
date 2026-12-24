@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, Pause, Play, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
 import { ArticleCard } from '../components/Articles';
 import { ReviewSheet } from '../components/ReviewForm';
 import { ReviewCard, Stars } from '../components/Reviews';
@@ -14,6 +14,7 @@ import { firstName, money } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
+import { useAutoSlider } from '../lib/useAutoSlider';
 
 export function HomePage({ query: route = {} }) {
   const { customer, products, categories, shop } = useShop();
@@ -284,7 +285,8 @@ function Testimonials({ reviewRequested }) {
     window.history.replaceState(null, '', '#home');
   }, [reviewRequested, customer]);
   const { average = null, count = 0 } = content?.reviewSummary ?? {};
-  const scroll = (dir) => rail.current?.scrollBy({ left: dir * rail.current.clientWidth * 0.85, behavior: 'smooth' });
+  const slider = useAutoSlider(rail, list.length, writing);
+  const railButton = 'size-11 shrink-0 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700';
   const write = () => (customer ? setWriting(true) : go('login', null, { next: 'review' }));
 
   const writeButton = (
@@ -310,10 +312,13 @@ function Testimonials({ reviewRequested }) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {list.length > 2 ? (
-              <div className={`hidden gap-2 md:flex ${list.length > 4 ? '' : 'lg:hidden'}`}>
-                <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronLeft className="size-5" aria-hidden="true" /></button>
-                <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronRight className="size-5" aria-hidden="true" /></button>
+            {slider.loop ? (
+              <div className="flex gap-2 max-md:order-last">
+                <button type="button" onClick={() => slider.move(-1)} aria-label="Previous review" className={`${railButton} hidden md:grid`}><ChevronLeft className="size-5" aria-hidden="true" /></button>
+                <button type="button" onClick={slider.toggle} aria-label={slider.playing ? 'Pause the reviews' : 'Play the reviews'} className={`${railButton} grid`}>
+                  {slider.playing ? <Pause className="size-[18px]" aria-hidden="true" /> : <Play className="size-[18px]" aria-hidden="true" />}
+                </button>
+                <button type="button" onClick={() => slider.move(1)} aria-label="Next review" className={`${railButton} hidden md:grid`}><ChevronRight className="size-5" aria-hidden="true" /></button>
               </div>
             ) : null}
             {writeButton}
@@ -322,9 +327,9 @@ function Testimonials({ reviewRequested }) {
 
         {list.length ? (
           <ul ref={rail} className="no-scrollbar relative mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-6 pt-2 md:-mx-4 md:mt-6 md:gap-5 md:scroll-px-4 md:px-4">
-            {list.map((t) => (
-              <li key={t.id} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-3.75rem)/4)]">
-                <ReviewCard review={t} withProduct className="w-full" />
+            {(slider.loop ? [...list, ...list] : list).map((t, i) => (
+              <li key={`${t.id}-${i}`} aria-hidden={i >= list.length || undefined} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-3.75rem)/4)]">
+                <ReviewCard review={t} withProduct copy={i >= list.length} className="w-full" />
               </li>
             ))}
           </ul>

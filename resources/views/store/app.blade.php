@@ -9,6 +9,7 @@
     <meta name="description" content="Official {{ $company->name }} online shop for Bangka fish crackers, white peppercorns, crispy fried shallots and shrimp potato chips. Sign in for trade pricing.">
     <meta property="og:title" content="{{ $company->name }} — Authentic Taste From Nature">
     <meta property="og:type" content="website">
+    @include('partials.favicon', ['icon' => 'ana-food'])
     @viteReactRefresh
     @vite('resources/storefront/main.tsx')
 </head>

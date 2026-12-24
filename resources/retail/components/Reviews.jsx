@@ -27,12 +27,12 @@ export function RatingBadge({ rating, className = '' }) {
   );
 }
 
-/** One review. With withProduct, the product it is about leads the card and links to it. */
-export function ReviewCard({ review, withProduct = false, className = '' }) {
+/** One review. With withProduct, the product it is about leads the card and links to it. A copy skips the tab order. */
+export function ReviewCard({ review, withProduct = false, copy = false, className = '' }) {
   return (
     <article className={`group relative flex flex-col rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/60 transition duration-300 ease-out hover:shadow-[0_18px_32px_-18px_rgb(var(--ink-rgb)/0.35)] hover:ring-brand-300 motion-safe:hover:-translate-y-1.5 ${className}`}>
       {withProduct && review.productId ? (
-        <a href={href('product', review.productId)} className="mb-4 flex items-center gap-3 rounded-2xl after:absolute after:inset-0 after:rounded-3xl">
+        <a href={href('product', review.productId)} tabIndex={copy ? -1 : undefined} className="mb-4 flex items-center gap-3 rounded-2xl after:absolute after:inset-0 after:rounded-3xl">
           <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-sand [&_img]:transition-transform [&_img]:duration-500 motion-safe:group-hover:[&_img]:scale-110">
             <ProductImage src={review.productImage} name={review.productName} alt="" />
           </span>
