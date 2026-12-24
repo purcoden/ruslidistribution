@@ -11,6 +11,8 @@ The home banners and stand-in pictures in `resources/retail/assets/images/grocer
 
 | File | Source |
 | --- | --- |
+| (home page) hero-aisle.webp | https://www.pexels.com/photo/9016541/ (mirrored) |
+| (home page) hero-household.webp | https://www.pexels.com/photo/5218022/ (background extended) |
 | (banner) banner-pantry.webp | https://images.unsplash.com/photo-1506368249639-73a05d6f6488 |
 | (banner) banner-home.webp | https://www.pexels.com/photo/4239013/ |
 | (home page) project-bulk.webp | https://www.pexels.com/photo/1393382/ |
