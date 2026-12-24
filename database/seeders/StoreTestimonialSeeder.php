@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Validator;
  * permission. Running again updates matching reviews (same shop, name and text) instead of adding them twice, and removes
  * the preview reviews below.
  *
- * Without that file, in the local environment only, each shop gets three published reviews named "Demo review" that say
+ * Without that file, in the local environment only, each shop gets four published reviews named "Demo review" that say
  * they are a preview, so the home page layout can be checked. They are never added in production.
  *
  *   php artisan db:seed --class=StoreTestimonialSeeder
@@ -31,6 +31,7 @@ class StoreTestimonialSeeder extends Seeder
         ['Preview only: real customer reviews appear here once you publish them in Settings → Web content.', 5],
         ['Ask customers who are happy with their order if you may quote them, then add their own words.', 5],
         ['Link a review to the product the customer bought, so shoppers can open it from here.', 4],
+        ['Shoppers can write a review on any product page. It stays hidden until your team publishes it.', 5],
     ];
 
     public function run(): void
@@ -60,7 +61,7 @@ class StoreTestimonialSeeder extends Seeder
                 $this->save($company, ['name' => self::DEMO_NAME, 'location' => 'Not a real customer', 'quote' => $quote, 'rating' => $rating, 'product_id' => $products[$sort] ?? null], 100 + $sort);
             }
         }
-        $this->command?->info('Local preview: three published "Demo review" testimonials per shop. Add real reviews in database/seeders/data/testimonials.json and run again to replace them.');
+        $this->command?->info('Local preview: four published "Demo review" testimonials per shop. Add real reviews in database/seeders/data/testimonials.json and run again to replace them.');
     }
 
     private function import(string $path): void

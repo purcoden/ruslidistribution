@@ -46,8 +46,8 @@ class StoreTestimonialSeederTest extends TestCase
         $this->app['env'] = 'local';
         $this->seed(StoreTestimonialSeeder::class);
         $this->seed(StoreTestimonialSeeder::class);
-        $this->assertSame(6, StoreTestimonial::query()->where('name', StoreTestimonialSeeder::DEMO_NAME)->where('published', true)->count());
-        $this->getJson('/ana-shop/api/session')->assertJsonCount(3, 'content.testimonials')
+        $this->assertSame(8, StoreTestimonial::query()->where('name', StoreTestimonialSeeder::DEMO_NAME)->where('published', true)->count());
+        $this->getJson('/ana-shop/api/session')->assertJsonCount(4, 'content.testimonials')
             ->assertJsonPath('content.testimonials.0.name', 'Demo review');
     }
 
@@ -74,6 +74,6 @@ class StoreTestimonialSeederTest extends TestCase
         $this->getJson('/ana-furniture/api/session')->assertJsonCount(1, 'content.testimonials')->assertJsonPath('content.testimonials.0.name', 'Jo K.');
 
         // ANA Shop had no reviews in the file, so its previews stay.
-        $this->assertSame(3, StoreTestimonial::query()->where('company_id', $this->company('SHOP')->id)->count());
+        $this->assertSame(4, StoreTestimonial::query()->where('company_id', $this->company('SHOP')->id)->count());
     }
 }
