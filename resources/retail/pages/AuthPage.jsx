@@ -33,25 +33,33 @@ function ShelfAuth({ mode, query }) {
 
   return (
     <div className="min-h-dvh bg-white md:grid md:min-h-[calc(100dvh-5rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <div className="md:hidden">
-        <div className="flex items-center justify-between px-5 pb-4 pt-[max(env(safe-area-inset-top),14px)]">
-          <button type="button" onClick={() => back('home')} aria-label="Back" className="grid size-11 place-items-center rounded-full bg-white text-ink ring-1 ring-line">
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </button>
-          <img src={assets.logo} alt={shop?.name ?? brand.name} className="h-11 w-auto rounded-xl" />
-        </div>
-        <div className="flex justify-center gap-2.5 overflow-hidden" aria-hidden="true">
-          {[shelf[1][1], shelf[0][0], shelf[1][0], shelf[2][0], shelf[0][1]].map((src) => (
-            <img key={src} src={src} alt="" className="h-24 w-28 shrink-0 rounded-2xl object-cover" />
-          ))}
+      {/* Phones: the same blue panel as on desktop, as a short banner */}
+      <div className="p-3 pt-[max(env(safe-area-inset-top),12px)] md:hidden">
+        <div className="overflow-hidden rounded-3xl bg-brand-800">
+          <div className="flex items-center justify-between px-4 pt-4">
+            <button type="button" onClick={() => back('home')} aria-label="Back" className="grid size-11 place-items-center rounded-full bg-white/15 text-white transition active:bg-white/25">
+              <ArrowLeft className="size-5" aria-hidden="true" />
+            </button>
+            <img src={assets.logo} alt={shop?.name ?? brand.name} className="h-11 w-auto rounded-xl" />
+          </div>
+          <p className="px-5 pt-3 text-[clamp(22px,6.7vw,30px)] font-bold leading-[1.15] tracking-tight text-white">
+            {copy.panel.map((line) => (
+              <span key={line} className="block">{line}</span>
+            ))}
+          </p>
+          <div className="mt-4 grid h-20 grid-cols-3 gap-2.5 px-5" aria-hidden="true">
+            {[shelf[0][0], shelf[1][1], shelf[2][0]].map((src, i) => (
+              <img key={src} src={src} alt="" className={`h-28 w-full rounded-2xl object-cover ${['', 'mt-4', 'mt-2'][i]}`} />
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="px-5 pb-12 pt-8 md:flex md:flex-col md:justify-center md:px-10 md:py-14 lg:px-16">
+      <div className="px-5 pb-12 pt-5 md:flex md:flex-col md:justify-center md:px-10 md:py-14 lg:px-16">
         <div className="mx-auto w-full max-w-[400px]">
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[30px] lg:text-[34px]">{copy.title}</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-muted">{copy.subtitle}</p>
-          <div className="mt-7">
+          <h1 className="text-[22px] font-bold leading-tight tracking-tight md:text-[30px] lg:text-[34px]">{copy.title}</h1>
+          <p className="mt-1 text-[14px] leading-relaxed text-muted md:mt-2 md:text-[15px]">{copy.subtitle}</p>
+          <div className="mt-5 md:mt-7">
             <AuthForm mode={mode} query={query} />
           </div>
         </div>
