@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Store\Models\StoreTestimonial;
@@ -49,11 +50,14 @@ class StoreTestimonialSeeder extends Seeder
 
         foreach (array_keys(Shop::RETAIL) as $shop) {
             $company = $this->company($shop);
-            if (! $company || StoreTestimonial::query()->where('company_id', $company->id)->where('name', self::DEMO_NAME)->exists()) {
+            if (! $company) {
                 continue;
             }
+            // Reviews are about products, so each preview is linked to one the shop features.
+            $products = Product::query()->where('company_id', $company->id)->where('active', true)->where('web_visible', true)
+                ->orderByDesc('featured')->orderBy('id')->limit(count(self::DEMO))->pluck('id');
             foreach (self::DEMO as $sort => [$quote, $rating]) {
-                $this->save($company, ['name' => self::DEMO_NAME, 'location' => 'Not a real customer', 'quote' => $quote, 'rating' => $rating], 100 + $sort);
+                $this->save($company, ['name' => self::DEMO_NAME, 'location' => 'Not a real customer', 'quote' => $quote, 'rating' => $rating, 'product_id' => $products[$sort] ?? null], 100 + $sort);
             }
         }
         $this->command?->info('Local preview: three published "Demo review" testimonials per shop. Add real reviews in database/seeders/data/testimonials.json and run again to replace them.');
@@ -107,7 +111,7 @@ class StoreTestimonialSeeder extends Seeder
     {
         $productId = filled($row['product'] ?? null)
             ? ProductVariant::query()->where('company_id', $company->id)->where('sku', $row['product'])->value('product_id')
-            : null;
+            : ($row['product_id'] ?? null);
         if (filled($row['product'] ?? null) && ! $productId) {
             $this->command?->warn("{$company->name}: no product with SKU {$row['product']}, review saved without a product.");
         }

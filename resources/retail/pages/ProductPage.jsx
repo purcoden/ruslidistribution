@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Store, Truck, Weight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Star, Store, Truck, Weight } from 'lucide-react';
 import { ProductGrid } from '../components/ProductCard';
 import { Gallery } from '../components/Gallery';
+import { ReviewSheet } from '../components/ReviewForm';
+import { ReviewCard, Stars } from '../components/Reviews';
 import { Button, EmptyState, IconButton, Price, Stepper } from '../components/ui';
+import { api } from '../lib/api';
 import { colourOf, isColourOption } from '../lib/catalog';
 import { money, shortDate } from '../lib/format';
 import { back, go } from '../lib/route';
@@ -15,7 +18,7 @@ export function ProductPage({ id, query }) {
   if (!product) {
     return booted ? <EmptyState title="This product isn’t available" message="It may have sold out or been taken off the shop." action={<Button onClick={() => go('shop')}>{brand.browse}</Button>} /> : null;
   }
-  return <ProductDetail key={product.id} product={product} initialVariant={query.v} />;
+  return <ProductDetail key={product.id} product={product} initialVariant={query.v} reviewRequested={query.review === '1'} />;
 }
 
 function optionGroups(variants) {
@@ -29,7 +32,7 @@ function optionGroups(variants) {
   return [...groups.entries()].map(([name, values]) => ({ name, values, colour: isColourOption(name) }));
 }
 
-function ProductDetail({ product, initialVariant }) {
+function ProductDetail({ product, initialVariant, reviewRequested }) {
   const { addToCart, isFavourite, toggleFavourite, products, cart, shop } = useShop();
   const groups = useMemo(() => optionGroups(product.variants), [product]);
   const [variant, setVariant] = useState(() => product.variants.find((v) => v.id === initialVariant) ?? product.variants.find((v) => v.stock > 0) ?? product.variants[0]);
@@ -100,6 +103,13 @@ function ProductDetail({ product, initialVariant }) {
               <span className="font-semibold text-accent">You save {money(variant.listPrice - variant.price)}</span>
               {product.sale?.endsOn ? <span className="text-muted">· Sale ends {shortDate(product.sale.endsOn)}</span> : null}
             </p>
+          ) : null}
+          {product.rating?.count ? (
+            <a href="#reviews" onClick={(e) => { e.preventDefault(); document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-2 inline-flex items-center gap-2 text-sm hover:text-brand-700">
+              <Stars rating={product.rating.average ?? 0} className="size-4" />
+              <span className="font-semibold">{product.rating.average ?? '–'}</span>
+              <span className="text-muted underline-offset-2 hover:underline">{product.rating.count} {product.rating.count === 1 ? 'review' : 'reviews'}</span>
+            </a>
           ) : null}
           {variant.unitPrice || shop?.pricesIncludeGst ? (
             <p className="mt-1 text-xs text-muted">{[variant.size, variant.unitPrice, shop?.pricesIncludeGst ? 'Price includes GST' : null].filter(Boolean).join(' · ')}</p>
@@ -217,6 +227,8 @@ function ProductDetail({ product, initialVariant }) {
         </div>
       </div>
 
+      <ProductReviews product={product} reviewRequested={reviewRequested} />
+
       {related.length ? (
         <section aria-labelledby="related" className="mx-auto mt-10 max-w-7xl px-4 md:mt-16 md:px-6">
           <h2 id="related" className="mb-4 text-lg font-bold md:text-2xl">You may also like</h2>
@@ -252,4 +264,56 @@ function StockNote({ stock }) {
   if (stock <= 0) return <span className="rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-muted">Out of stock</span>;
   if (stock <= 3) return <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">Only {stock} left</span>;
   return <span className="rounded-full bg-[#EEF3E8] px-2.5 py-1 text-xs font-semibold text-leaf">In stock</span>;
+}
+
+/** Published reviews of this product, with a form for signed-in shoppers. */
+function ProductReviews({ product, reviewRequested }) {
+  const { customer } = useShop();
+  const [data, setData] = useState(null);
+  const [writing, setWriting] = useState(false);
+  const section = useRef(null);
+  const close = useCallback(() => setWriting(false), []);
+
+  useEffect(() => {
+    let live = true;
+    api(`/products/${product.id}/reviews`).then((d) => live && setData(d)).catch(() => live && setData({ reviews: [], count: 0, average: null }));
+    return () => { live = false; };
+  }, [product.id]);
+
+  useEffect(() => {
+    if (!reviewRequested || !customer) return;
+    section.current?.scrollIntoView({ block: 'start' });
+    setWriting(true);
+    window.history.replaceState(null, '', `#product/${product.id}`);
+  }, [reviewRequested, customer, product.id]);
+
+  const write = () => (customer ? setWriting(true) : go('login', null, { next: `review-${product.id}` }));
+  const reviews = data?.reviews ?? [];
+
+  return (
+    <section id="reviews" ref={section} aria-labelledby="reviews-title" className="mx-auto mt-10 max-w-7xl scroll-mt-24 px-4 md:mt-16 md:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="reviews-title" className="text-lg font-bold md:text-2xl">Reviews</h2>
+          {data?.count ? (
+            <p className="mt-1 flex items-center gap-2 text-sm text-muted">
+              <Stars rating={data.average ?? 0} className="size-4" />
+              <span><span className="font-semibold text-ink">{data.average ?? '–'}</span> out of 5 · {data.count} {data.count === 1 ? 'review' : 'reviews'}</span>
+            </p>
+          ) : null}
+        </div>
+        <button type="button" onClick={write} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[15px] font-semibold text-ink ring-1 ring-line hover:ring-brand-300">
+          <Star className="size-4 text-brand-700" aria-hidden="true" /> {customer ? 'Write a review' : 'Sign in to review'}
+        </button>
+      </div>
+      {reviews.length ? (
+        <ul className="mt-5 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+          {reviews.map((r) => <li key={r.id} className="flex"><ReviewCard review={r} className="w-full" /></li>)}
+        </ul>
+      ) : data ? (
+        <p className="mt-4 rounded-3xl bg-cream p-6 text-[15px] text-muted">No reviews for this product yet. Bought it? Tell other shoppers how it is.</p>
+      ) : null}
+      <ReviewSheet open={writing} onClose={close} product={product} />
+    </section>
+  );
 }

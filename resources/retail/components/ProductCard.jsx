@@ -3,6 +3,7 @@ import { shortDate } from '../lib/format';
 import { href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { ProductImage } from './ProductImage';
+import { RatingBadge } from './Reviews';
 import { Price } from './ui';
 
 export function ProductCard({ product, style }) {
@@ -35,6 +36,7 @@ export function ProductCard({ product, style }) {
             {product.name}
           </a>
         </h3>
+        <RatingBadge rating={product.rating} className="mt-1" />
         <div className="mt-auto pt-1">
           {product.size ? <p className="mb-0.5 text-[12px] text-muted">{product.size}</p> : null}
           <Price value={product.price} list={product.onSale ? product.listPrice : null} size="sm" prefix={product.maxPrice > product.price ? 'From ' : ''} />

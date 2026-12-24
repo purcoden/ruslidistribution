@@ -103,8 +103,13 @@ function FormError({ message }) {
 }
 
 const destination = (next) => (['checkout', 'wishlist', 'cart'].includes(next) ? next : 'account');
-// After signing in, go where the shopper was heading; "review" reopens the review form on the home page.
-const goNext = (next) => (next === 'review' ? go('home', null, { review: '1' }) : go(destination(next)));
+// After signing in, go where the shopper was heading; "review" reopens the review form on the home page,
+// "review-12" on product 12's page.
+const goNext = (next) => {
+  const product = /^review-(\d+)$/.exec(next ?? '')?.[1];
+  if (product) return go('product', product, { review: '1' });
+  return next === 'review' ? go('home', null, { review: '1' }) : go(destination(next));
+};
 
 function LoginForm({ next }) {
   const { login } = useShop();

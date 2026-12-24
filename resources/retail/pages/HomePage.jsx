@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bell, ChevronLeft, ChevronRight, MessageSquareHeart, Quote, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Bell, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
 import { ArticleCard } from '../components/Articles';
 import { ReviewSheet } from '../components/ReviewForm';
+import { ReviewCard, Stars } from '../components/Reviews';
 import { DeliveryCard, PromoCard, useCountdown } from '../components/Promo';
 import { SafeImage } from '../components/SafeImage';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -9,7 +10,7 @@ import { ProductGrid } from '../components/ProductCard';
 import { EmptyState, SectionHeader } from '../components/ui';
 import { sortCategories } from '../lib/catalog';
 import { banners, standInImage } from '../lib/demoImages';
-import { firstName, initials, money } from '../lib/format';
+import { firstName, money } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
@@ -230,109 +231,81 @@ function PromoSection({ products, categories }) {
   );
 }
 
-function Stars({ rating, className = 'size-4' }) {
-  return (
-    <span className="flex gap-0.5" role="img" aria-label={`${rating} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} className={`${className} ${n <= rating ? 'fill-[#F5A524] text-[#F5A524]' : 'fill-line text-line'}`} aria-hidden="true" />
-      ))}
-    </span>
-  );
-}
-
 function Testimonials({ reviewRequested }) {
   const { content, customer } = useShop();
   const list = content?.testimonials ?? [];
   const rail = useRef(null);
+  const section = useRef(null);
   const [writing, setWriting] = useState(false);
   const close = useCallback(() => setWriting(false), []);
-  const section = useRef(null);
   useEffect(() => {
     if (!reviewRequested || !customer) return;
     section.current?.scrollIntoView({ block: 'start' });
     setWriting(true);
     window.history.replaceState(null, '', '#home');
   }, [reviewRequested, customer]);
-  const rated = list.filter((t) => t.rating);
-  const average = rated.length ? rated.reduce((sum, t) => sum + t.rating, 0) / rated.length : null;
+  const { average = null, count = 0 } = content?.reviewSummary ?? {};
   const scroll = (dir) => rail.current?.scrollBy({ left: dir * rail.current.clientWidth * 0.85, behavior: 'smooth' });
   const write = () => (customer ? setWriting(true) : go('login', null, { next: 'review' }));
 
-  const invite = (
-    <div className={`flex flex-col justify-between rounded-3xl bg-brand-700 p-6 text-white md:p-7 ${list.length ? 'w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-2.5rem)/3)]' : ''}`}>
-      <div>
-        <span className="grid size-12 place-items-center rounded-2xl bg-white/15">
-          <MessageSquareHeart className="size-6" aria-hidden="true" />
-        </span>
-        <p className="mt-4 text-xl font-bold leading-snug">{list.length ? 'Bought from us?' : 'Be the first to review us'}</p>
-        <p className="mt-2 text-[15px] leading-relaxed text-white/80">{brand.reviewText}</p>
-      </div>
-      <button type="button" onClick={write} className="mt-6 inline-flex h-12 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 text-[15px] font-semibold text-brand-800 hover:bg-brand-50">
-        <Star className="size-4" aria-hidden="true" /> {customer ? 'Write a review' : 'Sign in to write a review'}
-      </button>
-    </div>
+  const writeButton = (
+    <button type="button" onClick={write} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgb(var(--brand-rgb)/0.7)] hover:bg-brand-800">
+      <Star className="size-4" aria-hidden="true" /> {customer ? 'Write a review' : 'Sign in to review'}
+    </button>
   );
 
   return (
     <section ref={section} aria-labelledby="testimonials" className="mt-12 scroll-mt-24 md:mt-20">
-      <div className="mb-4 flex items-end justify-between gap-4 px-5 md:mb-6 md:px-0">
-        <div>
-          <h2 id="testimonials" className="text-lg font-bold tracking-tight md:text-2xl">What our customers say</h2>
-          {average ? (
-            <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-              <Stars rating={Math.round(average)} className="size-3.5" />
-              <span><span className="font-semibold text-ink">{average.toFixed(1)}</span> from {rated.length} {rated.length === 1 ? 'review' : 'reviews'}</span>
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-muted">Real reviews from people who bought from us.</p>
-          )}
-        </div>
-        {list.length > 2 ? (
-          <div className="hidden gap-2 md:flex">
-            <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid size-10 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronLeft className="size-5" aria-hidden="true" /></button>
-            <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid size-10 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronRight className="size-5" aria-hidden="true" /></button>
+      <div className="relative overflow-hidden bg-brand-50 py-8 md:rounded-[32px] md:px-10 md:py-12">
+        <div className="relative flex flex-col gap-4 px-5 md:flex-row md:items-end md:justify-between md:px-0">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Product reviews</p>
+            <h2 id="testimonials" className="mt-1.5 text-2xl font-bold tracking-tight md:text-3xl">What our customers say</h2>
+            {average ? (
+              <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+                <Stars rating={average} className="size-4" />
+                <span><span className="font-semibold text-ink">{average.toFixed(1)}</span> out of 5 · {count} {count === 1 ? 'review' : 'reviews'}</span>
+              </p>
+            ) : (
+              <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">No reviews yet, so be the first. {brand.reviewText}</p>
+            )}
           </div>
-        ) : null}
-      </div>
-      {list.length ? (
-        <ul ref={rail} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-1 md:gap-5 md:scroll-px-0 md:px-0">
-          {list.map((t) => (
-            <li key={t.id} className="flex w-[84%] shrink-0 snap-start flex-col rounded-3xl bg-cream p-5 ring-1 ring-line/70 sm:w-[48%] md:p-7 lg:w-[calc((100%-2.5rem)/3)]">
-              <Quote className="size-7 fill-brand-200 text-brand-200" aria-hidden="true" />
-              {t.rating ? <Stars rating={t.rating} className="mt-3 size-4" /> : null}
-              <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-ink/85">“{t.quote}”</blockquote>
-              <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white" aria-hidden="true">{initials(t.name)}</span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{t.name}</p>
-                  <p className="truncate text-xs text-muted">
-                    {t.location}
-                    {t.location && t.productName ? ' · ' : ''}
-                    {t.productName ? <a href={href('product', t.productId)} className="text-brand-700 hover:underline">{t.productName}</a> : null}
-                  </p>
-                </div>
+          <div className="flex items-center gap-2">
+            {list.length > 3 ? (
+              <div className="hidden gap-2 md:flex">
+                <button type="button" onClick={() => scroll(-1)} aria-label="Previous reviews" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronLeft className="size-5" aria-hidden="true" /></button>
+                <button type="button" onClick={() => scroll(1)} aria-label="More reviews" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700"><ChevronRight className="size-5" aria-hidden="true" /></button>
               </div>
-            </li>
-          ))}
-          <li className="contents">{invite}</li>
-        </ul>
-      ) : (
-        <div className="px-5 md:px-0">
-          <div className="grid overflow-hidden rounded-3xl bg-brand-700 md:grid-cols-[1.1fr_1fr]">
-            <div className="[&>div]:rounded-none">{invite}</div>
-            <div className="hidden items-center gap-4 bg-brand-800/60 p-8 text-white md:flex">
-              {[5, 4, 5].map((n, i) => (
-                <div key={i} className={`flex-1 rounded-2xl bg-white/10 p-4 ${i === 1 ? 'translate-y-4' : ''}`} aria-hidden="true">
-                  <Stars rating={n} className="size-3.5" />
-                  <div className="mt-3 h-2 rounded-full bg-white/25" />
-                  <div className="mt-2 h-2 w-4/5 rounded-full bg-white/20" />
-                  <div className="mt-2 h-2 w-3/5 rounded-full bg-white/15" />
-                </div>
-              ))}
-            </div>
+            ) : null}
+            {writeButton}
           </div>
         </div>
-      )}
+
+        {list.length ? (
+          <ul ref={rail} className="no-scrollbar relative mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 md:mt-8 md:gap-5 md:scroll-px-0 md:px-0">
+            {list.map((t) => (
+              <li key={t.id} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-2.5rem)/3)]">
+                <ReviewCard review={t} withProduct className="w-full" />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="relative mt-6 grid gap-3 px-5 sm:grid-cols-3 md:mt-8 md:gap-5 md:px-0" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={`rounded-3xl bg-white/70 p-5 ring-1 ring-line/60 ${i ? 'hidden sm:block' : ''}`}>
+                <div className="flex items-center gap-3">
+                  <span className="size-12 rounded-xl bg-sand" />
+                  <span className="h-2.5 w-28 rounded-full bg-line" />
+                </div>
+                <div className="mt-4"><Stars rating={0} className="size-3.5" /></div>
+                <div className="mt-3 h-2 rounded-full bg-line" />
+                <div className="mt-2 h-2 w-4/5 rounded-full bg-line/80" />
+                <div className="mt-2 h-2 w-3/5 rounded-full bg-line/60" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       <ReviewSheet open={writing} onClose={close} />
     </section>
   );

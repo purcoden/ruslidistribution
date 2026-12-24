@@ -12,7 +12,7 @@ class StoreTestimonial extends Model
 {
     protected function casts(): array
     {
-        return ['published' => 'boolean', 'rating' => 'integer'];
+        return ['published' => 'boolean', 'verified_purchase' => 'boolean', 'rating' => 'integer'];
     }
 
     /** @return BelongsTo<Product, $this> */

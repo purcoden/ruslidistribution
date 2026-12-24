@@ -20,6 +20,7 @@ use App\Modules\Sales\Support\CreditCheck;
 use App\Modules\Sales\Support\PriceResolver;
 use App\Modules\Sales\Support\Receivables;
 use App\Modules\Sales\Support\SalesOrderService;
+use App\Modules\Store\Models\StoreTestimonial;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,6 +30,9 @@ use Illuminate\Support\Facades\Storage;
  */
 final class StorefrontPresenter
 {
+    /** @var array<int, array{average: ?float, count: int}> */
+    private array $ratings = [];
+
     /** The shop shows three tiers; price levels map onto them by their order. */
     public const TIERS = ['retail', 'agen', 'grosir'];
 
@@ -56,6 +60,10 @@ final class StorefrontPresenter
         }
         $stock = Availability::for($company->id, $variants->modelKeys());
         $categories = $variants->map(fn ($v) => $v->product->category?->name)->filter()->unique()->values();
+        // Published reviews per product: average stars and how many.
+        $this->ratings = StoreTestimonial::query()->where('company_id', $company->id)->where('published', true)->whereNotNull('product_id')
+            ->selectRaw('product_id, avg(rating) as average, count(*) as total')->groupBy('product_id')->get()
+            ->mapWithKeys(fn ($r) => [$r->product_id => ['average' => $r->average !== null ? round((float) $r->average, 1) : null, 'count' => (int) $r->total]])->all();
 
         return $variants->map(fn (ProductVariant $v) => $this->product($v, $profile, $withPrices, $stock[$v->id]['available'], $categories, $company))->all();
     }
@@ -132,6 +140,7 @@ final class StorefrontPresenter
             'weightKg' => $variant->weight_kg !== null ? (float) $variant->weight_kg : null,
             'addedAt' => $product->created_at?->toDateString(),
             // Shown as a badge and on the promo page; the lower price itself is in pricePerPack.
+            'rating' => $this->ratings[$product->id] ?? null,
             'sale' => ($percent = $product->salePercentOn()) !== null ? ['percent' => $percent, 'endsOn' => $product->sale_ends_on?->toDateString()] : null,
         ];
     }

@@ -91,7 +91,7 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    Optional: `php artisan db:seed --class=AnaFurnitureCatalogSeeder` adds the ANA Furniture demo range (62 products
    across Sofa, Chair, Table, Bed, Storage and Lighting, with real photos and two close-ups each for the gallery, a dozen of them on sale for 30 days; running it again refreshes the photos), four published guides for the shop's Articles section and three
    hidden sample testimonials; then `php artisan stock:opening --company=FURN --cartons=10`. Articles and testimonials are
-   managed in Settings → Web content (shoppers can also send reviews, which wait for staff); products on sale in Settings → Web store.
+   managed in Settings → Web content (shoppers review a product from its page or the home page; reviews wait for staff, then show on that product and on the home page, marked "Verified buyer" if they ordered it); products on sale in Settings → Web store.
    Only publish testimonials in a real customer's words, with their permission. If shop photos don't load, run `php artisan storage:link`.
    Optional: `php artisan db:seed --class=AnaShopCatalogSeeder` adds the ANA Shop grocery demo range for `/ana-shop` (72
    products across Fruit, Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry, Snacks & Drinks, Frozen and Household,
