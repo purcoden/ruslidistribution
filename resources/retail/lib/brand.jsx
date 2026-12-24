@@ -12,6 +12,8 @@ import sofa from '../assets/images/stand-in-sofa.jpg';
 import storage from '../assets/images/stand-in-storage.jpg';
 import table from '../assets/images/stand-in-table.jpg';
 import shopBulk from '../assets/images/grocery/project-bulk.webp';
+import heroAisle from '../assets/images/grocery/hero-aisle.webp';
+import heroHousehold from '../assets/images/grocery/hero-household.webp';
 import shopHome from '../assets/images/grocery/banner-home.webp';
 import shopPantry from '../assets/images/grocery/banner-pantry.webp';
 import shelfBatteries from '../assets/images/grocery/shelf/home-batteries.webp';
@@ -123,7 +125,9 @@ const SHOPS = {
     emptyRange: 'Our shelves are being stocked',
     emptyWishlist: 'Nothing saved yet',
     hero: { eyebrow: 'Everyday Essentials', title: ['All You Need', 'at Home'] },
-    banners: { main: shopPantry, second: shopHome },
+    banners: { main: heroAisle, second: heroHousehold },
+    // Bright photo: the hero uses dark text on it, without the dark overlay.
+    lightBanner: heroHousehold,
     project: {
       eyebrow: 'For offices, cafés and events',
       title: ['Stocking up in bulk?', 'We’ll sort the list.'],

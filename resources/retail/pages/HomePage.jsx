@@ -140,6 +140,9 @@ function HeroCarousel() {
       : { key: 'store', eyebrow: 'Delivery or Pick-up', title: <>Collect From<br />Our Store</>, cta: 'Start Shopping', link: href('shop'), image: shop?.promo ? banners.main : banners.second },
   );
 
+  const isLight = (slide) => slide?.image === brand.lightBanner;
+  const onLight = isLight(slides[index]);
+
   // Auto-advance unless the person prefers less motion.
   useEffect(() => {
     if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -162,12 +165,12 @@ function HeroCarousel() {
       <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[20px] md:rounded-[32px]">
         {slides.map((slide, i) => (
           <a key={slide.key} href={slide.link} className="group relative block w-full shrink-0 snap-center overflow-hidden bg-brand-800" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`}>
-            <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]" />
-            <div className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/45 to-ink/5" aria-hidden="true" />
-            <div className="relative flex min-h-[200px] flex-col justify-center px-5 py-6 text-white md:min-h-[420px] md:px-16">
-              <p className="text-[13px] font-medium text-white/90 md:text-base">{slide.eyebrow}</p>
+            <img src={slide.image} alt="" className={`absolute inset-y-0 left-0 h-full max-w-none object-cover transition duration-700 group-hover:scale-[1.03] ${isLight(slide) ? 'w-[150%] object-left lg:w-full lg:object-center' : 'w-full object-center'}`} />
+            {isLight(slide) ? null : <div className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/45 to-ink/5" aria-hidden="true" />}
+            <div className={`relative flex min-h-[200px] flex-col justify-center px-5 py-6 md:min-h-[420px] md:px-16 ${isLight(slide) ? 'text-ink' : 'text-white'}`}>
+              <p className="text-[13px] font-medium opacity-90 md:text-base">{slide.eyebrow}</p>
               <h2 className="mt-1.5 text-[24px] font-bold leading-[1.2] tracking-tight md:mt-3 md:text-5xl md:leading-[1.1]">{slide.title}</h2>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-white/95 md:mt-8 md:h-12 md:w-fit md:rounded-full md:bg-white md:px-7 md:text-[15px] md:font-semibold md:text-ink">
+              <span className={`mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium md:mt-8 md:h-12 md:w-fit md:rounded-full md:px-7 md:text-[15px] md:font-semibold ${isLight(slide) ? 'md:bg-ink md:text-white' : 'md:bg-white md:text-ink'}`}>
                 {slide.cta}
                 <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
               </span>
@@ -184,7 +187,7 @@ function HeroCarousel() {
               aria-label={`Show slide ${i + 1}`}
               aria-current={index === i}
               onClick={() => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: 'smooth' })}
-              className={`size-1.5 rounded-full transition md:size-2 ${index === i ? 'bg-white' : 'bg-white/45'}`}
+              className={`size-1.5 rounded-full transition md:size-2 ${onLight ? (index === i ? 'bg-ink' : 'bg-ink/30') : index === i ? 'bg-white' : 'bg-white/45'}`}
             />
           ))}
         </div>
