@@ -92,19 +92,19 @@ class GroceryStoreTest extends TestCase
         $shop = $this->company('SHOP');
 
         $products = Product::query()->where('company_id', $shop->id)->whereKeyNot($this->milk->product_id)->with('taxCode', 'photos', 'category')->get();
-        $this->assertCount(80, $products);
+        $this->assertCount(105, $products);
         $this->assertTrue($products->every(fn (Product $p) => $p->photos->count() === 3 && $p->web_visible));
         $this->assertSame(12, $products->whereNotNull('sale_percent')->count());
         $this->assertEqualsCanonicalizing(['Rice & Staples', 'Noodles & Pasta', 'Sauces & Spices', 'Snacks & Biscuits', 'Drinks', 'Personal Care', 'Laundry & Cleaning', 'Household'], $products->pluck('category.name')->unique()->values()->all());
-        foreach (['Jasmine Rice' => 'FRE', 'Tea Bags' => 'FRE', 'Spring Water' => 'FRE', 'Sea Salt Potato Chips' => 'GST', 'Laundry Powder' => 'GST', 'Toilet Paper' => 'GST'] as $name => $tax) {
+        foreach (['Jasmine Rice' => 'FRE', 'Tea Bags' => 'FRE', 'Spring Water' => 'FRE', 'Sea Salt Potato Chips' => 'GST', 'Laundry Powder' => 'GST', 'Toilet Paper' => 'GST', 'Sweet Soy Sauce (Kecap Manis)' => 'FRE', 'Daily Shampoo' => 'GST', 'Sanitary Pads' => 'FRE'] as $name => $tax) {
             $this->assertSame($tax, $products->firstWhere('name', $name)->taxCode->code, $name);
         }
-        $this->assertCount(80, glob(database_path('seeders/grocery/*.jpg')));
-        $this->assertCount(160, glob(database_path('seeders/grocery/gallery/*.jpg')));
+        $this->assertCount(105, glob(database_path('seeders/grocery/*.jpg')));
+        $this->assertCount(210, glob(database_path('seeders/grocery/gallery/*.jpg')));
 
         // Running again adds nothing.
         $this->seed(AnaShopCatalogSeeder::class);
-        $this->assertSame(81, Product::query()->where('company_id', $shop->id)->count());
+        $this->assertSame(106, Product::query()->where('company_id', $shop->id)->count());
     }
 
     public function test_demo_seeder_hides_the_earlier_fresh_food_and_moves_what_stays(): void
