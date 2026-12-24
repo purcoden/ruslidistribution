@@ -48,7 +48,7 @@ export function Header({ page }) {
 
   return (
     <header className={`sticky top-0 z-40 hidden border-b bg-white/95 backdrop-blur transition-shadow md:block ${scrolled ? 'border-line shadow-[0_6px_24px_-18px_rgb(var(--ink-rgb)/0.4)]' : 'border-transparent'}`}>
-      <div className="mx-auto flex h-20 max-w-7xl items-center gap-6 px-6 lg:gap-10">
+      <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-6 lg:gap-10">
         <Logo compact />
         <nav aria-label="Main" className="flex items-center gap-1">
           {LINKS.map((link) => {
@@ -58,7 +58,7 @@ export function Header({ page }) {
                 key={link.page}
                 href={`#${link.page}`}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-full px-4 py-2 text-[15px] font-semibold transition ${active ? 'bg-white text-brand-800 shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink'}`}
+                className={`rounded-full px-2.5 py-2 lg:px-4 text-[15px] font-semibold transition ${active ? 'bg-white text-brand-800 shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink'}`}
               >
                 {link.label}
               </a>
@@ -82,11 +82,11 @@ export function Header({ page }) {
             {wishlist.length ? <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-white">{wishlist.length}</span> : null}
           </a>
           <CartButton count={cartCount} />
-          <a href={customer ? '#account' : '#login'} className="ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-ink pl-2 pr-5 text-sm font-semibold text-white transition hover:bg-black">
+          <a href={customer ? '#account' : '#login'} className="ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-2 text-sm lg:pr-5 font-semibold text-white transition hover:bg-black">
             <span className="grid size-7 place-items-center rounded-full bg-white/15">
               <UserRound className="size-4" aria-hidden="true" />
             </span>
-            {customer ? firstName(customer.name) : 'Sign in'}
+            <span className="sr-only lg:not-sr-only">{customer ? firstName(customer.name) : 'Sign in'}</span>
           </a>
         </div>
       </div>

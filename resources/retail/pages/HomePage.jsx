@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bell, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
 import { ArticleCard } from '../components/Articles';
 import { ReviewSheet } from '../components/ReviewForm';
 import { ReviewCard, Stars } from '../components/Reviews';
@@ -87,7 +87,11 @@ export function HomePage({ query: route = {} }) {
         )}
 
         <PromoSection products={products} categories={categories} />
+      </div>
 
+      <ProjectBand />
+
+      <div className="mx-auto max-w-7xl md:px-6">
         {newest.length ? (
           <section aria-labelledby="new-in" className="mt-10 px-5 md:mt-16 md:px-0">
             <SectionHeader id="new-in" title="New in" action="Shop all" onAction={() => go('shop', null, { sort: 'newest' })} />
@@ -227,6 +231,35 @@ function PromoSection({ products, categories }) {
           <ProductGrid products={onSale} />
         </div>
       ) : null}
+    </section>
+  );
+}
+
+/** Full-width invitation to ask for a quote on a larger order; opens the contact form ready for it. */
+function ProjectBand() {
+  const { eyebrow, title, points, cta, image } = brand.project;
+  return (
+    <section aria-labelledby="project" className="mt-12 bg-project text-white md:mt-20">
+      <div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 md:grid-cols-[5fr_7fr] md:items-center md:gap-10 md:px-6 md:py-6 lg:gap-16">
+        <div className="md:py-8">
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-white/85 md:text-[13px]">{eyebrow}</p>
+          <h2 id="project" className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-tight lg:text-[42px]">{title[0]}<br />{title[1]}</h2>
+          <ul className="mt-7 space-y-4 md:mt-9 md:space-y-5">
+            {points.map((point) => (
+              <li key={point} className="flex items-start gap-3 text-[15px] text-white/80 lg:text-[17px]">
+                <Check className="mt-0.5 size-5 shrink-0 text-white/70" strokeWidth={1.6} aria-hidden="true" /> {point}
+              </li>
+            ))}
+          </ul>
+          <a href={href('contact', null, { topic: 'project' })} className="group mt-8 inline-flex items-center gap-5 rounded-full text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:mt-10">
+            {cta}
+            <span className="grid size-12 place-items-center rounded-full bg-white/10 ring-1 ring-white/25 transition duration-300 group-hover:bg-white group-hover:text-project">
+              <ArrowUpRight className="size-5 transition duration-300 motion-safe:group-hover:rotate-45" strokeWidth={1.8} aria-hidden="true" />
+            </span>
+          </a>
+        </div>
+        <img src={image} alt="" loading="lazy" width="1400" height="1040" className="aspect-[4/3] w-full rounded-[24px] object-cover md:aspect-auto md:h-[440px] md:rounded-[32px] lg:h-[520px]" />
+      </div>
     </section>
   );
 }

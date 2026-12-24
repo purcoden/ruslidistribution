@@ -10,6 +10,7 @@ The home banners and stand-in pictures in `resources/retail/assets/images` come 
 
 | File | Unsplash photo |
 | --- | --- |
+| (home page) project-room.webp | https://unsplash.com/photos/1616046229478-9901c5536a45 |
 | bed-black-storage.jpg | https://unsplash.com/photos/1617104678098-de229db51175 |
 | bed-channel-velvet.jpg | https://unsplash.com/photos/1616594039964-ae9021a400a0 |
 | bed-hotel.jpg | https://unsplash.com/photos/1617098900591-3f90928e8c54 |

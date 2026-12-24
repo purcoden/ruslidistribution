@@ -20,6 +20,7 @@ The home banners and stand-in pictures in `resources/retail/assets/images/grocer
 | (banner) banner-fresh.jpg | https://images.unsplash.com/photo-1610832958506-aa56368176cf |
 | (banner) banner-juice.jpg | https://images.unsplash.com/photo-1603569283847-aa295f0d016a |
 | (banner) banner-market.jpg | https://images.unsplash.com/photo-1619566636858-adf3ef46400b |
+| (home page) project-produce.webp | https://images.unsplash.com/photo-1542838132-92c53300491e |
 | dairy-blue-cheese.jpg | https://images.unsplash.com/photo-1452195100486-9cc805987862 |
 | dairy-butter.jpg | https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d |
 | dairy-cheese-wheel.jpg | https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d |

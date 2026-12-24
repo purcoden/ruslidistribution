@@ -5,9 +5,10 @@ import { api } from '../lib/api';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
 
-export function ContactPage() {
+/** With project set (from the home page), the form asks for a quote and offers a business name. */
+export function ContactPage({ project = false }) {
   const { shop, customer } = useShop();
-  const [values, setValues] = useState({ fullName: customer?.name ?? '', email: customer?.email ?? '', phone: customer?.phone ?? '', notes: '' });
+  const [values, setValues] = useState({ fullName: customer?.name ?? '', email: customer?.email ?? '', phone: customer?.phone ?? '', businessName: '', notes: project ? brand.project.message : '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(null);
@@ -40,10 +41,10 @@ export function ContactPage() {
         <div className="hidden pb-8 pt-10 md:block">
           <p className="text-sm font-semibold text-brand-700">Contact</p>
           <h1 className="mt-1 text-4xl font-bold tracking-tight">We’d love to help</h1>
-          <p className="mt-2 max-w-xl text-muted">{brand.contactText}</p>
+          <p className="mt-2 max-w-xl text-muted">{project ? brand.project.contactText : brand.contactText}</p>
         </div>
         <div className="mt-4 grid gap-5 md:mt-0 lg:grid-cols-[380px_1fr] lg:items-start">
-          <ul className="space-y-3">
+          <ul className={`space-y-3 ${project ? 'max-lg:order-last' : ''}`}>
             {cards.map(({ icon: Icon, label, value, href }) => (
               <li key={label}>
                 <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener" className="group flex items-start gap-4 rounded-[24px] bg-white p-5 ring-1 ring-line/70 transition hover:-translate-y-0.5 hover:ring-brand-300">
@@ -60,7 +61,8 @@ export function ContactPage() {
           </ul>
 
           <section aria-labelledby="message-title" className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-8">
-            <h2 id="message-title" className="text-xl font-bold">Send a message</h2>
+            <h2 id="message-title" className="text-xl font-bold">{project ? 'Ask for a quote' : 'Send a message'}</h2>
+            {project && !sent ? <p className="mt-1 text-sm text-muted md:hidden">{brand.project.contactText}</p> : null}
             {sent ? (
               <div className="mt-6 flex items-start gap-3 rounded-2xl bg-[#EEF3E8] p-5 text-leaf anim-fade-up" role="status">
                 <CircleCheck className="size-6 shrink-0" aria-hidden="true" />
@@ -72,10 +74,11 @@ export function ContactPage() {
             ) : (
               <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2" noValidate>
                 {errors.form ? <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 sm:col-span-2">{errors.form}</p> : null}
-                <Field className="sm:col-span-2" label="Your name" autoComplete="name" {...bind('fullName')} />
+                <Field className={project ? '' : 'sm:col-span-2'} label="Your name" autoComplete="name" {...bind('fullName')} />
+                {project ? <Field label="Business (optional)" autoComplete="organization" maxLength={160} {...bind('businessName')} /> : null}
                 <Field label="Email" type="email" autoComplete="email" {...bind('email')} />
                 <Field label="Phone" type="tel" autoComplete="tel" {...bind('phone')} />
-                <Field className="sm:col-span-2" label="How can we help?" textarea maxLength={1000} placeholder={brand.contactHint} {...bind('notes')} />
+                <Field className="sm:col-span-2" label={project ? 'What do you need?' : 'How can we help?'} textarea rows={project ? 6 : 4} maxLength={1000} placeholder={brand.contactHint} {...bind('notes')} />
                 <div className="sm:col-span-2">
                   <Button type="submit" loading={busy} className="w-full sm:w-auto">Send message</Button>
                 </div>
