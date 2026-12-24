@@ -355,13 +355,11 @@ function Journal() {
   const list = content?.articles ?? [];
   if (!list.length) return null;
   return (
-    <section aria-labelledby="journal" className="mt-12 md:mt-20">
-      <div className="px-5 md:px-0">
-        <SectionHeader id="journal" title="From our journal" action="All articles" onAction={() => go('articles')} />
-      </div>
-      <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-1 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0">
+    <section aria-labelledby="journal" className="mt-12 px-5 md:mt-20 md:px-0">
+      <SectionHeader id="journal" title="From our journal" action="All articles" onAction={() => go('articles')} />
+      <div className="grid gap-3 md:grid-cols-3 md:gap-5">
         {list.map((article, i) => (
-          <ArticleCard key={article.slug} article={article} className="w-[78%] shrink-0 snap-start sm:w-[46%] md:w-auto" style={{ animationDelay: `${i * 60}ms` }} />
+          <ArticleCard key={article.slug} article={article} row={i > 0} style={{ animationDelay: `${i * 60}ms` }} />
         ))}
       </div>
     </section>

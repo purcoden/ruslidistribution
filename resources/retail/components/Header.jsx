@@ -22,7 +22,7 @@ export function Logo({ compact = false }) {
       <img src={assets.logo} alt="" className={`${compact ? 'h-11' : 'h-14'} w-auto rounded-xl shadow-sm`} />
       <span className="leading-tight">
         <span className="block text-lg font-extrabold tracking-tight">{shop?.name ?? brand.name}</span>
-        <span className="block text-xs font-medium text-muted">{brand.tagline}</span>
+        <span className={`text-xs font-medium text-muted ${compact ? 'hidden xl:block' : 'block'}`}>{brand.tagline}</span>
       </span>
     </a>
   );

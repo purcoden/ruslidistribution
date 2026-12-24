@@ -43,7 +43,7 @@ export function ContactPage({ project = false }) {
           <h1 className="mt-1 text-4xl font-bold tracking-tight">We’d love to help</h1>
           <p className="mt-2 max-w-xl text-muted">{project ? brand.project.contactText : brand.contactText}</p>
         </div>
-        <div className="mt-4 grid gap-5 md:mt-0 lg:grid-cols-[380px_1fr] lg:items-start">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 md:mt-0 lg:grid-cols-[380px_1fr] lg:items-start">
           <ul className={`space-y-3 ${project ? 'max-lg:order-last' : ''}`}>
             {cards.map(({ icon: Icon, label, value, href }) => (
               <li key={label}>
