@@ -14,6 +14,15 @@ import table from '../assets/images/stand-in-table.jpg';
 import shopBulk from '../assets/images/grocery/project-bulk.webp';
 import shopHome from '../assets/images/grocery/banner-home.webp';
 import shopPantry from '../assets/images/grocery/banner-pantry.webp';
+import shelfBatteries from '../assets/images/grocery/shelf/home-batteries.webp';
+import shelfKecap from '../assets/images/grocery/shelf/sauce-kecap-manis.webp';
+import shelfLaundry from '../assets/images/grocery/shelf/clean-laundry-liquid.webp';
+import shelfPegs from '../assets/images/grocery/shelf/clean-pegs.webp';
+import shelfRice from '../assets/images/grocery/shelf/staple-jasmine-rice.webp';
+import shelfSardines from '../assets/images/grocery/shelf/staple-sardines.webp';
+import shelfShampoo from '../assets/images/grocery/shelf/care-shampoo.webp';
+import shelfChips from '../assets/images/grocery/shelf/snack-chips.webp';
+import shelfTea from '../assets/images/grocery/shelf/drink-tea-bags.webp';
 import projectRoom from '../assets/images/project-room.webp';
 
 function TableIcon(props) {
@@ -123,6 +132,18 @@ const SHOPS = {
       image: shopBulk,
       contactText: 'Tell us what you need, how much and by when. We’ll get back to you with a quote.',
       message: 'I’d like a quote for a bulk order.\n\nItems and quantities: ',
+    },
+    // Its own sign-in page: a wall of shop goods instead of the big photo.
+    auth: {
+      shelf: [
+        [shelfSardines, shelfPegs, shelfChips],
+        [shelfKecap, shelfLaundry, shelfTea],
+        [shelfBatteries, shelfRice, shelfShampoo],
+      ],
+      login: { title: 'Good to see you again', subtitle: 'Sign in to see your orders, saved items and delivery addresses.', panel: ['Rice, soap, batteries.', 'One basket.'], submit: 'Sign in' },
+      register: { title: 'Open your account', subtitle: 'Save your address once, then restock the cupboard in a few taps.', panel: ['Your corner shop,', 'delivered.'], submit: 'Create account' },
+      forgot: { title: 'Forgot your password?', subtitle: 'Enter your email and we’ll send you a link to choose a new one.', panel: ['We’ll get you back', 'to your basket.'] },
+      reset: { title: 'Choose a new password', subtitle: 'Use at least 10 characters with letters and numbers.', panel: ['We’ll get you back', 'to your basket.'] },
     },
     storageKey: 'anashop',
     order: [/rice|staple/, /noodle|pasta/, /sauce|spice/, /can|tin/, /snack|biscuit/, /drink|coffee|tea/, /personal|care/, /laundry|clean/, /household|home/],

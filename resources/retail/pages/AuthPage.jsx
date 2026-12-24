@@ -14,7 +14,72 @@ const COPY = {
   reset: { title: 'New Password', subtitle: 'Use at least 10 characters with letters and numbers.' },
 };
 
-export function AuthPage({ mode, query }) {
+function AuthForm({ mode, query }) {
+  if (mode === 'login') return <LoginForm next={query.next} />;
+  if (mode === 'register') return <RegisterForm next={query.next} />;
+  if (mode === 'forgot') return <ForgotForm />;
+  return <ResetForm token={query.token} email={query.email} />;
+}
+
+export function AuthPage(props) {
+  return brand.auth ? <ShelfAuth {...props} /> : <PhotoAuth {...props} />;
+}
+
+// ANA Shop: the form on a plain page, next to a wall of shop goods.
+function ShelfAuth({ mode, query }) {
+  const { shop } = useShop();
+  const copy = brand.auth[mode];
+  const shelf = brand.auth.shelf;
+
+  return (
+    <div className="min-h-dvh bg-white md:grid md:min-h-[calc(100dvh-5rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="md:hidden">
+        <div className="flex items-center justify-between px-5 pb-4 pt-[max(env(safe-area-inset-top),14px)]">
+          <button type="button" onClick={() => back('home')} aria-label="Back" className="grid size-11 place-items-center rounded-full bg-white text-ink ring-1 ring-line">
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </button>
+          <img src={assets.logo} alt={shop?.name ?? brand.name} className="h-11 w-auto rounded-xl" />
+        </div>
+        <div className="flex justify-center gap-2.5 overflow-hidden" aria-hidden="true">
+          {[shelf[1][1], shelf[0][0], shelf[1][0], shelf[2][0], shelf[0][1]].map((src) => (
+            <img key={src} src={src} alt="" className="h-24 w-28 shrink-0 rounded-2xl object-cover" />
+          ))}
+        </div>
+      </div>
+
+      <div className="px-5 pb-12 pt-8 md:flex md:flex-col md:justify-center md:px-10 md:py-14 lg:px-16">
+        <div className="mx-auto w-full max-w-[400px]">
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[30px] lg:text-[34px]">{copy.title}</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted">{copy.subtitle}</p>
+          <div className="mt-7">
+            <AuthForm mode={mode} query={query} />
+          </div>
+        </div>
+      </div>
+
+      <div className="hidden pb-6 pr-6 pt-2 md:block">
+        <div className="sticky top-24 flex h-[calc(100dvh-7.5rem)] min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-brand-800">
+          <p className="px-8 pb-8 pt-9 text-[28px] font-bold leading-[1.15] tracking-tight text-white lg:px-11 lg:pb-10 lg:pt-11 lg:text-[42px]">
+            {copy.panel.map((line) => (
+              <span key={line} className="block">{line}</span>
+            ))}
+          </p>
+          <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 lg:grid-cols-3 px-8 lg:gap-4 lg:px-11" aria-hidden="true">
+            {shelf.map((column, i) => (
+              <div key={column[0]} className={`h-[calc(100%+1.5rem)] flex-col gap-3 lg:gap-4 ${['flex', 'flex pt-12', 'hidden pt-5 lg:flex'][i]}`}>
+                {column.map((src) => (
+                  <img key={src} src={src} alt="" className="aspect-square w-full shrink-0 grow rounded-2xl object-cover" />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PhotoAuth({ mode, query }) {
   const { shop } = useShop();
   const copy = COPY[mode];
   const next = query.next ? `?next=${query.next}` : '';
@@ -56,10 +121,7 @@ export function AuthPage({ mode, query }) {
           <h1 className={`${tabs ? 'mt-6' : ''} text-[24px] font-bold leading-tight tracking-tight`}>{copy.title}</h1>
           <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{copy.subtitle}</p>
           <div className="mt-6">
-            {mode === 'login' ? <LoginForm next={query.next} /> : null}
-            {mode === 'register' ? <RegisterForm next={query.next} /> : null}
-            {mode === 'forgot' ? <ForgotForm /> : null}
-            {mode === 'reset' ? <ResetForm token={query.token} email={query.email} /> : null}
+            <AuthForm mode={mode} query={query} />
           </div>
         </div>
       </div>
@@ -129,10 +191,10 @@ function LoginForm({ next }) {
       <div className="text-right">
         <a href="#forgot" className="text-sm font-semibold text-brand-700 hover:text-brand-900">Forgot password?</a>
       </div>
-      <Button type="submit" size="lg" className="w-full" loading={form.busy}>Sign In</Button>
+      <Button type="submit" size="lg" className="w-full" loading={form.busy}>{brand.auth?.login.submit ?? 'Sign In'}</Button>
       <p className="pt-1 text-center text-[14px] text-muted">
-        Don’t have an account?{' '}
-        <a href={`#register${next ? `?next=${next}` : ''}`} className="font-semibold text-brand-700 hover:text-brand-900">Sign Up</a>
+        {brand.auth ? `New to ${brand.name}?` : 'Don’t have an account?'}{' '}
+        <a href={`#register${next ? `?next=${next}` : ''}`} className="font-semibold text-brand-700 hover:text-brand-900">{brand.auth ? 'Create an account' : 'Sign Up'}</a>
       </p>
     </form>
   );
@@ -156,13 +218,13 @@ function RegisterForm({ next }) {
       <Field label="Mobile number" icon={Phone} type="tel" autoComplete="tel" inputMode="tel" placeholder="04xx xxx xxx" required {...form.bind('phone')} />
       <Field label="Password" icon={LockKeyhole} type="password" autoComplete="new-password" placeholder="At least 10 characters" hint="Use letters and numbers." required {...form.bind('password')} />
       <Field label="Confirm password" icon={LockKeyhole} type="password" autoComplete="new-password" placeholder="Type it again" required {...form.bind('password_confirmation')} />
-      <Button type="submit" size="lg" className="w-full" loading={form.busy}>Create Account</Button>
+      <Button type="submit" size="lg" className="w-full" loading={form.busy}>{brand.auth?.register.submit ?? 'Create Account'}</Button>
       <p className="flex items-center justify-center gap-1.5 text-[13px] text-muted">
         <ShieldCheck className="size-4" aria-hidden="true" /> Your details stay private
       </p>
       <p className="text-center text-[14px] text-muted">
         Already have an account?{' '}
-        <a href={`#login${next ? `?next=${next}` : ''}`} className="font-semibold text-brand-700 hover:text-brand-900">Sign In</a>
+        <a href={`#login${next ? `?next=${next}` : ''}`} className="font-semibold text-brand-700 hover:text-brand-900">{brand.auth ? 'Sign in' : 'Sign In'}</a>
       </p>
     </form>
   );
