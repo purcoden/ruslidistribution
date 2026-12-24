@@ -15,7 +15,7 @@ class RetailStoreController extends Controller
     /** Per shop: default logo, page title after the company name, description and browser colour. */
     private const PAGES = [
         Shop::FURNITURE => ['logo' => 'images/brand/ana-furniture.png', 'tagline' => 'Furniture for every room', 'description' => 'Shop sofas, chairs, tables, beds and storage from :name. Delivery or pick-up from our store.', 'theme' => '#FBF6F0'],
-        Shop::GROCERY => ['logo' => 'images/brand/ana-shop.png', 'tagline' => 'Groceries and everyday essentials', 'description' => 'Shop fresh food, pantry staples, drinks and household essentials from :name. Delivery or pick-up from our store.', 'theme' => '#FFFFFF'],
+        Shop::GROCERY => ['logo' => 'images/brand/ana-shop.png', 'tagline' => 'Everyday essentials for every home', 'description' => 'Shop rice, noodles, sauces, snacks, drinks, toiletries and household supplies from :name. Delivery or pick-up from our store.', 'theme' => '#FFFFFF'],
     ];
 
     public function __construct(private readonly CompanyContext $context) {}

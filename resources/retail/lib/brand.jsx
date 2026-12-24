@@ -1,6 +1,6 @@
 // What differs between the retail shops this app serves: words, pictures, category icons and order.
 // The page says which shop it is (data-shop on #root, from RetailStoreController).
-import { Apple, Archive, Armchair, Baby, BedDouble, Beef, Carrot, Croissant, CupSoda, Flower2, LampDesk, LampFloor, Milk, ShoppingBasket, Snowflake, Sofa, Sparkles, SprayCan, Tv, Wheat } from 'lucide-react';
+import { Archive, Armchair, Baby, BedDouble, Cookie, CookingPot, CupSoda, Droplets, Flower2, LampDesk, LampFloor, Lightbulb, Package, ShoppingBasket, Sofa, Soup, Sparkles, SprayCan, Tv, Wheat } from 'lucide-react';
 import bannerLiving from '../assets/images/banner-living.jpg';
 import bannerRoom from '../assets/images/banner-room.jpg';
 import armchair from '../assets/images/stand-in-armchair.jpg';
@@ -11,12 +11,9 @@ import lounge from '../assets/images/stand-in-lounge.jpg';
 import sofa from '../assets/images/stand-in-sofa.jpg';
 import storage from '../assets/images/stand-in-storage.jpg';
 import table from '../assets/images/stand-in-table.jpg';
-import groceryBakery from '../assets/images/grocery/banner-bakery.jpg';
-import groceryBreakfast from '../assets/images/grocery/banner-breakfast.jpg';
-import groceryFresh from '../assets/images/grocery/banner-fresh.jpg';
-import groceryJuice from '../assets/images/grocery/banner-juice.jpg';
-import groceryMarket from '../assets/images/grocery/banner-market.jpg';
-import groceryProject from '../assets/images/grocery/project-produce.webp';
+import shopBulk from '../assets/images/grocery/project-bulk.webp';
+import shopHome from '../assets/images/grocery/banner-home.webp';
+import shopPantry from '../assets/images/grocery/banner-pantry.webp';
 import projectRoom from '../assets/images/project-room.webp';
 
 function TableIcon(props) {
@@ -95,61 +92,57 @@ const SHOPS = {
   },
   grocery: {
     name: 'ANA Shop',
-    tagline: 'Groceries and everyday essentials',
-    greeting: 'Fresh food and everyday essentials',
-    search: 'Search groceries',
-    searchHint: 'Search apples, milk, bread…',
-    all: 'All groceries',
-    browse: 'Browse groceries',
-    footer: 'Fresh fruit and vegetables, dairy, bakery, pantry staples and household essentials, in our shop and here online.',
-    register: 'Join us and get your groceries delivered.',
-    aboutTitle: 'Your local grocer, online',
-    aboutText: (name) => `${name} sells fresh fruit and vegetables, dairy, bakery, pantry staples and household essentials — in our shop and here online. Order for delivery, or pick up from the shop.`,
+    tagline: 'Everyday essentials for every home',
+    greeting: 'Everyday essentials for your home',
+    search: 'Search products',
+    searchHint: 'Search rice, noodles, soap…',
+    all: 'All products',
+    browse: 'Browse products',
+    footer: 'Rice, noodles, sauces, snacks, drinks, toiletries and household supplies, in our shop and here online.',
+    register: 'Join us and get your everyday essentials delivered.',
+    aboutTitle: 'Your corner shop, online',
+    aboutText: (name) => `${name} sells the things a home runs on: rice, noodles, sauces, snacks, drinks, toiletries and household supplies, in our shop and here online. Order for delivery, or pick up from the shop.`,
     item: ['item', 'items'],
     contactText: 'Questions about a product, delivery or an order? Send us a message or get in touch directly.',
     contactHint: 'Ask about a product, an order or delivery…',
     findText: 'Ready to fill your basket?',
-    rangeTitle: 'Everything for the week',
-    rangeText: 'Fresh produce, dairy, bakery, pantry and household essentials.',
-    storeText: 'Visit our shop to choose your own produce, and talk to our team.',
-    reviewText: 'Tell other shoppers about our produce and how delivery went. Our team checks each review before it goes up.',
-    articlesText: 'Storage tips, quick recipes and pantry guides from our team.',
+    rangeTitle: 'Everything for the home',
+    rangeText: 'Pantry staples, snacks, drinks, toiletries and cleaning supplies.',
+    storeText: 'Visit our shop to pick up what you need, and talk to our team.',
+    reviewText: 'Tell other shoppers about our products and how delivery went. Our team checks each review before it goes up.',
+    articlesText: 'Storage tips, quick recipes and home care guides from our team.',
     emptyRange: 'Our shelves are being stocked',
     emptyWishlist: 'Nothing saved yet',
-    hero: { eyebrow: 'Fresh Every Day', title: ['Fresh Food,', 'Delivered'] },
-    banners: { main: groceryFresh, second: groceryMarket },
+    hero: { eyebrow: 'Everyday Essentials', title: ['All You Need', 'at Home'] },
+    banners: { main: shopPantry, second: shopHome },
     project: {
       eyebrow: 'For offices, cafés and events',
-      title: ['Need groceries in bulk?', 'We’ll sort the list.'],
-      points: ['One quote for everything on your list', 'Fresh, pantry and household in one order', 'Delivery to your door, or pick up from us'],
+      title: ['Stocking up in bulk?', 'We’ll sort the list.'],
+      points: ['One quote for everything on your list', 'Pantry, drinks and cleaning in one order', 'Delivery to your door, or pick up from us'],
       cta: 'Ask about bulk orders',
-      image: groceryProject,
+      image: shopBulk,
       contactText: 'Tell us what you need, how much and by when. We’ll get back to you with a quote.',
       message: 'I’d like a quote for a bulk order.\n\nItems and quantities: ',
     },
     storageKey: 'anashop',
-    order: [/fruit/, /veg/, /dairy|egg/, /bakery|bread/, /meat|seafood|fish/, /pantry/, /snack|drink/, /frozen/, /household|home|clean/],
+    order: [/rice|staple/, /noodle|pasta/, /sauce|spice/, /can|tin/, /snack|biscuit/, /drink|coffee|tea/, /personal|care/, /laundry|clean/, /household|home/],
     icons: [
-      [/fruit/, Apple],
-      [/veg/, Carrot],
-      [/dairy|egg|milk/, Milk],
-      [/bakery|bread/, Croissant],
-      [/meat|seafood|fish|poultry/, Beef],
-      [/pantry|rice|pasta/, Wheat],
-      [/snack|drink|beverage/, CupSoda],
-      [/frozen/, Snowflake],
-      [/household|home|clean|laundry/, SprayCan],
+      [/rice|staple|grain/, Wheat],
+      [/noodle|pasta/, Soup],
+      [/sauce|spice|oil/, CookingPot],
+      [/canned|tinned/, Package],
+      [/snack|biscuit/, Cookie],
+      [/drink|coffee|tea|beverage/, CupSoda],
+      [/personal|beauty|health/, Droplets],
+      [/laundry|clean/, SprayCan],
+      [/household|home/, Lightbulb],
       [/baby/, Baby],
-      [/personal|beauty|health/, Sparkles],
     ],
     icon: ShoppingBasket,
     standIns: [
-      [/fruit|veg|produce/, groceryMarket],
-      [/bakery|bread|cookie/, groceryBakery],
-      [/drink|juice|snack/, groceryJuice],
-      [/dairy|egg|yoghurt|cheese|breakfast|pantry/, groceryBreakfast],
+      [/soap|tooth|shampoo|hair|cream|personal|care|laundry|clean|household|home|toilet|tissue/, shopHome],
     ],
-    standIn: groceryFresh,
+    standIn: shopPantry,
   },
 };
 

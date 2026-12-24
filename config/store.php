@@ -13,7 +13,7 @@ return [
         'path' => env('FURNITURE_PATH', 'ana-furniture'),
     ],
 
-    // ANA Shop's retail online shop for groceries and everyday essentials: example.com/ana-shop. Works like the furniture shop.
+    // ANA Shop's retail online shop for everyday essentials: packaged food, drinks, toiletries and household supplies: example.com/ana-shop. Works like the furniture shop.
     'grocery' => [
         'company' => env('ANA_SHOP_COMPANY', 'SHOP'),
         'path' => env('ANA_SHOP_PATH', 'ana-shop'),
