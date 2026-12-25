@@ -33,7 +33,6 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
             'throw' => false,
             'report' => false,
         ],
@@ -41,8 +40,11 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // A path, so photos load on whichever host name the app is opened on.
+            'url' => '/storage',
             'visibility' => 'public',
+            // Laravel sends the files itself when public/storage isn't linked.
+            'serve' => true,
             'throw' => false,
             'report' => false,
         ],
