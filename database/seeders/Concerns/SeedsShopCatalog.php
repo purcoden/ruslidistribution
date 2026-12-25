@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Shared by the retail shop demo seeders: photos from database/seeders/{photoDir} (main photo plus gallery close-ups),
+ * Shared by the retail shop demo seeders: photos from database/seeders/{photoDir} (main photo plus gallery photos),
  * demo sales, published guides and hidden sample testimonials.
  */
 trait SeedsShopCatalog
@@ -32,7 +32,7 @@ trait SeedsShopCatalog
     }
 
     /**
-     * The product photo first, then its close-ups for the gallery.
+     * The product photo first, then up to two more of a similar item for the gallery.
      *
      * @return list<UploadedFile>
      */

@@ -14,8 +14,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * Demo range for the ANA Furniture online shop (FURNITURE_COMPANY, default FURN): about ten products in each of
- * Sofa, Chair, Table, Bed, Storage and Lighting, with colours or sizes, dimensions and real photos plus two close-ups each
- * for the gallery (database/seeders/furniture, from Unsplash under the Unsplash License; see the README there). A dozen
+ * Sofa, Chair, Table, Bed, Storage and Lighting, with colours or sizes, dimensions and real photos, up to three each
+ * (database/seeders/furniture, from Unsplash and Pexels; see the README there). A dozen
  * products go on sale for 30 days.
  *
  * Safe to run again: a product whose SKU already exists is not added twice, but its photos are replaced with the

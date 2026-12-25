@@ -213,20 +213,20 @@ class FurnitureStoreTest extends TestCase
 
         $this->seed(AnaFurnitureCatalogSeeder::class);
 
-        $products = Product::query()->where('company_id', $furn->id)->whereHas('variants', fn ($q) => $q->where('sku', 'like', 'ANAF-%'))->with('category')->get();
+        $products = Product::query()->where('company_id', $furn->id)->whereHas('variants', fn ($q) => $q->where('sku', 'like', 'ANAF-%'))->with('category', 'photos')->get();
         $this->assertSame(62, $products->count());
         foreach (['Sofa', 'Chair', 'Table', 'Bed', 'Storage', 'Lighting'] as $category) {
             $this->assertGreaterThanOrEqual(6, $products->where('category.name', $category)->count(), $category);
         }
         $this->assertTrue($armchair->web_visible && $armchair->has_variants);
         $this->assertSame(['Grey', 'Green', 'Beige', 'Brown'], $armchair->variants()->orderBy('sort')->get()->pluck('options.Colour')->all());
-        // Running again swaps in the current photos rather than adding more: the photo and two close-ups.
+        // Running again swaps in the current photos rather than adding more, and every gallery photo belongs to a product.
         $this->assertSame(3, $armchair->photos()->count());
         $this->assertSame(12, Product::query()->where('company_id', $furn->id)->whereNotNull('sale_percent')->count());
         Storage::disk('public')->assertMissing($firstPhoto);
         Storage::disk('public')->assertExists($armchair->photos()->value('path'));
         $this->assertSame(62, count(glob(database_path('seeders/furniture/*.jpg'))));
-        $this->assertSame(124, count(glob(database_path('seeders/furniture/gallery/*.jpg'))));
+        $this->assertSame(62 + count(glob(database_path('seeders/furniture/gallery/*.jpg'))), $products->sum(fn (Product $p) => $p->photos->count()));
 
         $item = collect($this->getJson(route('furniture.api.catalog'))->json('products'))->firstWhere('sku', 'ANAF-ARM-GRN');
         $this->assertSame(['width' => 78, 'height' => 80, 'depth' => 75], $item['dimensions']);
