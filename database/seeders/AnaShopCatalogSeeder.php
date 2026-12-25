@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Demo range for the ANA Shop online shop (ANA_SHOP_COMPANY, default SHOP): about 100 everyday packaged goods (kelontong)
- * in eight categories, with net content for unit pricing, origin and allergens, and real photos plus two close-ups each
+ * in eight categories, with net content for unit pricing, origin and allergens, and real photos, up to three each
  * (database/seeders/grocery, from Unsplash and Pexels; see the README there). A dozen go on sale for 30 days. Basic
  * foods use the GST-free tax code; snacks, soft drinks, toiletries and household items carry GST.
  *

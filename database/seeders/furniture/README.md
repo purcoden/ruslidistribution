@@ -1,14 +1,16 @@
 # ANA Furniture demo photos
 
-Photos for `AnaFurnitureCatalogSeeder`, from [Unsplash](https://unsplash.com), used under the
-[Unsplash License](https://unsplash.com/license): free for commercial use, no permission needed. Resized to 800 px.
+Photos for `AnaFurnitureCatalogSeeder`: main photos from [Unsplash](https://unsplash.com)
+([licence](https://unsplash.com/license)), gallery photos from [Pexels](https://www.pexels.com)
+([licence](https://www.pexels.com/license/)). Free for commercial use, no permission needed. Resized to 800 px.
 Replace them with photos of your own stock before going live.
 
-`gallery/{file}-2.jpg` and `gallery/{file}-3.jpg` are close-up crops of the same photo, shown in the product page gallery.
+`gallery/{file}-2.jpg` and `gallery/{file}-3.jpg` are different photos of a similar item, shown in the product page gallery.
+They are not the exact same item as the main photo. A product with no good match has fewer photos.
 
-The home banners and stand-in pictures in `resources/retail/assets/images` come from the same set.
+The home banners and stand-in pictures in `resources/retail/assets/images` come from the same Unsplash set.
 
-| File | Unsplash photo |
+| File | Source |
 | --- | --- |
 | (home page) project-room.webp | https://unsplash.com/photos/1616046229478-9901c5536a45 |
 | bed-black-storage.jpg | https://unsplash.com/photos/1617104678098-de229db51175 |
@@ -75,3 +77,115 @@ The home banners and stand-in pictures in `resources/retail/assets/images` come 
 | table-walnut-dining.jpg | https://unsplash.com/photos/1615066390971-03e4e1c36ddf |
 | banner-room (banner) | https://unsplash.com/photos/1600210492486-724fe5c67fb0 |
 | banner-living (banner) | https://unsplash.com/photos/1615873968403-89e068629265 |
+| gallery/bed-black-storage-2.jpg | https://www.pexels.com/photo/4177628/ |
+| gallery/bed-black-storage-3.jpg | https://www.pexels.com/photo/6920600/ |
+| gallery/bed-channel-velvet-2.jpg | https://www.pexels.com/photo/7546279/ |
+| gallery/bed-channel-velvet-3.jpg | https://www.pexels.com/photo/29087901/ |
+| gallery/bed-hotel-2.jpg | https://www.pexels.com/photo/40665020/ |
+| gallery/bed-hotel-3.jpg | https://www.pexels.com/photo/27638174/ |
+| gallery/bed-ivory-2.jpg | https://www.pexels.com/photo/37468267/ |
+| gallery/bed-ivory-3.jpg | https://www.pexels.com/photo/7598137/ |
+| gallery/bed-navy-linen-2.jpg | https://www.pexels.com/photo/11701118/ |
+| gallery/bed-navy-linen-3.jpg | https://www.pexels.com/photo/11701109/ |
+| gallery/bed-panel-headboard-2.jpg | https://www.pexels.com/photo/39447847/ |
+| gallery/bed-panel-headboard-3.jpg | https://www.pexels.com/photo/7546276/ |
+| gallery/bed-platform-2.jpg | https://www.pexels.com/photo/35430089/ |
+| gallery/bed-platform-3.jpg | https://www.pexels.com/photo/11061867/ |
+| gallery/bed-sage-2.jpg | https://www.pexels.com/photo/38962130/ |
+| gallery/bed-sage-3.jpg | https://www.pexels.com/photo/30399209/ |
+| gallery/bed-timber-platform-2.jpg | https://www.pexels.com/photo/17219740/ |
+| gallery/bed-timber-platform-3.jpg | https://www.pexels.com/photo/17219683/ |
+| gallery/bed-tufted-2.jpg | https://www.pexels.com/photo/14547138/ |
+| gallery/bed-tufted-3.jpg | https://www.pexels.com/photo/40624417/ |
+| gallery/bed-white-linen-2.jpg | https://www.pexels.com/photo/11755926/ |
+| gallery/bed-white-linen-3.jpg | https://www.pexels.com/photo/3231743/ |
+| gallery/chair-black-bar-stool-2.jpg | https://www.pexels.com/photo/12181755/ |
+| gallery/chair-black-bar-stool-3.jpg | https://www.pexels.com/photo/8089083/ |
+| gallery/chair-blush-armchair-2.jpg | https://www.pexels.com/photo/4846086/ |
+| gallery/chair-blush-armchair-3.jpg | https://www.pexels.com/photo/4819429/ |
+| gallery/chair-farmhouse-dining-2.jpg | https://www.pexels.com/photo/9877331/ |
+| gallery/chair-farmhouse-dining-3.jpg | https://www.pexels.com/photo/18205557/ |
+| gallery/chair-grey-armchair-2.jpg | https://www.pexels.com/photo/8892580/ |
+| gallery/chair-grey-armchair-3.jpg | https://www.pexels.com/photo/4846084/ |
+| gallery/chair-leather-sling-2.jpg | https://www.pexels.com/photo/34562358/ |
+| gallery/chair-leather-sling-3.jpg | https://www.pexels.com/photo/11112729/ |
+| gallery/chair-mustard-accent-2.jpg | https://www.pexels.com/photo/6274241/ |
+| gallery/chair-mustard-accent-3.jpg | https://www.pexels.com/photo/22634770/ |
+| gallery/chair-mustard-slipper-2.jpg | https://www.pexels.com/photo/18721873/ |
+| gallery/chair-nordic-dining-2.jpg | https://www.pexels.com/photo/8437032/ |
+| gallery/chair-nordic-dining-3.jpg | https://www.pexels.com/photo/30606189/ |
+| gallery/chair-shell-lounge-2.jpg | https://www.pexels.com/photo/8251772/ |
+| gallery/chair-swivel-lounge-2.jpg | https://www.pexels.com/photo/16625884/ |
+| gallery/chair-timber-bar-stool-2.jpg | https://www.pexels.com/photo/10557274/ |
+| gallery/chair-timber-bar-stool-3.jpg | https://www.pexels.com/photo/17181938/ |
+| gallery/chair-upholstered-dining-2.jpg | https://www.pexels.com/photo/37760267/ |
+| gallery/chair-upholstered-dining-3.jpg | https://www.pexels.com/photo/6934268/ |
+| gallery/chair-white-eames-2.jpg | https://www.pexels.com/photo/30925016/ |
+| gallery/chair-white-eames-3.jpg | https://www.pexels.com/photo/2995012/ |
+| gallery/light-copper-cluster-2.jpg | https://www.pexels.com/photo/38278701/ |
+| gallery/light-copper-cluster-3.jpg | https://www.pexels.com/photo/40493741/ |
+| gallery/light-desk-lamp-2.jpg | https://www.pexels.com/photo/1112598/ |
+| gallery/light-desk-lamp-3.jpg | https://www.pexels.com/photo/7439754/ |
+| gallery/light-floor-lamp-2.jpg | https://www.pexels.com/photo/19923743/ |
+| gallery/light-floor-lamp-3.jpg | https://www.pexels.com/photo/41274515/ |
+| gallery/light-pendant-2.jpg | https://www.pexels.com/photo/38132516/ |
+| gallery/light-pendant-3.jpg | https://www.pexels.com/photo/5865274/ |
+| gallery/light-tripod-floor-2.jpg | https://www.pexels.com/photo/15585982/ |
+| gallery/light-tripod-floor-3.jpg | https://www.pexels.com/photo/5378633/ |
+| gallery/light-wire-pendants-2.jpg | https://www.pexels.com/photo/212357/ |
+| gallery/light-wire-pendants-3.jpg | https://www.pexels.com/photo/14161061/ |
+| gallery/sofa-caramel-leather-2.jpg | https://www.pexels.com/photo/8753032/ |
+| gallery/sofa-caramel-leather-3.jpg | https://www.pexels.com/photo/36178818/ |
+| gallery/sofa-charcoal-corner-2.jpg | https://www.pexels.com/photo/7027787/ |
+| gallery/sofa-charcoal-corner-3.jpg | https://www.pexels.com/photo/31594917/ |
+| gallery/sofa-cream-leather-2.jpg | https://www.pexels.com/photo/945669/ |
+| gallery/sofa-cream-leather-3.jpg | https://www.pexels.com/photo/7227652/ |
+| gallery/sofa-green-velvet-2.jpg | https://www.pexels.com/photo/4846097/ |
+| gallery/sofa-green-velvet-3.jpg | https://www.pexels.com/photo/30520758/ |
+| gallery/sofa-grey-chesterfield-2.jpg | https://www.pexels.com/photo/6920601/ |
+| gallery/sofa-grey-chesterfield-3.jpg | https://www.pexels.com/photo/6970049/ |
+| gallery/sofa-mocha-2.jpg | https://www.pexels.com/photo/6070190/ |
+| gallery/sofa-mocha-3.jpg | https://www.pexels.com/photo/30243611/ |
+| gallery/sofa-rust-2.jpg | https://www.pexels.com/photo/17055659/ |
+| gallery/sofa-sky-blue-2.jpg | https://www.pexels.com/photo/10164892/ |
+| gallery/sofa-sky-blue-3.jpg | https://www.pexels.com/photo/36777527/ |
+| gallery/sofa-tan-leather-2.jpg | https://www.pexels.com/photo/5998483/ |
+| gallery/sofa-tan-leather-3.jpg | https://www.pexels.com/photo/6480707/ |
+| gallery/sofa-yellow-2.jpg | https://www.pexels.com/photo/6970079/ |
+| gallery/sofa-yellow-3.jpg | https://www.pexels.com/photo/6970077/ |
+| gallery/storage-bedside-cabinet-2.jpg | https://www.pexels.com/photo/39364888/ |
+| gallery/storage-bedside-cabinet-3.jpg | https://www.pexels.com/photo/33000100/ |
+| gallery/storage-floating-shelves-2.jpg | https://www.pexels.com/photo/1090638/ |
+| gallery/storage-floating-shelves-3.jpg | https://www.pexels.com/photo/19109111/ |
+| gallery/storage-green-drawers-2.jpg | https://www.pexels.com/photo/17603613/ |
+| gallery/storage-oak-bookcase-2.jpg | https://www.pexels.com/photo/39613600/ |
+| gallery/storage-oak-bookcase-3.jpg | https://www.pexels.com/photo/7167083/ |
+| gallery/storage-rattan-sideboard-2.jpg | https://www.pexels.com/photo/11112749/ |
+| gallery/storage-rattan-sideboard-3.jpg | https://www.pexels.com/photo/8989344/ |
+| gallery/storage-vanity-unit-2.jpg | https://www.pexels.com/photo/35618222/ |
+| gallery/storage-vanity-unit-3.jpg | https://www.pexels.com/photo/7045847/ |
+| gallery/storage-wall-cabinet-2.jpg | https://www.pexels.com/photo/34117279/ |
+| gallery/storage-white-drawers-2.jpg | https://www.pexels.com/photo/8135253/ |
+| gallery/storage-white-drawers-3.jpg | https://www.pexels.com/photo/7195582/ |
+| gallery/storage-white-sideboard-2.jpg | https://www.pexels.com/photo/20553171/ |
+| gallery/table-bedside-round-2.jpg | https://www.pexels.com/photo/11507948/ |
+| gallery/table-bedside-round-3.jpg | https://www.pexels.com/photo/7607464/ |
+| gallery/table-c-side-2.jpg | https://www.pexels.com/photo/6368954/ |
+| gallery/table-cafe-2.jpg | https://www.pexels.com/photo/40839741/ |
+| gallery/table-cafe-3.jpg | https://www.pexels.com/photo/19842827/ |
+| gallery/table-console-2.jpg | https://www.pexels.com/photo/8135288/ |
+| gallery/table-console-3.jpg | https://www.pexels.com/photo/6707631/ |
+| gallery/table-oak-dining-set-2.jpg | https://www.pexels.com/photo/29139848/ |
+| gallery/table-oak-dining-set-3.jpg | https://www.pexels.com/photo/19712266/ |
+| gallery/table-round-coffee-2.jpg | https://www.pexels.com/photo/7018400/ |
+| gallery/table-round-coffee-3.jpg | https://www.pexels.com/photo/39828919/ |
+| gallery/table-round-dining-2.jpg | https://www.pexels.com/photo/40443066/ |
+| gallery/table-round-dining-3.jpg | https://www.pexels.com/photo/9139210/ |
+| gallery/table-scandi-dining-2.jpg | https://www.pexels.com/photo/19846386/ |
+| gallery/table-scandi-dining-3.jpg | https://www.pexels.com/photo/6523299/ |
+| gallery/table-study-desk-2.jpg | https://www.pexels.com/photo/11438347/ |
+| gallery/table-study-desk-3.jpg | https://www.pexels.com/photo/1957477/ |
+| gallery/table-teak-dining-2.jpg | https://www.pexels.com/photo/15948527/ |
+| gallery/table-teak-dining-3.jpg | https://www.pexels.com/photo/11112739/ |
+| gallery/table-walnut-dining-2.jpg | https://www.pexels.com/photo/3958943/ |
+| gallery/table-walnut-dining-3.jpg | https://www.pexels.com/photo/3935317/ |
