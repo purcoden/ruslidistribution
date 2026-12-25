@@ -5,7 +5,6 @@
 @section('content')
 @php
     use App\Modules\Inventory\Models\StockCount;
-    $multi = $companies->count() > 1;
 @endphp
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
     <header>
@@ -37,12 +36,9 @@
 
     <section class="overflow-hidden rounded-xl border border-line bg-white" aria-label="Count list">
         @php($statusOptions = collect(StockCount::STATUSES)->map(fn ($s) => $s[0])->all())
-        @php($chips = array_filter(['status' => $filters['status'] ? $statusOptions[$filters['status']] : null, 'company' => $filters['company'] ? $companies->firstWhere('id', (int) $filters['company'])?->name : null]))
+        @php($chips = array_filter(['status' => $filters['status'] ? $statusOptions[$filters['status']] : null]))
         <form method="GET" class="flex flex-wrap items-end gap-3 border-b border-line p-3">
             <x-select name="status" label="Status" placeholder="Any status" :options="$statusOptions" :value="$filters['status']" class="min-w-40 flex-1 sm:flex-none" onchange="this.form.requestSubmit()" />
-            @if ($multi)
-                <x-select name="company" label="Company" placeholder="All companies" :options="$companies->pluck('name', 'id')->all()" :value="$filters['company']" class="min-w-40 flex-1 sm:flex-none" onchange="this.form.requestSubmit()" />
-            @endif
             <noscript><button class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold">Filter</button></noscript>
             @if ($chips)<a href="{{ route('stock.counts.index') }}" class="flex min-h-11 items-center text-sm font-semibold text-brand-700">Clear</a>@endif
         </form>
@@ -58,7 +54,6 @@
                     <thead class="bg-canvas/60 text-xs uppercase tracking-wide text-muted">
                         <tr>
                             <th class="px-4 py-2.5 font-semibold">Number</th>
-                            @if ($multi)<th class="px-4 py-2.5 font-semibold">Company</th>@endif
                             <th class="px-4 py-2.5 font-semibold">Location</th>
                             <th class="px-4 py-2.5 font-semibold">Scope</th>
                             <th class="px-4 py-2.5 text-right font-semibold">Lines</th>
@@ -70,7 +65,6 @@
                         @foreach ($counts as $c)
                             <tr class="hover:bg-canvas/40">
                                 <td class="px-4 py-2.5"><a href="{{ route('stock.counts.show', $c) }}" class="font-mono font-semibold hover:underline">{{ $c->number }}</a></td>
-                                @if ($multi)<td class="px-4 py-2.5 text-muted">{{ $c->company->name }}</td>@endif
                                 <td class="px-4 py-2.5">{{ $c->location->name }}</td>
                                 <td class="px-4 py-2.5">{{ $c->category?->name ?? 'All items' }}@if ($c->opening) <x-status tone="info" class="ml-1">Opening</x-status>@endif</td>
                                 <td class="px-4 py-2.5 text-right tabular-nums">{{ $c->lines_count }}</td>
@@ -86,7 +80,7 @@
                 @foreach ($counts as $c)
                     <x-mobile-card :href="route('stock.counts.show', $c)" :title="$c->number" :subtitle="$c->location->name.' · '.($c->category?->name ?? 'All items')"
                                    :status="$c->statusLabel()" :tone="$c->statusTone()"
-                                   :meta="[$c->opening ? 'Opening stock' : null, $multi ? $c->company->name : null, $c->lines_count.' counted', $c->created_at->format('j M Y')]" />
+                                   :meta="[$c->opening ? 'Opening stock' : null, $c->lines_count.' counted', $c->created_at->format('j M Y')]" />
                 @endforeach
             </x-card-list>
 

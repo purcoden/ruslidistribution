@@ -1,14 +1,12 @@
-{{-- Number search, status and (for several companies) company filters of a stock document list. --}}
+{{-- Number search and status filter of a stock document list. --}}
 @php
-    $multi = $companies->count() > 1;
     $statusOptions = collect($statuses ?? [])->map(fn ($s) => $s[0])->all();
     $chips = array_filter([
         'status' => $filters['status'] ? ($statusOptions[$filters['status']] ?? null) : null,
-        'company' => $filters['company'] ? $companies->firstWhere('id', (int) $filters['company'])?->name : null,
     ]);
 @endphp
 <x-filter-sheet :clear-url="$clearUrl" :chips="$chips" :searching="filled($filters['q'] ?? null)"
-                class="border-b border-line p-3 {{ ['lg:grid-cols-[1fr_auto]', 'lg:grid-cols-[1fr_11rem_auto]', 'lg:grid-cols-[1fr_11rem_11rem_auto]'][(int) isset($statuses) + (int) $multi] }}">
+                class="border-b border-line p-3 {{ isset($statuses) ? 'lg:grid-cols-[1fr_11rem_auto]' : 'lg:grid-cols-[1fr_auto]' }}">
     <x-slot:search>
         <label for="q" class="mb-1.5 block text-sm font-medium max-lg:sr-only">Search</label>
         <div class="relative">
@@ -19,7 +17,4 @@
     @isset($statuses)
         <x-select name="status" label="Status" placeholder="Any status" :options="$statusOptions" :value="$filters['status']" />
     @endisset
-    @if ($multi)
-        <x-select name="company" label="Company" placeholder="All companies" :options="$companies->pluck('name', 'id')->all()" :value="$filters['company']" />
-    @endif
 </x-filter-sheet>

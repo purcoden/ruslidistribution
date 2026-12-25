@@ -334,7 +334,7 @@ class PurchaseOrderTest extends TestCase
         $order = $this->order(1, 24);
 
         $this->as(Role::Administrator, 'FOOD');
-        $this->get(route('purchasing.orders.show', $order))->assertForbidden();
+        $this->get(route('purchasing.orders.show', $order))->assertNotFound();
         $this->get(route('purchasing.orders.edit', $order))->assertNotFound();
         $this->get(route('purchasing.orders.index'))->assertOk()->assertDontSee($order->number);
     }

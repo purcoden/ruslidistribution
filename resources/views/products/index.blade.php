@@ -62,8 +62,8 @@
         @if ($products->isEmpty())
             <div class="flex flex-col items-center gap-2 px-6 py-16 text-center">
                 <svg class="size-10 text-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>
-                <p class="font-semibold">{{ $filtered ? 'No products match your filters' : 'No products yet' }}</p>
-                <p class="text-sm text-muted">{{ $filtered ? 'Try a different search or filter.' : 'Add your first product, or import a list later.' }}</p>
+                <p class="font-semibold">{{ $filtered ? 'No products match your filters' : "No products in {$activeCompany->name} yet" }}</p>
+                <p class="text-sm text-muted">{{ $filtered ? 'Try a different search or filter.' : 'Add the first one or import a list.'.($userCompanies->count() > 1 ? ' Each company has its own products: switch company at the top of the menu to see another list.' : '') }}</p>
             </div>
         @else
             <div class="hidden overflow-x-auto lg:block">

@@ -28,7 +28,7 @@
                     @php($expired = $row->batch->expiry_date->isPast())
                     <x-mobile-card :href="route('stock.card', $v)" :title="$v->product->name.($v->options ? ' · '.implode(' / ', $v->options) : '')"
                                    :subtitle="$v->sku.' · '.$row->location->name" :status="$expired ? 'Expired' : $row->batch->expiry_date->diffForHumans(['parts' => 1])" :tone="$expired ? 'danger' : 'warning'"
-                                   :meta="[$multiCompany ? $v->company->name : null, 'Batch '.$row->batch->batch_number, 'Expires '.$row->batch->expiry_date->format('j M Y')]"
+                                   :meta="['Batch '.$row->batch->batch_number, 'Expires '.$row->batch->expiry_date->format('j M Y')]"
                                    :figure="StockLedger::qty($row->quantity).' '.$v->product->units->first()?->name" />
                 @endforeach
             </x-card-list>

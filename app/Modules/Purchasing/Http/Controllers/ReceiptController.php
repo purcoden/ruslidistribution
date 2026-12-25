@@ -18,22 +18,19 @@ class ReceiptController extends StockDocumentController
     protected string $viewPermission = 'purchasing.view';
 
     /**
-     * Orders waiting for goods (for the warehouse) and recent receipts, across the companies the user can see.
+     * Orders waiting for goods (for the warehouse) and recent receipts.
      */
     public function index(Request $request): View
     {
-        $companies = $this->visibleCompanies($request);
-        $company = $request->integer('company') ?: null;
+        $this->authorizeList($request);
 
         return view('purchasing.receipts.index', [
-            'waiting' => $this->scopeToCompanies(PurchaseOrder::query(), $companies, $company)->whereIn('status', PurchaseOrder::RECEIVABLE)
-                ->with(['supplier:id,name', 'company:id,name', 'location:id,name'])->orderByRaw('expected_date IS NULL')->orderBy('expected_date')->limit(100)->get(),
-            'receipts' => $this->scopeToCompanies(GoodsReceipt::query(), $companies, $company)
-                ->with(['order:id,number,supplier_id', 'order.supplier:id,name', 'company:id,name', 'receiver:id,name'])->withCount('lines')
+            'waiting' => PurchaseOrder::query()->forCurrentCompany()->whereIn('status', PurchaseOrder::RECEIVABLE)
+                ->with(['supplier:id,name', 'location:id,name'])->orderByRaw('expected_date IS NULL')->orderBy('expected_date')->limit(100)->get(),
+            'receipts' => GoodsReceipt::query()->forCurrentCompany()
+                ->with(['order:id,number,supplier_id', 'order.supplier:id,name', 'receiver:id,name'])->withCount('lines')
                 ->latest('id')->paginate(25)->withQueryString(),
-            'companies' => $companies,
-            'company' => $company,
-            'canReceive' => fn (int $companyId) => $this->access->can($request->user(), 'stock.update', $companyId),
+            'canReceive' => $request->user()->can('stock.update'),
         ]);
     }
 

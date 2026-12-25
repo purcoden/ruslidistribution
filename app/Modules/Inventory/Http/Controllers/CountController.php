@@ -20,21 +20,19 @@ class CountController extends StockDocumentController
 {
     public function index(Request $request): View
     {
-        $companies = $this->visibleCompanies($request);
+        $this->authorizeList($request);
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(array_keys(StockCount::STATUSES))],
-            'company' => ['nullable', 'integer'],
         ]);
 
-        $counts = $this->scopeToCompanies(StockCount::query(), $companies, $filters['company'] ?? null)
+        $counts = StockCount::query()->forCurrentCompany()
             ->when($filters['status'] ?? null, fn (Builder $q, $s) => $q->where('status', $s))
-            ->with(['location:id,name', 'company:id,name', 'category:id,name', 'creator:id,name'])->withCount('lines')
+            ->with(['location:id,name', 'category:id,name', 'creator:id,name'])->withCount('lines')
             ->latest('id')->paginate(25)->withQueryString();
 
         return view('stock.counts.index', [
             'counts' => $counts,
-            'filters' => $filters + ['status' => null, 'company' => null],
-            'companies' => $companies,
+            'filters' => $filters + ['status' => null],
             'canCreate' => $request->user()->can('stock.create'),
             'locations' => $this->activeLocations(),
             'categories' => ProductCategory::query()->forCurrentCompany()->whereNull('parent_id')->orderBy('name')->pluck('name', 'id')->all(),

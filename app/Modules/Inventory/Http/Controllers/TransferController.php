@@ -16,23 +16,21 @@ class TransferController extends StockDocumentController
 {
     public function index(Request $request): View
     {
-        $companies = $this->visibleCompanies($request);
+        $this->authorizeList($request);
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(array_keys(StockTransfer::STATUSES))],
-            'company' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:40'],
         ]);
 
-        $transfers = $this->scopeToCompanies(StockTransfer::query(), $companies, $filters['company'] ?? null)
+        $transfers = StockTransfer::query()->forCurrentCompany()
             ->when($filters['status'] ?? null, fn (Builder $q, $s) => $q->where('status', $s))
             ->when($filters['q'] ?? null, fn (Builder $q, $t) => $q->where('number', 'like', '%'.addcslashes($t, '%_\\').'%'))
-            ->with(['from:id,name', 'to:id,name', 'company:id,name', 'creator:id,name'])->withCount('lines')
+            ->with(['from:id,name', 'to:id,name', 'creator:id,name'])->withCount('lines')
             ->latest('id')->paginate(25)->withQueryString();
 
         return view('stock.transfers.index', [
             'transfers' => $transfers,
-            'filters' => $filters + ['status' => null, 'company' => null, 'q' => null],
-            'companies' => $companies,
+            'filters' => $filters + ['status' => null, 'q' => null],
             'canCreate' => $request->user()->can('stock.create'),
         ]);
     }

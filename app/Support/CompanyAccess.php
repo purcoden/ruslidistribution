@@ -3,12 +3,10 @@
 namespace App\Support;
 
 use App\Models\User;
-use App\Modules\Organization\Models\Company;
-use Illuminate\Support\Collection;
 
 /**
- * Permission checks in companies other than the active one. Warehouse screens list every company the
- * user may see, and actions on a document follow the document's company, not the active one.
+ * Permission checks for a record's company. Screens only open records of the active company; checks in other
+ * companies are for work outside a screen, such as choosing who to notify.
  */
 final class CompanyAccess
 {
@@ -31,15 +29,11 @@ final class CompanyAccess
     }
 
     /**
-     * @return Collection<int, Company> active companies of the user where they hold the permission
+     * A record of another company is "not found" until the user switches to that company.
      */
-    public function companiesWith(User $user, string $permission): Collection
-    {
-        return $user->companies()->get()->filter(fn (Company $c) => $this->can($user, $permission, $c->id))->values();
-    }
-
     public function authorize(User $user, string $permission, int $companyId): void
     {
-        abort_unless($user->membershipFor($companyId) && $this->can($user, $permission, $companyId), 403);
+        abort_unless($companyId === $this->context->id(), 404);
+        abort_unless($user->can($permission), 403);
     }
 }
