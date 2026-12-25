@@ -5,7 +5,6 @@
 @section('content')
 @php
     use App\Modules\Inventory\Models\StockTransfer;
-    $multi = $companies->count() > 1;
 @endphp
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -37,7 +36,6 @@
                     <thead class="bg-canvas/60 text-xs uppercase tracking-wide text-muted">
                         <tr>
                             <th class="px-4 py-2.5 font-semibold">Number</th>
-                            @if ($multi)<th class="px-4 py-2.5 font-semibold">Company</th>@endif
                             <th class="px-4 py-2.5 font-semibold">From → To</th>
                             <th class="px-4 py-2.5 text-right font-semibold">Lines</th>
                             <th class="px-4 py-2.5 font-semibold">Created</th>
@@ -48,7 +46,6 @@
                         @foreach ($transfers as $t)
                             <tr class="hover:bg-canvas/40">
                                 <td class="px-4 py-2.5"><a href="{{ route('stock.transfers.show', $t) }}" class="font-mono font-semibold hover:underline">{{ $t->number }}</a></td>
-                                @if ($multi)<td class="px-4 py-2.5 text-muted">{{ $t->company->name }}</td>@endif
                                 <td class="px-4 py-2.5">{{ $t->from->name }} <span class="text-muted">→</span> {{ $t->to->name }}</td>
                                 <td class="px-4 py-2.5 text-right tabular-nums">{{ $t->lines_count }}</td>
                                 <td class="whitespace-nowrap px-4 py-2.5 text-muted">{{ $t->created_at->format('j M Y') }} · {{ $t->creator?->name }}</td>
@@ -63,7 +60,7 @@
                 @foreach ($transfers as $t)
                     <x-mobile-card :href="route('stock.transfers.show', $t)" :title="$t->number" :subtitle="$t->from->name.' → '.$t->to->name"
                                    :status="$t->statusLabel()" :tone="$t->statusTone()"
-                                   :meta="[$multi ? $t->company->name : null, $t->lines_count.' '.str('line')->plural($t->lines_count), $t->created_at->format('j M Y')]" />
+                                   :meta="[$t->lines_count.' '.str('line')->plural($t->lines_count), $t->created_at->format('j M Y')]" />
                 @endforeach
             </x-card-list>
 

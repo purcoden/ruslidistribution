@@ -32,7 +32,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   batch/expiry, an append-only movement ledger, moving average cost, first-expiry-first-out for batches, and no
   negative stock. Transfers (draft → in transit → received, shortfalls recorded), adjustments with reasons and an
   approval limit, blind stock counts with review and approval (including opening stock), stock card per SKU,
-  minimum per location, expiry list (30/60/90 days). Warehouse screens list every company the user can access.
+  minimum per location, expiry list (30/60/90 days). Like the rest of the back office, stock and
+  purchasing screens only show the company selected at the top of the menu; a document of another company is "not found".
   Gap-free document numbers such as `FOOD-TR-2026-00001` (prefix per company in Settings). Camera barcode scanning
   on stock screens, product search and product barcodes (needs https).
 - Purchasing: purchase orders in any currency (rate per 1 AUD), approval limit on the AUD total incl. GST, PDF

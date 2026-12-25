@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Stock list, stock card, expiry list and item lookup. Lists show every company the user may see stock of.
+ * Stock list, stock card, expiry list and item lookup. All for the active company.
  */
 class StockController extends Controller
 {
@@ -30,18 +30,16 @@ class StockController extends Controller
 
     public function index(Request $request): View
     {
-        $companies = $this->access->companiesWith($request->user(), 'stock.view');
-        abort_if($companies->isEmpty(), 403);
+        abort_unless($request->user()->can('stock.view'), 403);
 
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'company' => ['nullable', 'integer', Rule::in($companies->pluck('id'))],
             'location' => ['nullable', 'integer'],
             'category' => ['nullable', 'integer'],
             'status' => ['nullable', Rule::in(['in', 'low', 'out', 'expiring'])],
         ]);
         $term = trim($filters['q'] ?? '');
-        $companyIds = isset($filters['company']) ? [(int) $filters['company']] : $companies->pluck('id')->all();
+        $companyId = $this->context->id();
         $soon = now()->addDays(30)->toDateString();
 
         $levels = StockLevel::query()
@@ -50,9 +48,9 @@ class StockController extends Controller
             ->join('products as p', 'p.id', '=', 'v.product_id')
             ->leftJoin('variant_locations as vl', fn ($j) => $j->on('vl.variant_id', '=', 'stock_levels.variant_id')->on('vl.location_id', '=', 'stock_levels.location_id'))
             ->leftJoin('bins as b', 'b.id', '=', 'vl.bin_id')
-            ->whereIn('stock_levels.company_id', $companyIds)
+            ->where('stock_levels.company_id', $companyId)
             ->when($filters['location'] ?? null, fn (Builder $q, $id) => $q->where('stock_levels.location_id', $id))
-            ->when($filters['category'] ?? null, fn (Builder $q, $id) => $q->where('stock_levels.company_id', $this->context->id())
+            ->when($filters['category'] ?? null, fn (Builder $q, $id) => $q
                 ->where(fn ($q) => $q->where('p.category_id', $id)->orWhereIn('p.category_id', ProductCategory::query()->select('id')->where('parent_id', $id))))
             ->when($term !== '', fn (Builder $q) => $q->where(fn ($q) => $q->where('p.name', 'like', '%'.addcslashes($term, '%_\\').'%')
                 ->orWhere('v.sku', 'like', addcslashes($term, '%_\\').'%')
@@ -64,7 +62,7 @@ class StockController extends Controller
                 ->join('stock_batches as sb', 'sb.id', '=', 'bl.batch_id')
                 ->whereColumn('sb.variant_id', 'stock_levels.variant_id')->whereColumn('bl.location_id', 'stock_levels.location_id')
                 ->where('bl.quantity', '>', 0)->where('sb.expiry_date', '<=', $soon)))
-            ->with(['variant.product.units', 'variant.product.mainPhoto', 'location', 'variant.company:id,name,code'])
+            ->with(['variant.product.units', 'variant.product.mainPhoto', 'location'])
             ->orderBy('p.name')->orderBy('v.sort')->orderBy('stock_levels.location_id')
             ->paginate(30)
             ->withQueryString();
@@ -82,12 +80,11 @@ class StockController extends Controller
         return view('stock.index', [
             'levels' => $levels,
             'expiring' => $expiring,
-            'filters' => $filters + ['q' => null, 'company' => null, 'location' => null, 'category' => null, 'status' => null],
-            'companies' => $companies,
-            'locations' => Location::query()->where('active', true)->whereHas('companies', fn ($q) => $q->whereIn('companies.id', $companies->pluck('id')))->orderBy('name')->pluck('name', 'id')->all(),
+            'filters' => $filters + ['q' => null, 'location' => null, 'category' => null, 'status' => null],
+            'locations' => Location::options($companyId),
             'categories' => ProductCategory::options(),
             'soon' => $soon,
-            'canSeeCosts' => fn (int $companyId) => $this->access->can($request->user(), 'products.costs', $companyId),
+            'canSeeCosts' => $request->user()->can('products.costs'),
         ]);
     }
 
@@ -149,26 +146,25 @@ class StockController extends Controller
     }
 
     /**
-     * Batches that expire within 30, 60 or 90 days (or have expired), across the user's companies.
+     * Batches that expire within 30, 60 or 90 days (or have expired).
      */
     public function expiry(Request $request): View
     {
-        $companies = $this->access->companiesWith($request->user(), 'stock.view');
-        abort_if($companies->isEmpty(), 403);
+        abort_unless($request->user()->can('stock.view'), 403);
         $days = in_array((int) $request->query('days'), [30, 60, 90], true) ? (int) $request->query('days') : 30;
 
         $rows = BatchLevel::query()->where('batch_levels.quantity', '>', 0)
             ->join('stock_batches as sb', 'sb.id', '=', 'batch_levels.batch_id')
-            ->whereIn('sb.company_id', $companies->pluck('id'))
+            ->where('sb.company_id', $this->context->id())
             ->whereNotNull('sb.expiry_date')
             ->where('sb.expiry_date', '<=', now()->addDays($days)->toDateString())
             ->select('batch_levels.*')
-            ->with(['batch.variant.product.units', 'batch.variant.company:id,name', 'location:id,name'])
+            ->with(['batch.variant.product.units', 'location:id,name'])
             ->orderBy('sb.expiry_date')
             ->paginate(50)
             ->withQueryString();
 
-        return view('stock.expiry', ['rows' => $rows, 'days' => $days, 'multiCompany' => $companies->count() > 1]);
+        return view('stock.expiry', ['rows' => $rows, 'days' => $days]);
     }
 
     /**

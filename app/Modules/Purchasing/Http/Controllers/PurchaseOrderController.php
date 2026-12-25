@@ -30,25 +30,23 @@ class PurchaseOrderController extends StockDocumentController
 
     public function index(Request $request): View
     {
-        $companies = $this->visibleCompanies($request);
+        $this->authorizeList($request);
         $filters = $request->validate([
             'status' => ['nullable', Rule::in([...array_keys(PurchaseOrder::STATUSES), 'open'])],
-            'company' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:60'],
         ]);
         $term = trim($filters['q'] ?? '');
 
-        $orders = $this->scopeToCompanies(PurchaseOrder::query(), $companies, $filters['company'] ?? null)
+        $orders = PurchaseOrder::query()->forCurrentCompany()
             ->when($filters['status'] ?? null, fn (Builder $q, $s) => $s === 'open' ? $q->whereIn('status', PurchaseOrder::OPEN) : $q->where('status', $s))
             ->when($term !== '', fn (Builder $q) => $q->where(fn ($q) => $q->where('number', 'like', '%'.addcslashes($term, '%_\\').'%')
                 ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', '%'.addcslashes($term, '%_\\').'%'))))
-            ->with(['supplier:id,name', 'company:id,name', 'location:id,name'])->withCount('lines')
+            ->with(['supplier:id,name', 'location:id,name'])->withCount('lines')
             ->latest('id')->paginate(25)->withQueryString();
 
         return view('purchasing.orders.index', [
             'orders' => $orders,
-            'filters' => $filters + ['status' => null, 'company' => null, 'q' => null],
-            'companies' => $companies,
+            'filters' => $filters + ['status' => null, 'q' => null],
             'canCreate' => $request->user()->can('purchasing.create'),
         ]);
     }

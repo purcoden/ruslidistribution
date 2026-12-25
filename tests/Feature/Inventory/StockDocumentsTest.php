@@ -186,20 +186,35 @@ class StockDocumentsTest extends TestCase
         $adjustment = StockAdjustment::query()->where('number', 'not like', 'T-%')->sole();
 
         $this->as(Role::Administrator, 'FOOD');
-        $this->get(route('stock.adjustments.show', $adjustment))->assertForbidden();
+        $this->get(route('stock.adjustments.show', $adjustment))->assertNotFound();
         $this->get(route('stock.adjustments.index'))->assertOk()->assertDontSee($adjustment->number);
     }
 
-    public function test_warehouse_lists_show_every_company_the_user_can_access(): void
+    public function test_stock_screens_only_show_the_selected_company(): void
     {
-        $user = $this->userWith(['SHOP' => Role::Warehouse, 'FOOD' => Role::Warehouse]);
+        $user = $this->userWith(['SHOP' => Role::Administrator, 'FOOD' => Role::Administrator]);
+        $this->stockIn($this->sku('FOOD', 'KRUPUK'), 'WH', 5, 1);
         $this->actingAs($user)->post(route('company.switch'), ['company_id' => $this->company('SHOP')->id]);
         $this->post(route('stock.adjustments.store'), ['location_id' => $this->location('WH')->id, 'reason' => 'lost', 'lines' => $this->line(-1)]);
-        $number = StockAdjustment::query()->where('number', 'not like', 'T-%')->sole()->number;
+        $adjustment = StockAdjustment::query()->where('number', 'not like', 'T-%')->sole();
+        $this->post(route('stock.transfers.store'), ['from_location_id' => $this->location('WH')->id, 'to_location_id' => $this->location('SHOP')->id, 'lines' => $this->line(1)]);
+        $transfer = StockTransfer::query()->sole();
+        $this->post(route('stock.counts.store'), ['location_id' => $this->location('WH')->id]);
+        $count = StockCount::query()->sole();
+
+        $this->get(route('stock.index'))->assertOk()->assertSee('RICE')->assertDontSee('KRUPUK');
 
         $this->post(route('company.switch'), ['company_id' => $this->company('FOOD')->id]);
-        $this->get(route('stock.adjustments.index'))->assertOk()->assertSee($number)->assertSee('Company');
-        $this->get(route('stock.index'))->assertOk()->assertSee('RICE');
+        // An old link with ?company= doesn't bring the other company back.
+        $this->get(route('stock.index', ['company' => $this->company('SHOP')->id]))->assertOk()->assertSee('KRUPUK')->assertDontSee('RICE');
+        $this->get(route('stock.adjustments.index'))->assertOk()->assertDontSee($adjustment->number);
+        $this->get(route('stock.transfers.index'))->assertOk()->assertDontSee($transfer->number);
+        $this->get(route('stock.counts.index'))->assertOk()->assertDontSee($count->number);
+        foreach ([['stock.card', $this->rice], ['stock.adjustments.show', $adjustment], ['stock.transfers.show', $transfer], ['stock.counts.show', $count]] as [$route, $record]) {
+            $this->get(route($route, $record))->assertNotFound();
+        }
+        $this->post(route('stock.transfers.send', $transfer))->assertNotFound();
+        $this->getJson(route('stock.lookup', ['q' => 'RICE', 'company_id' => $this->company('SHOP')->id]))->assertNotFound();
     }
 
     public function test_stock_pages_render(): void

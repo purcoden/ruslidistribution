@@ -20,19 +20,18 @@ class SupplierReturnController extends StockDocumentController
 
     public function index(Request $request): View
     {
-        $companies = $this->visibleCompanies($request);
-        $filters = $request->validate(['company' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:60']]);
+        $this->authorizeList($request);
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:60']]);
         $term = trim($filters['q'] ?? '');
 
         return view('purchasing.returns.index', [
-            'returns' => $this->scopeToCompanies(SupplierReturn::query(), $companies, $filters['company'] ?? null)
+            'returns' => SupplierReturn::query()->forCurrentCompany()
                 ->when($term !== '', fn (Builder $q) => $q->where(fn ($q) => $q->where('number', 'like', '%'.addcslashes($term, '%_\\').'%')
                     ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', '%'.addcslashes($term, '%_\\').'%'))))
-                ->with(['supplier:id,name', 'company:id,name', 'location:id,name'])->withCount('lines')->latest('id')->paginate(25)->withQueryString(),
-            'filters' => $filters + ['company' => null, 'q' => null, 'status' => null],
-            'companies' => $companies,
+                ->with(['supplier:id,name', 'location:id,name'])->withCount('lines')->latest('id')->paginate(25)->withQueryString(),
+            'filters' => $filters + ['q' => null, 'status' => null],
             'canCreate' => $request->user()->can('purchasing.update'),
-            'canSeeCosts' => fn (int $companyId) => $this->access->can($request->user(), 'products.costs', $companyId),
+            'canSeeCosts' => $request->user()->can('products.costs'),
         ]);
     }
 

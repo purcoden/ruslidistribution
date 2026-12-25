@@ -5,7 +5,6 @@
 @section('content')
 @php
     use App\Support\Money;
-    $multi = $companies->count() > 1;
 @endphp
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -34,8 +33,8 @@
             <x-card-list id="return-cards" label="Supplier returns" :paginator="$returns" everywhere>
                 @foreach ($returns as $r)
                     <x-mobile-card :href="route('purchasing.returns.show', $r)" :title="$r->supplier->name" :subtitle="$r->number.' · '.$r->reasonLabel()"
-                                   :meta="[$multi ? $r->company->name : null, $r->location->name, $r->lines_count.' '.str('line')->plural($r->lines_count), $r->created_at->format('j M Y')]"
-                                   :figure="$canSeeCosts($r->company_id) ? Money::format($r->total_value) : null" />
+                                   :meta="[$r->location->name, $r->lines_count.' '.str('line')->plural($r->lines_count), $r->created_at->format('j M Y')]"
+                                   :figure="$canSeeCosts ? Money::format($r->total_value) : null" />
                 @endforeach
             </x-card-list>
             @if ($returns->hasPages())<div class="hidden border-t border-line px-4 py-3 lg:block">{{ $returns->links() }}</div>@endif
