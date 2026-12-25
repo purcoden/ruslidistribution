@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Store\Models\StoreArticle;
 use App\Modules\Store\Models\StoreTestimonial;
-use App\Modules\Store\Support\StorefrontPresenter;
 use App\Support\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,7 +94,7 @@ class ContentController extends Controller
             'id' => $t->id, 'name' => $t->name, 'location' => $t->location, 'quote' => $t->quote, 'rating' => $t->rating,
             'verified' => (bool) $t->verified_purchase, 'date' => $t->created_at?->toDateString(),
             'productId' => $product ? (string) $product->id : null, 'productName' => $product?->name,
-            'productImage' => $product ? StorefrontPresenter::localUrl($product->photoUrl()) : null,
+            'productImage' => $product?->photoUrl(),
         ];
     }
 
@@ -138,7 +137,7 @@ class ContentController extends Controller
             'title' => $article->title,
             'category' => $article->category,
             'excerpt' => $article->excerpt,
-            'cover' => $article->cover_path ? StorefrontPresenter::localUrl($article->coverUrl()) : null,
+            'cover' => $article->coverUrl(),
             'publishedAt' => $article->published_at?->toIso8601String(),
             'readMinutes' => $article->readMinutes(),
         ] + ($withBody ? ['body' => $article->body] : []);

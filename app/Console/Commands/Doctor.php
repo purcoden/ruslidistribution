@@ -47,7 +47,7 @@ class Doctor extends Command
                 ->where('model_has_roles.model_type', (new User)->getMorphClass())
                 ->where('roles.name', Role::Administrator->value))
             ->exists(), 'warn', 'Ask every administrator to turn on two-factor in Account security.');
-        $checks[] = $this->probe('Public storage is linked (product photos)', fn () => is_dir(public_path('storage')), 'warn', 'Run php artisan storage:link.');
+        $checks[] = $this->probe('Public storage is linked (product photos)', fn () => is_dir(public_path('storage')), 'warn', 'Photos still load, but slower. Run php artisan storage:link.');
         $checks[] = $this->probe('Private storage is writable', function (): bool {
             Storage::disk('local')->put('.doctor', 'ok');
 

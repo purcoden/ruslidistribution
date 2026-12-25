@@ -195,6 +195,11 @@ class ProductTest extends TestCase
         $this->assertCount(2, $product->photos);
         $first = $product->photos[0];
         Storage::disk('public')->assertExists($first->path);
+        // A path, so it loads on any host name, and served by the app when public/storage isn't linked.
+        $this->assertSame('/storage/'.$first->path, config('filesystems.disks.public.url').'/'.$first->path);
+        $this->get('/storage/'.$first->path)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get('/storage/products/none.jpg')->assertNotFound();
+        $this->put('/storage/evil.txt')->assertForbidden();
 
         $this->put(route('products.update', $product), $this->payload([
             'units' => $product->units->map(fn ($u) => ['key' => 'u'.$u->id, 'id' => $u->id, 'name' => $u->name, 'factor' => $u->factor])->all(),

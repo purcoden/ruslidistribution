@@ -22,7 +22,6 @@ use App\Modules\Sales\Support\Receivables;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Modules\Store\Models\StoreTestimonial;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Shapes records the way the web store's React code expects them (resources/storefront/types).
@@ -123,7 +122,7 @@ final class StorefrontPresenter
             'packagingStyle' => $style,
             'accentColor' => $accent,
             'secondaryColor' => $second,
-            'image' => self::localUrl($product->photoUrl()),
+            'image' => $product->photoUrl(),
             // "$4.80 per kg" from the net content, for groceries.
             'unitPrice' => $packQuote ? UnitPrice::label($variant, (float) $packQuote->price) : null,
             'size' => $content && ! ($variant->content_unit === 'ea' && (float) $variant->content_quantity === 1.0) ? $content : null,
@@ -135,7 +134,7 @@ final class StorefrontPresenter
             'productId' => (string) $product->id,
             'productName' => $product->name,
             'options' => (object) ($variant->options ?? []),
-            'images' => $product->photos->map(fn ($photo) => self::localUrl(Storage::disk('public')->url($photo->path)))->values()->all(),
+            'images' => $product->photos->map(fn ($photo) => $photo->url())->values()->all(),
             'dimensions' => ['width' => self::cm($variant->width_cm), 'height' => self::cm($variant->height_cm), 'depth' => self::cm($variant->length_cm)],
             'weightKg' => $variant->weight_kg !== null ? (float) $variant->weight_kg : null,
             'addedAt' => $product->created_at?->toDateString(),
@@ -148,19 +147,6 @@ final class StorefrontPresenter
     private static function cm(mixed $value): ?float
     {
         return $value !== null && (float) $value > 0 ? (float) $value : null;
-    }
-
-    /**
-     * Photos on this app's own disk as a path, so they load whichever host name the shop is opened on.
-     */
-    public static function localUrl(?string $url): ?string
-    {
-        if ($url === null) {
-            return null;
-        }
-        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-
-        return parse_url($url, PHP_URL_HOST) === $appHost ? (parse_url($url, PHP_URL_PATH) ?: $url) : $url;
     }
 
     /**
