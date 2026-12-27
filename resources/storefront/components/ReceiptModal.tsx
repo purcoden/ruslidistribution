@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Check, Copy, FileText, Printer, X } from 'lucide-react';
 import { Order, ShopInfo } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
+import { ReceiptDestinations } from './ShipToSection';
 
 interface ReceiptModalProps {
   order: Order | null;
@@ -135,12 +136,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               </p>
               <p className="text-[#5D7064] mt-0.5">{order.paymentMethod}</p>
               <p className="text-[#5D7064] mt-0.5 line-clamp-2">
-                {order.deliveryAddress}
+                {(order.destinations?.length ?? 0) > 1 ? `${order.destinations!.length} addresses` : order.deliveryAddress}
               </p>
             </div>
           </div>
 
           {/* Items Table */}
+          {(order.destinations?.length ?? 0) > 1 ? <ReceiptDestinations order={order} /> : (
           <div className="border-t border-b border-dashed border-[#D8E0D6] py-3 space-y-2.5">
             {order.items.map((item, idx) => (
               <div
@@ -159,6 +161,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               </div>
             ))}
           </div>
+          )}
 
           {/* Totals */}
           <div className="space-y-1.5 text-sm">

@@ -10,7 +10,7 @@
 
 @section('content')
 <form method="POST" action="{{ $editing ? route('sales.orders.update', $order) : route('sales.orders.store') }}" class="mx-auto flex max-w-4xl flex-col gap-5 pb-40"
-      x-data="orderForm(@js(['urls' => ['customers' => route('sales.customers'), 'items' => route('sales.items'), 'preview' => route('sales.orders.preview')], 'orderId' => $order?->id, 'customer' => $preset, 'lines' => $lines]))"
+      x-data="orderForm(@js(['urls' => ['customers' => route('sales.customers'), 'items' => route('sales.items'), 'preview' => route('sales.orders.preview')], 'orderId' => $order?->id, 'customer' => $preset, 'lines' => $lines, 'destinations' => $order?->destinations->map->only(['id', 'recipient', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'instructions'])->all() ?? []]))"
       @scanned="scanned($event.detail)" @submit="submit($event)" data-no-confirm data-loading-text="Saving…" data-error-title="Check the order">
     @csrf
     @if ($editing) @method('PUT') @endif
@@ -48,7 +48,7 @@
         </div>
 
         <div x-show="customer" x-cloak class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5 sm:col-span-2">
+            <label class="flex flex-col gap-1.5 sm:col-span-2" x-show="!destinations.length">
                 <span class="text-sm font-medium">Deliver to</span>
                 <select name="address_id" x-model="addressId" class="{{ $fieldClass }}">
                     <option value="">No address (collect or add later)</option>
@@ -69,6 +69,37 @@
             </label>
         </div>
     </section>
+
+    @if ($order?->destinations->isNotEmpty())
+        <section class="grid gap-3 rounded-xl border border-line bg-white p-4 sm:p-5" aria-labelledby="to-title">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 id="to-title" class="font-semibold">Deliver to</h2>
+                <button type="button" @click="addDestination()" x-show="destinations.length < 20" class="text-sm font-semibold text-brand-700">Add address</button>
+            </div>
+            <template x-for="(to, index) in destinations" :key="to.key">
+                <fieldset class="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-6">
+                    <legend class="sr-only" x-text="`Address ${index + 1}`"></legend>
+                    <div class="flex items-center justify-between gap-3 sm:col-span-6">
+                        <p class="text-sm font-semibold"><span x-text="`Address ${index + 1}`"></span> <span class="font-normal text-muted" x-text="goesTo(to)"></span></p>
+                        <button type="button" x-show="destinations.length > 1" @click="removeDestination(to)" class="text-sm font-semibold text-red-700">Remove</button>
+                    </div>
+                    @foreach ([
+                        ['recipient', 'Recipient', 'sm:col-span-2', 'required maxlength=120'], ['phone', 'Phone', 'sm:col-span-2', 'type=tel maxlength=30'], ['email', 'Email', 'sm:col-span-2', 'type=email maxlength=190'],
+                        ['address_line', 'Street address', 'sm:col-span-6', 'required maxlength=190'], ['suburb', 'Suburb', 'sm:col-span-3', 'required maxlength=100'], ['state', 'State', 'sm:col-span-1', ''],
+                        ['postcode', 'Postcode', 'sm:col-span-2', 'required maxlength=4 inputmode=numeric'], ['instructions', 'Delivery instructions', 'sm:col-span-6', 'maxlength=255'],
+                    ] as [$name, $label, $span, $attributes])
+                        <label class="flex flex-col gap-1 {{ $span }}"><span class="text-xs text-muted">{{ $label }}</span>
+                            @if ($name === 'state')
+                                <select :name="`destinations[${index}][state]`" x-model="to.state" class="{{ $small }}">@foreach (\App\Support\Enums\AustralianState::cases() as $state)<option>{{ $state->value }}</option>@endforeach</select>
+                            @else
+                                <input :name="`destinations[${index}][{{ $name }}]`" x-model="to.{{ $name }}" autocomplete="off" {!! $attributes !!} class="{{ $small }}">
+                            @endif
+                        </label>
+                    @endforeach
+                </fieldset>
+            </template>
+        </section>
+    @endif
 
     <section x-show="customer" x-cloak class="grid gap-3 rounded-xl border border-line bg-white p-4 sm:p-5" aria-labelledby="items-title">
         <div class="flex items-baseline justify-between gap-3">
@@ -122,6 +153,15 @@
                         <label class="flex flex-col gap-1"><span class="text-xs text-muted">Price ($)</span>
                             <input type="number" :value="edited(line) ? line.price : Number(line.shown).toFixed(2)" @input="line.price = $event.target.value; refreshSoon()" min="0" step="0.01" inputmode="decimal" :class="edited(line) && 'border-amber-400'" class="{{ $small }}"></label>
                     </div>
+                    <template x-if="destinations.length">
+                        <div>
+                            <input type="hidden" :name="`lines[${index}][destination]`" :value="destinationIndex(line)">
+                            <label x-show="destinations.length > 1" class="flex flex-col gap-1"><span class="text-xs text-muted">Goes to</span>
+                                <select x-model="line.destination" @change="refreshSoon()" class="{{ $small }}">
+                                    <template x-for="(to, i) in destinations" :key="to.key"><option :value="to.key" :selected="to.key === line.destination" x-text="`${i + 1}. ${to.recipient || 'New address'}${to.suburb ? ', ' + to.suburb : ''}`"></option></template>
+                                </select></label>
+                        </div>
+                    </template>
                     <div class="flex items-center justify-between gap-3 text-xs text-muted">
                         <span class="min-w-0 truncate"><span x-text="line.note"></span><button type="button" x-show="edited(line)" @click="resetPrice(line)" class="ml-2 font-semibold text-brand-700">Use quoted price</button></span>
                         <span class="shrink-0 text-sm font-semibold tabular-nums text-ink" x-text="line.line_total !== undefined ? money(line.line_total) : ''"></span>

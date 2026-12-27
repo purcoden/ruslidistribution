@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\UnitPrice;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Customers\Models\CustomerAddress;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Inventory\Support\StockLedger;
 use App\Modules\Organization\Models\Company;
@@ -21,6 +22,7 @@ use App\Modules\Sales\Support\PriceResolver;
 use App\Modules\Sales\Support\Receivables;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Modules\Store\Models\StoreTestimonial;
+use App\Support\CompanyContext;
 use Illuminate\Support\Collection;
 
 /**
@@ -203,7 +205,20 @@ final class StorefrontPresenter
             'owing' => Receivables::owed($profile),
             'overdue' => $credit['overdue'],
             'paymentMethods' => collect(self::paymentMethods($orders, $company, $profile))->map(fn ($label, $key) => ['id' => $key, 'label' => $label])->values()->all(),
-            'addresses' => $customer->addresses->map(fn ($a) => ['id' => $a->id, 'label' => $a->label ?: 'Address', 'line' => $a->oneLine(), 'default' => (bool) $a->is_default])->values()->all(),
+            'addresses' => $customer->addresses->map(fn ($a) => self::address($a, $customer))->values()->all(),
+        ];
+    }
+
+    /**
+     * A saved address, with the contact a delivery there would use.
+     *
+     * @return array<string, mixed>
+     */
+    public static function address(CustomerAddress $address, Customer $customer): array
+    {
+        return [
+            'id' => $address->id, 'label' => $address->label ?: 'Address', 'line' => $address->oneLine(), 'default' => (bool) $address->is_default,
+            'recipient' => $address->recipient ?: $customer->name, 'phone' => (string) ($address->phone ?: $customer->phone), 'email' => (string) ($address->email ?: $customer->email),
         ];
     }
 
@@ -279,7 +294,9 @@ final class StorefrontPresenter
      */
     public static function order(SalesOrder $order, Collection $invoices, string $tier, bool $staff = false): array
     {
-        $order->loadMissing(['lines', 'customer', 'deliveryNotes']);
+        $order->loadMissing(['lines', 'destinations', 'customer', 'deliveryNotes']);
+        // Retail shoppers see their order in shelf prices, with GST in them.
+        $withGst = Shop::isRetail() && app(CompanyContext::class)->current()->prices_include_gst;
         $goods = round($order->lines->sum(fn ($l) => (float) $l->net), 2);
         $discount = round($order->lines->whereIn('price_source', ['promo', 'discount'])->sum(fn ($l) => ((float) $l->list_price - (float) $l->unit_price) * (float) $l->quantity), 2);
         $invoice = $invoices->first();
@@ -306,7 +323,12 @@ final class StorefrontPresenter
                 'unitName' => $l->unit_name,
                 'quantity' => (float) $l->quantity,
                 'unitPrice' => (float) $l->unit_price,
-                'lineTotal' => (float) $l->net,
+                'lineTotal' => (float) ($withGst ? $l->total : $l->net),
+                'destinationId' => $l->destination_id,
+            ])->values()->all(),
+            'destinations' => $order->destinations->map(fn ($d) => [
+                'id' => $d->id, 'recipient' => $d->recipient, 'phone' => (string) $d->phone, 'email' => (string) $d->email, 'line' => $d->oneLine(),
+                'instructions' => $d->instructions, 'shippingFee' => round((float) $d->delivery_fee + ($withGst ? (float) $d->delivery_gst : 0), 2), 'status' => self::destinationStatus($order, $d->id),
             ])->values()->all(),
             'subtotal' => round($goods + $discount, 2),
             'tierSavings' => 0,
@@ -314,7 +336,7 @@ final class StorefrontPresenter
             'discountAmount' => $discount,
             'promoCode' => $order->promo_code,
             'ppnAmount' => (float) $order->gst,
-            'shippingFee' => (float) $order->delivery_fee,
+            'shippingFee' => round((float) $order->delivery_fee + ($withGst ? (float) $order->delivery_gst : 0), 2),
             'grandTotal' => (float) $order->total,
             'paymentMethod' => $order->payment_method ? (SalesOrderService::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method) : ($order->channel === 'pos' ? 'Paid at counter' : (string) $order->payment_term_name),
             'deliveryMethod' => $order->channel === 'pos' ? 'Counter sale' : ($order->delivery_method === 'pickup' && Shop::isRetail() ? 'Store pick-up' : CheckoutPricer::DELIVERY_METHODS[$order->delivery_method] ?? 'Delivery'),
@@ -338,6 +360,22 @@ final class StorefrontPresenter
             'cancelled' => 'Cancelled',
             'confirmed' => $order->lines->contains(fn ($l) => (float) $l->shipped_base > 0) ? 'Dispatched' : 'Processing',
             default => $order->channel === 'pos' || ($order->deliveryNotes->isNotEmpty() && $order->deliveryNotes->every(fn ($n) => $n->status === 'delivered')) ? 'Completed' : 'Dispatched',
+        };
+    }
+
+    /** How far the goods for one address of an open or completed order are. */
+    private static function destinationStatus(SalesOrder $order, int $destinationId): ?string
+    {
+        if (! in_array($order->status, ['confirmed', 'completed'], true)) {
+            return null;
+        }
+        $lines = $order->lines->where('destination_id', $destinationId);
+        $notes = $order->deliveryNotes->where('destination_id', $destinationId);
+
+        return match (true) {
+            $notes->isEmpty() => 'Processing',
+            $lines->every(fn ($l) => $l->remainingBase() <= 0) && $notes->every(fn ($n) => $n->status === 'delivered') => 'Delivered',
+            default => 'Dispatched',
         };
     }
 

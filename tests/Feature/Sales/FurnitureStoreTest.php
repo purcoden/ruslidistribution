@@ -139,8 +139,8 @@ class FurnitureStoreTest extends TestCase
         // Prices include GST: 2 × $499 + $55 delivery.
         $this->postJson(route('furniture.api.quote'), $items + ['deliveryMethod' => 'delivery'])->assertOk()->assertJsonPath('totals.grandTotal', 1053);
 
-        $this->postJson(route('furniture.api.checkout'), $items + ['deliveryMethod' => 'delivery', 'paymentMethod' => 'account', 'addressId' => $address])->assertJsonValidationErrors('paymentMethod');
-        $res = $this->postJson(route('furniture.api.checkout'), $items + ['deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'addressId' => $address, 'phone' => '0400 111 222'])->assertOk();
+        $this->postJson(route('furniture.api.checkout'), $items + ['deliveryMethod' => 'delivery', 'paymentMethod' => 'account', 'destinations' => [['addressId' => $address]]])->assertJsonValidationErrors('paymentMethod');
+        $res = $this->postJson(route('furniture.api.checkout'), $items + ['deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'destinations' => [['addressId' => $address]], 'phone' => '0400 111 222'])->assertOk();
 
         $order = SalesOrder::query()->firstOrFail();
         $this->assertSame($this->company('FURN')->id, $order->company_id);

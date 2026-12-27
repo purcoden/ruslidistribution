@@ -57,6 +57,9 @@ export interface RegisterInput {
 
 export interface AddressInput {
   label: string;
+  recipient: string;
+  phone: string;
+  email: string;
   address: string;
   suburb: string;
   state: string;
@@ -145,6 +148,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   // New delivery address form
   const [editingAddress, setEditingAddress] = useState(false);
   const [addrLabel, setAddrLabel] = useState('');
+  const [addrRecipient, setAddrRecipient] = useState('');
+  const [addrPhone, setAddrPhone] = useState('');
+  const [addrEmail, setAddrEmail] = useState('');
   const [addrStreet, setAddrStreet] = useState('');
   const [addrSuburb, setAddrSuburb] = useState('');
   const [addrState, setAddrState] = useState('NSW');
@@ -191,6 +197,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
 
   const resetAddressForm = () => {
     setAddrLabel('');
+    setAddrRecipient('');
+    setAddrPhone('');
+    setAddrEmail('');
     setAddrStreet('');
     setAddrSuburb('');
     setAddrState('NSW');
@@ -203,7 +212,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
     if (busy) return;
     setBusy(true);
     try {
-      await onAddAddress({ label: addrLabel.trim(), address: addrStreet.trim(), suburb: addrSuburb.trim(), state: addrState, postcode: addrPostcode.trim() });
+      await onAddAddress({ label: addrLabel.trim(), recipient: addrRecipient.trim(), phone: addrPhone.trim(), email: addrEmail.trim(), address: addrStreet.trim(), suburb: addrSuburb.trim(), state: addrState, postcode: addrPostcode.trim() });
       setEditingAddress(false);
       resetAddressForm();
       setAddressSavedMsg('Address added. You can choose it at checkout.');
@@ -878,6 +887,51 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                           {addrErrors.address && <p className="text-xs text-[#DC2626] mt-1">{addrErrors.address}</p>}
                         </div>
                       </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label htmlFor="woo-addr-recipient" className="block text-xs font-semibold text-[#102A1C] mb-1">
+                            Recipient
+                          </label>
+                          <input
+                            id="woo-addr-recipient"
+                            value={addrRecipient}
+                            onChange={(e) => setAddrRecipient(e.target.value)}
+                            placeholder={currentUser.storeName}
+                            maxLength={120}
+                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6] bg-white focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
+                          />
+                          {addrErrors.recipient && <p className="text-xs text-[#DC2626] mt-1">{addrErrors.recipient}</p>}
+                        </div>
+                        <div>
+                          <label htmlFor="woo-addr-phone" className="block text-xs font-semibold text-[#102A1C] mb-1">
+                            Phone
+                          </label>
+                          <input
+                            id="woo-addr-phone"
+                            value={addrPhone}
+                            onChange={(e) => setAddrPhone(e.target.value)}
+                            type="tel"
+                            placeholder={currentUser.phone}
+                            maxLength={30}
+                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6] bg-white focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
+                          />
+                          {addrErrors.phone && <p className="text-xs text-[#DC2626] mt-1">{addrErrors.phone}</p>}
+                        </div>
+                        <div>
+                          <label htmlFor="woo-addr-email" className="block text-xs font-semibold text-[#102A1C] mb-1">
+                            Email
+                          </label>
+                          <input
+                            id="woo-addr-email"
+                            value={addrEmail}
+                            onChange={(e) => setAddrEmail(e.target.value)}
+                            type="email"
+                            maxLength={190}
+                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6] bg-white focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
+                          />
+                          {addrErrors.email && <p className="text-xs text-[#DC2626] mt-1">{addrErrors.email}</p>}
+                        </div>
+                      </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div className="col-span-2">
                           <label htmlFor="woo-addr-suburb" className="block text-xs font-semibold text-[#102A1C] mb-1">
@@ -958,8 +1012,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                             )}
                           </div>
                           <address className="not-italic text-xs sm:text-sm text-[#4F6356] leading-relaxed">
-                            <p className="font-semibold text-[#102A1C]">{currentUser.storeName}</p>
+                            <p className="font-semibold text-[#102A1C]">{address.recipient}</p>
                             <p>{address.line}</p>
+                            <p className="break-words">{[address.phone, address.email].filter(Boolean).join(' · ')}</p>
                           </address>
                         </div>
                       ))}

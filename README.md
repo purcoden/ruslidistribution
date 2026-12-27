@@ -46,6 +46,9 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Import: products (variants, units, barcodes, categories, brands), suppliers and customers from an .xlsx or .csv
   template, with a preview of every problem per row and all-or-nothing saving.
 - Daily low-stock and weekly expiry summaries in the notification bell.
+- Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): at checkout each item, or part of its
+  quantity, goes to its own recipient (name, phone, email, address). Every address pays its own delivery fee (free delivery
+  is judged per address) and gets its own delivery note and invoice. Quantity prices still go by the whole order.
 - Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
   the server, stock held for open orders, approval when over the credit limit, on hold or priced below cost, and a
   confirmation PDF. Roles Sales, Finance and Cashier are included.

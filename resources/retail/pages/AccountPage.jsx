@@ -7,6 +7,7 @@ import { initials, money, plural, shortDate } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { AddressForm } from './CheckoutPage';
+import { OrderDestinations } from '../components/ShipTo';
 
 const TABS = [
   { id: 'orders', label: 'My orders', icon: Package },
@@ -117,7 +118,7 @@ function Orders() {
                 {order.items.slice(0, 3).map((item) => {
                   const found = variants.get(item.productId);
                   return (
-                    <div key={item.productId} className="size-12 overflow-hidden rounded-xl bg-sand ring-2 ring-white">
+                    <div key={`${item.productId}-${item.destinationId}`} className="size-12 overflow-hidden rounded-xl bg-sand ring-2 ring-white">
                       <ProductImage src={found?.product.images[0]} alt="" name={found?.product.name} category={found?.product.category} />
                     </div>
                   );
@@ -137,19 +138,23 @@ function Orders() {
             </button>
             {expanded ? (
               <div className="border-t border-line bg-cream/60 p-4 text-sm md:p-5">
-                <ul className="space-y-2">
-                  {order.items.map((item) => (
-                    <li key={`${item.productId}-${item.unit}`} className="flex justify-between gap-4">
-                      <span>
-                        {item.quantity} × {item.name}
-                      </span>
-                      <span className="font-semibold tabular-nums">{money(item.lineTotal)}</span>
-                    </li>
-                  ))}
-                </ul>
+                {order.destinations.length > 1 ? (
+                  <OrderDestinations order={order} money={money} />
+                ) : (
+                  <ul className="space-y-2">
+                    {order.items.map((item) => (
+                      <li key={`${item.productId}-${item.unit}`} className="flex justify-between gap-4">
+                        <span>
+                          {item.quantity} × {item.name}
+                        </span>
+                        <span className="font-semibold tabular-nums">{money(item.lineTotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 sm:grid-cols-2">
                   <div><dt className="inline text-muted">Payment: </dt><dd className="inline font-semibold">{order.paymentMethod}</dd></div>
-                  <div><dt className="inline text-muted">{order.deliveryMethod}: </dt><dd className="inline font-semibold">{order.deliveryAddress}</dd></div>
+                  <div><dt className="inline text-muted">{order.deliveryMethod}: </dt><dd className="inline font-semibold">{order.destinations.length > 1 ? `${order.destinations.length} addresses` : order.deliveryAddress}</dd></div>
                   {order.shippingFee ? <div><dt className="inline text-muted">Shipping: </dt><dd className="inline font-semibold">{money(order.shippingFee)}</dd></div> : null}
                   {order.discountAmount ? <div><dt className="inline text-muted">Discount: </dt><dd className="inline font-semibold">− {money(order.discountAmount)}{order.promoCode ? ` (${order.promoCode})` : ''}</dd></div> : null}
                 </dl>
@@ -186,7 +191,9 @@ function Addresses() {
                 <MapPin className="size-4 text-brand-700" aria-hidden="true" /> {a.label}
                 {a.default ? <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-muted">Default</span> : null}
               </p>
-              <p className="mt-1 text-sm text-muted">{a.line}</p>
+              <p className="mt-1 text-sm">{a.recipient}</p>
+              <p className="text-sm text-muted">{a.line}</p>
+              <p className="break-words text-sm text-muted">{[a.phone, a.email].filter(Boolean).join(' · ')}</p>
             </li>
           ))}
         </ul>

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['company_id', 'label', 'recipient', 'phone', 'address_line', 'suburb', 'state', 'postcode', 'instructions', 'is_default'])]
+#[Fillable(['company_id', 'label', 'recipient', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'instructions', 'is_default'])]
 class CustomerAddress extends Model
 {
     use BelongsToCompany;

@@ -128,7 +128,7 @@ class StaffController extends Controller
     public function orders(Request $request): JsonResponse
     {
         $this->staff->authorize($request, 'orders.view');
-        $orders = SalesOrder::query()->forCurrentCompany()->with(['lines', 'customer', 'deliveryNotes'])->latest('id')->limit(150)->get();
+        $orders = SalesOrder::query()->forCurrentCompany()->with(['lines', 'destinations', 'customer', 'deliveryNotes'])->latest('id')->limit(150)->get();
         $invoices = Invoice::query()->forCurrentCompany()->where('type', 'invoice')->whereIn('sales_order_id', $orders->modelKeys())->get()->groupBy('sales_order_id');
 
         return response()->json(['orders' => $orders->map(fn ($o) => StorefrontPresenter::order($o, $invoices[$o->id] ?? collect(), 'retail', true))->values()]);

@@ -23,8 +23,9 @@
     <td class="half" style="text-align:right"><h1>Delivery note</h1><strong>{{ $note->number }}</strong><br><span class="muted">{{ $note->dispatched_at->format('d/m/Y') }} · order {{ $note->order->number }}</span></td>
 </tr></table>
 <table style="margin-bottom:6mm"><tr>
-    <td class="half"><span class="muted">Deliver to</span><br><strong>{{ $note->customer?->name ?? 'Walk-in customer' }}</strong><br>{{ $note->delivery_address }}</td>
-    <td class="half"><span class="muted">From</span> {{ $note->location->name }}@if ($note->order->customer_reference)<br><span class="muted">Your PO</span> {{ $note->order->customer_reference }}@endif @if ($note->notes)<br><span class="muted">Note</span> {{ $note->notes }}@endif</td>
+    <td class="half"><span class="muted">Deliver to</span><br>@if ($to = $note->destination)<strong>{{ $to->recipient }}</strong><br>{{ $to->address_line }}<br>{{ $to->place() }}@if ($to->phone)<br>Phone {{ $to->phone }}@endif @if ($to->email)<br>{{ $to->email }}@endif @if ($to->instructions)<br><span class="muted">{{ $to->instructions }}</span>@endif
+        @else<strong>{{ $note->customer?->name ?? 'Walk-in customer' }}</strong><br>{{ $note->delivery_address }}@endif</td>
+    <td class="half"><span class="muted">From</span> {{ $note->location->name }}@if ($note->destination && $note->customer && $note->destination->recipient !== $note->customer->name)<br><span class="muted">Ordered by</span> {{ $note->customer->name }}@endif @if ($note->order->customer_reference)<br><span class="muted">Your PO</span> {{ $note->order->customer_reference }}@endif @if ($note->notes)<br><span class="muted">Note</span> {{ $note->notes }}@endif</td>
 </tr></table>
 <table>
     <thead><tr><th>Item</th><th>SKU</th><th class="r">Quantity</th><th>Unit</th></tr></thead>

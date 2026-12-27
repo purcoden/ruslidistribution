@@ -10,8 +10,31 @@
     <header>
         <a href="{{ route('sales.orders.show', $order) }}" class="text-sm text-muted underline">← {{ $order->number }}</a>
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Dispatch {{ $order->number }}</h1>
-        <p class="text-muted">{{ $order->customer?->name }}{{ $order->delivery_address ? ' · '.$order->delivery_address : '' }}</p>
+        <p class="text-muted">{{ $order->customer?->name }}{{ ! $destination && $order->delivery_address ? ' · '.$order->delivery_address : '' }}</p>
     </header>
+
+    @if ($waiting->count() > 1)
+        <nav class="grid gap-2" aria-label="Addresses still to send">
+            <p class="text-sm text-muted">This order goes to {{ $order->destinations->count() }} addresses. Each one gets its own delivery note and invoice.</p>
+            <div class="flex flex-wrap gap-2">
+                @foreach ($waiting as $d)
+                    <a href="{{ route('sales.orders.dispatch', [$order, 'destination' => $d->id, 'location' => $location?->id]) }}" @if ($d->is($destination)) aria-current="true" @endif
+                       @class(['flex min-h-11 flex-col justify-center rounded-lg border px-3.5 py-1.5 text-sm', 'border-brand-600 bg-brand-50' => $d->is($destination), 'border-line bg-white hover:bg-canvas' => ! $d->is($destination)])>
+                        <span class="font-semibold">{{ $d->recipient }}</span><span class="text-xs text-muted">{{ $d->place() }}</span></a>
+                @endforeach
+            </div>
+        </nav>
+    @endif
+
+    @if ($destination)
+        <section class="rounded-xl border border-line bg-white p-4 text-sm" aria-labelledby="to-title">
+            <h2 id="to-title" class="text-muted">Deliver to</h2>
+            <p class="font-semibold">{{ $destination->recipient }}</p>
+            <p>{{ $destination->oneLine() }}</p>
+            @if ($destination->contact())<p class="text-muted">{{ $destination->contact() }}</p>@endif
+            @if ($destination->instructions)<p class="text-muted">{{ $destination->instructions }}</p>@endif
+        </section>
+    @endif
 
     @if ($locations->isEmpty())
         <p class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">No location holds stock for {{ $activeCompany->name }}.</p>
@@ -31,7 +54,7 @@
                 <span class="text-xs text-muted">Earliest expiry first</span>
             </div>
             <ul class="divide-y divide-line">
-                @foreach ($order->lines as $line)
+                @foreach ($lines as $line)
                     @php($left = $line->remainingBase() / $line->unit_factor)
                     @php($here = (float) ($stock[$line->variant_id] ?? 0))
                     @if ($left > 0)
@@ -62,5 +85,5 @@
         </div>
     @endif
 </form>
-<form id="pick-location" method="GET" action="{{ route('sales.orders.dispatch', $order) }}"></form>
+<form id="pick-location" method="GET" action="{{ route('sales.orders.dispatch', $order) }}">@if ($destination)<input type="hidden" name="destination" value="{{ $destination->id }}">@endif</form>
 @endsection

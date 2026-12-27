@@ -19,6 +19,7 @@
             <x-field name="recipient" label="Recipient" required :value="$address?->recipient ?? ($customer->contact_name ?: $customer->name)" maxlength="120" />
             <x-field name="phone" label="Phone" type="tel" :value="$address?->phone ?? $customer->phone" maxlength="30" />
         </div>
+        <x-field name="email" label="Email" type="email" :value="$address?->email" maxlength="190" />
         <x-field name="address_line" label="Street address" required :value="$address?->address_line" maxlength="190" autocomplete="off" />
         <div class="grid grid-cols-[1fr_6rem_6rem] gap-3">
             <x-field name="suburb" label="Suburb" required :value="$address?->suburb" maxlength="100" autocomplete="off" />

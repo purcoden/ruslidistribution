@@ -65,7 +65,7 @@ class GroceryStoreTest extends TestCase
 
         $address = $this->postJson(route('grocery.api.account.addresses'), ['label' => 'Home', 'address' => '1 Test St', 'suburb' => 'Hornsby', 'state' => 'NSW', 'postcode' => '2077'])->json('id');
         $items = ['items' => [['productId' => $this->milk->id, 'unit' => 'pack', 'quantity' => 2]]];
-        $this->postJson(route('grocery.api.checkout'), $items + ['deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'addressId' => $address, 'phone' => '0400 222 333'])->assertOk();
+        $this->postJson(route('grocery.api.checkout'), $items + ['deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'destinations' => [['addressId' => $address]], 'phone' => '0400 222 333'])->assertOk();
 
         $order = SalesOrder::query()->firstOrFail();
         $this->assertSame([$this->company('SHOP')->id, 'web'], [$order->company_id, $order->channel]);

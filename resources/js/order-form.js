@@ -15,7 +15,9 @@ export default (config) => ({
     customerQuery: '',
     customers: [],
     addressId: String(config.customer?.order?.address_id ?? ''),
-    lines: (config.lines ?? []).map((l) => ({ key: ++seq, ...l, unit_id: String(l.unit_id ?? ''), price: l.edited ? String(l.price) : '', shown: Number(l.price) })),
+    // Orders from the web stores can go to several addresses; each line names the one it goes to by key.
+    destinations: (config.destinations ?? []).map((d) => ({ ...d, key: String(d.id) })),
+    lines: (config.lines ?? []).map((l) => ({ key: ++seq, ...l, unit_id: String(l.unit_id ?? ''), price: l.edited ? String(l.price) : '', shown: Number(l.price), destination: String(l.destination ?? '') })),
     query: '',
     results: [],
     searching: false,
@@ -114,7 +116,7 @@ export default (config) => ({
         if (same) {
             same.quantity = Number(same.quantity) + 1;
         } else {
-            this.lines.push({ key: ++seq, ...item, unit_id: String(item.unit_id ?? ''), quantity: 1, price: '', shown: item.price, note: '' });
+            this.lines.push({ key: ++seq, ...item, unit_id: String(item.unit_id ?? ''), quantity: 1, price: '', shown: item.price, note: '', destination: this.destinations[0]?.key ?? '' });
         }
         this.refreshSoon();
         this.$nextTick(() => this.$refs.query?.focus());
@@ -122,6 +124,25 @@ export default (config) => ({
 
     remove(line) {
         this.lines = this.lines.filter((l) => l.key !== line.key);
+        this.refreshSoon();
+    },
+
+    destinationIndex(line) {
+        return Math.max(0, this.destinations.findIndex((d) => d.key === line.destination));
+    },
+
+    goesTo(destination) {
+        const count = this.lines.filter((l) => l.destination === destination.key).length;
+        return count ? `· ${count} ${count === 1 ? 'line' : 'lines'}` : '· no items, won’t be kept';
+    },
+
+    addDestination() {
+        this.destinations.push({ key: `new-${++seq}`, recipient: '', phone: '', email: '', address_line: '', suburb: '', state: 'NSW', postcode: '', instructions: '' });
+    },
+
+    removeDestination(destination) {
+        this.destinations = this.destinations.filter((d) => d.key !== destination.key);
+        for (const line of this.lines) if (line.destination === destination.key) line.destination = this.destinations[0].key;
         this.refreshSoon();
     },
 
@@ -144,7 +165,7 @@ export default (config) => ({
         const payload = {
             customer_id: this.customer.id,
             order_id: this.orderId,
-            lines: this.lines.map((l) => ({ variant_id: l.variant_id, unit_id: l.unit_id || null, quantity: l.quantity, price: l.price === '' ? null : l.price })),
+            lines: this.lines.map((l) => ({ variant_id: l.variant_id, unit_id: l.unit_id || null, quantity: l.quantity, price: l.price === '' ? null : l.price, destination: this.destinationIndex(l) })),
         };
         this.busy = true;
         try {

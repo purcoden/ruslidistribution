@@ -100,7 +100,7 @@ final class PosService
             $entries = [];
             foreach ($priced['lines'] as $i => $line) {
                 $variant = $line['variant_id'];
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price'])->all() + ['sort' => $i, 'shipped_base' => $line['quantity_base']]));
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price', 'destination'])->all() + ['sort' => $i, 'shipped_base' => $line['quantity_base']]));
                 $entries[] = new StockEntry(ProductVariant::query()->findOrFail($variant), $location->id, -$line['quantity_base'], null, null, false, "POS {$number}");
             }
             $this->ledger->post('sale', $order, $number, $entries);

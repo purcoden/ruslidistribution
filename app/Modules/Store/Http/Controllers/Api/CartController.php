@@ -8,6 +8,7 @@ use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Modules\Store\Http\Controllers\Api\Concerns\UsesCustomer;
 use App\Modules\Store\Support\CartLines;
+use App\Modules\Store\Support\ShipTo;
 use App\Modules\Store\Support\StorefrontPresenter;
 use App\Support\CompanyContext;
 use Illuminate\Http\JsonResponse;
@@ -50,20 +51,18 @@ class CartController extends Controller
             'promoCode' => ['nullable', 'string', 'max:30'],
             'deliveryMethod' => ['required', Rule::in(array_keys(CheckoutPricer::DELIVERY_METHODS))],
             'paymentMethod' => ['required', Rule::in(array_keys(StorefrontPresenter::paymentMethods($this->orders, $company, $profile)))],
-            'addressId' => ['nullable', 'integer', Rule::exists('customer_addresses', 'id')->where('customer_id', $profile->customer_id)->where('company_id', $company->id)],
-            // A delivery goes to a saved address or to one typed at checkout.
-            'address' => [Rule::requiredIf(fn () => $request->input('deliveryMethod') === 'delivery' && ! $request->filled('addressId')), 'nullable', 'string', 'max:250'],
             'phone' => ['nullable', 'string', 'max:30'],
             'deliveryDate' => ['nullable', 'date', 'after_or_equal:tomorrow'],
             'reference' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        ] + ShipTo::rules($company->id, $profile->customer_id), ShipTo::messages());
+        $deliver = $data['deliveryMethod'] === 'delivery';
+        $destinations = $deliver ? ShipTo::resolve($profile->customer, $data['destinations'], $data['items'], $data['phone'] ?? null) : [];
 
         $order = $this->orders->save($company, null, [
             'customer' => $profile->customer,
             'delivery_date' => $data['deliveryDate'] ?? null,
-            'address_id' => $data['deliveryMethod'] === 'delivery' ? ($data['addressId'] ?? null) : null,
-            'delivery_address_text' => $data['deliveryMethod'] === 'delivery' && empty($data['addressId']) ? ($data['address'] ?? null) : null,
+            'destinations' => $destinations,
             'delivery_instructions' => ($data['phone'] ?? null) ? 'Contact '.$data['phone'] : null,
             'customer_reference' => $data['reference'] ?? null,
             'notes' => $data['notes'] ?? null,
@@ -72,6 +71,9 @@ class CartController extends Controller
             'payment_method' => $data['paymentMethod'],
             'promo_code' => $data['promoCode'] ?? null,
         ], CartLines::toOrderLines($company->id, $data['items']), null);
+        if ($deliver) {
+            ShipTo::remember($profile->customer, $company->id, $data['destinations'], $destinations);
+        }
 
         return response()->json(['order' => StorefrontPresenter::order($order->fresh(), Invoice::query()->whereRaw('0 = 1')->get(), StorefrontPresenter::tier($profile))]);
     }

@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Dispatching an order: stock leaves the chosen location (earliest expiry first), the order's reserved
- * quantity is reduced, and the tax invoice is raised for exactly what left.
+ * quantity is reduced, and the tax invoice is raised for exactly what left. One delivery note goes to one address.
  */
 final class DeliveryService
 {
@@ -42,7 +42,7 @@ final class DeliveryService
         }
 
         $result = DB::transaction(function () use ($company, $order, $location, $quantities, $notes, $user) {
-            $order = SalesOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail()->load('lines.variant.product');
+            $order = SalesOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail()->load(['lines.variant.product', 'destinations']);
 
             if ($order->status !== 'confirmed') {
                 throw ValidationException::withMessages(['order' => "{$order->number} is {$order->statusLabel()} and can't be dispatched."]);
@@ -70,9 +70,16 @@ final class DeliveryService
                 throw ValidationException::withMessages(['quantities' => 'Enter a quantity to send on at least one line.']);
             }
 
+            $stops = collect($send)->map(fn ($s) => $s[0]->destination_id)->unique();
+            if ($stops->count() > 1) {
+                throw ValidationException::withMessages(['quantities' => 'These items go to different addresses. Dispatch each address on its own.']);
+            }
+            $stop = $order->destinations->firstWhere('id', $stops->first());
+
             $note = DeliveryNote::query()->create([
+                'destination_id' => $stop?->id,
                 'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'DN'), 'sales_order_id' => $order->id, 'customer_id' => $order->customer_id,
-                'location_id' => $location->id, 'status' => 'dispatched', 'delivery_address' => $order->delivery_address, 'notes' => $notes ?: null,
+                'location_id' => $location->id, 'status' => 'dispatched', 'delivery_address' => $stop ? mb_substr($stop->recipient.' · '.$stop->oneLine(), 0, 300) : $order->delivery_address, 'notes' => $notes ?: null,
                 'dispatched_by' => $user->id, 'dispatched_at' => now(),
             ]);
 

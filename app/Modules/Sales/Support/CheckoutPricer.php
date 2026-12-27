@@ -9,7 +9,8 @@ use App\Modules\Settings\Models\TaxCode;
 
 /**
  * Prices a whole order: lines (with a promo code or counter discount) plus the delivery fee.
- * Totals include the fee and its GST.
+ * Totals include the fee and its GST. Every address is a delivery of its own: it pays the fee unless the
+ * goods going there reach the free delivery amount.
  */
 final class CheckoutPricer
 {
@@ -47,7 +48,14 @@ final class CheckoutPricer
         $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, true, $percent, $source, $note);
 
         $method = array_key_exists($options['delivery_method'] ?? '', self::DELIVERY_METHODS) ? $options['delivery_method'] : 'delivery';
-        [$feeNet, $feeGst] = $this->deliveryFee($company, $method, $priced['subtotal']);
+        $deliveries = collect($priced['lines'])->groupBy('destination')->sortKeys()->map(function ($lines) use ($company, $method) {
+            $goods = round($lines->sum('net'), 2);
+            [$fee, $gst] = $this->deliveryFee($company, $method, $goods);
+
+            return ['goods' => $goods, 'fee' => $fee, 'gst' => $gst];
+        })->all();
+        $feeNet = round(array_sum(array_column($deliveries, 'fee')), 2);
+        $feeGst = round(array_sum(array_column($deliveries, 'gst')), 2);
 
         return array_merge($priced, [
             'goods_subtotal' => $priced['subtotal'],
@@ -57,6 +65,7 @@ final class CheckoutPricer
             'delivery_method' => $method,
             'delivery_fee' => $feeNet,
             'delivery_gst' => $feeGst,
+            'deliveries' => $deliveries,
             'discount_percent' => $percent,
             'promo' => $code === '' ? null : ['code' => $code, 'valid' => $promo !== null, 'label' => $promo?->label(), 'error' => $promoError, 'model' => $promo],
         ]);

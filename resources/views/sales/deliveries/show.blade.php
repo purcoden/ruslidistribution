@@ -21,7 +21,7 @@
         <div><dt class="text-muted">Dispatched</dt><dd class="font-medium">{{ $note->dispatched_at->format('d/m/Y H:i') }} · {{ $note->dispatcher?->name }}</dd></div>
         <div><dt class="text-muted">From</dt><dd class="font-medium">{{ $note->location->name }}</dd></div>
         <div><dt class="text-muted">Delivered</dt><dd class="font-medium">{{ $note->delivered_at ? $note->delivered_at->format('d/m/Y H:i').($note->received_by ? ' · '.$note->received_by : '') : '—' }}</dd></div>
-        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">{{ $note->delivery_address ?? '—' }}</dd></div>
+        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">{{ $note->delivery_address ?? '—' }}@if ($note->destination?->contact())<span class="block font-normal text-muted">{{ $note->destination->contact() }}</span>@endif @if ($note->destination?->instructions)<span class="block font-normal text-muted">{{ $note->destination->instructions }}</span>@endif</dd></div>
         @if ($note->notes)<div class="col-span-2 sm:col-span-3"><dt class="text-muted">Note</dt><dd>{{ $note->notes }}</dd></div>@endif
     </dl>
 

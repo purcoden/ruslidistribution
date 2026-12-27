@@ -121,6 +121,7 @@ class CustomerAddressController extends Controller
             'label' => ['nullable', 'string', 'max:40'],
             'recipient' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +()\-]+$/'],
+            'email' => ['nullable', 'email', 'max:190'],
             'address_line' => ['required', 'string', 'max:190'],
             'suburb' => ['required', 'string', 'max:100'],
             'state' => ['required', Rule::enum(AustralianState::class)],

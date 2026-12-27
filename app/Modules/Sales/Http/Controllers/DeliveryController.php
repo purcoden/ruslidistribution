@@ -44,14 +44,22 @@ class DeliveryController extends Controller
     public function create(Request $request, SalesOrder $order): View
     {
         abort_unless($request->user()->can('deliveries.create'), 403);
-        $order->abortUnlessInCurrentCompany()->load('lines.variant.product', 'customer');
+        $order->abortUnlessInCurrentCompany()->load('lines.variant.product', 'customer', 'destinations');
         abort_unless($order->status === 'confirmed', 403);
+
+        // One delivery note goes to one address: pick which, starting with the first that still waits for goods.
+        $waiting = $order->destinations->filter(fn ($d) => $order->lines->where('destination_id', $d->id)->contains(fn ($l) => $l->remainingBase() > 0))->values();
+        $destination = $waiting->firstWhere('id', $request->integer('destination')) ?? $waiting->first();
+        $lines = $destination ? $order->lines->where('destination_id', $destination->id)->values() : $order->lines;
 
         $locations = Location::query()->forCompany($this->context->id())->get();
         $location = $locations->firstWhere('id', $request->integer('location')) ?? $locations->first();
         $stock = $location ? StockLevel::query()->where('location_id', $location->id)->whereIn('variant_id', $order->lines->pluck('variant_id'))->pluck('quantity', 'variant_id') : collect();
 
-        return view('sales.deliveries.dispatch', ['order' => $order, 'locations' => $locations, 'location' => $location, 'stock' => $stock]);
+        return view('sales.deliveries.dispatch', [
+            'order' => $order, 'lines' => $lines, 'destination' => $destination, 'waiting' => $waiting,
+            'locations' => $locations, 'location' => $location, 'stock' => $stock,
+        ]);
     }
 
     public function store(Request $request, SalesOrder $order): RedirectResponse
@@ -68,13 +76,16 @@ class DeliveryController extends Controller
         $location = Location::query()->findOrFail($data['location_id']);
         $done = $this->service->dispatch($this->context->current(), $order, $location, $data['quantities'], $data['notes'] ?? null, $request->user());
 
-        return to_route('sales.deliveries.show', $done['note'])->with('status', "{$done['note']->number} dispatched. Invoice {$done['invoice']->number} issued for {$done['invoice']->total}.");
+        $left = $order->fresh('lines')->lines->filter(fn ($l) => $l->destination_id && $l->destination_id !== $done['note']->destination_id && $l->remainingBase() > 0)->unique('destination_id')->count();
+
+        return to_route('sales.deliveries.show', $done['note'])->with('status', "{$done['note']->number} dispatched. Invoice {$done['invoice']->number} issued for {$done['invoice']->total}."
+            .($left ? " {$left} more ".($left === 1 ? 'address is' : 'addresses are').' still waiting for goods.' : ''));
     }
 
     public function show(Request $request, DeliveryNote $note): View
     {
         abort_unless($request->user()->can('deliveries.view'), 403);
-        $note->abortUnlessInCurrentCompany()->load(['lines', 'order', 'customer', 'location', 'dispatcher:id,name', 'invoice']);
+        $note->abortUnlessInCurrentCompany()->load(['lines', 'order', 'customer', 'destination', 'location', 'dispatcher:id,name', 'invoice']);
 
         return view('sales.deliveries.show', ['note' => $note, 'canComplete' => $note->status === 'dispatched' && $request->user()->can('deliveries.create')]);
     }
@@ -92,7 +103,7 @@ class DeliveryController extends Controller
     public function pdf(Request $request, DeliveryNote $note)
     {
         abort_unless($request->user()->can('deliveries.view'), 403);
-        $note->abortUnlessInCurrentCompany()->load(['lines', 'order', 'customer', 'location']);
+        $note->abortUnlessInCurrentCompany()->load(['lines', 'order', 'customer', 'destination', 'location']);
 
         return Pdf::loadView('sales.deliveries.pdf', ['note' => $note, 'company' => $this->context->current()])->setPaper('a4')->stream("Delivery {$note->number}.pdf");
     }

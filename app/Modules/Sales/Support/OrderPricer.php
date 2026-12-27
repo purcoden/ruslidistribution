@@ -34,6 +34,14 @@ final class OrderPricer
             ->with(['product.units', 'product.taxCode'])->get()->keyBy('id');
         $availability = Availability::for($company->id, $ids, $exceptOrderId);
 
+        // Quantity prices go by the whole order: an item split over two addresses still earns its volume price.
+        $ordered = [];
+        foreach ($input as $row) {
+            if (($variant = $variants->get((int) ($row['variant_id'] ?? 0))) && ($unit = $this->unit($variant, $row['unit_id'] ?? null))) {
+                $ordered[$unit->id][$variant->id] = ($ordered[$unit->id][$variant->id] ?? 0) + max(0, round((float) ($row['quantity'] ?? 0), 3));
+            }
+        }
+
         $lines = [];
         $errors = [];
         $belowCost = [];
@@ -65,7 +73,7 @@ final class OrderPricer
                 continue;
             }
 
-            $quote = $this->resolver->quote($variant, $unit, $profile, null, max(0.001, $quantity));
+            $quote = $this->resolver->quote($variant, $unit, $profile, null, max(0.001, $ordered[$unit->id][$variant->id]));
             $typed = isset($row['price']) && $row['price'] !== '' && $row['price'] !== null;
             $discounted = $discountPercent > 0 && ! $typed ? round($quote->price * (1 - $discountPercent / 100), 2) : null;
             $price = $typed ? round((float) $row['price'], 2) : ($discounted ?? $quote->price);
@@ -92,6 +100,7 @@ final class OrderPricer
                 'base_price' => $quote->base,
                 'tax_rate' => $rate, 'unit_cost' => round(StockLedger::costOf($variant), 4),
                 'net' => $amounts['net'], 'gst' => $amounts['gst'], 'total' => $amounts['total'],
+                'destination' => (int) ($row['destination'] ?? 0),
                 'on_hand' => $stock['on_hand'], 'available' => $stock['available'],
             ];
             // Later lines of the same item see less stock.

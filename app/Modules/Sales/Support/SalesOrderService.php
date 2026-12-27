@@ -12,6 +12,7 @@ use App\Modules\Inventory\Support\DocumentNumber;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Models\SalesOrderDestination;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Support\Enums\ActivityEvent;
 use App\Support\Money;
@@ -74,7 +75,10 @@ final class SalesOrderService
     /**
      * Without delivery_method, promo_code or payment_method in $data an existing order keeps its own.
      *
-     * @param  array{customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string, delivery_method?: string, promo_code?: ?string, payment_method?: ?string}  $data
+     * With destinations every line names one by its position in the list ("destination"); an existing order without
+     * them in $data keeps its single delivery address.
+     *
+     * @param  array{destinations?: list<array<string, ?string>>, customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string, delivery_method?: string, promo_code?: ?string, payment_method?: ?string}  $data
      * @param  list<array<string, mixed>>  $lines
      */
     public function save(Company $company, ?SalesOrder $order, array $data, array $lines, ?User $user): SalesOrder
@@ -117,10 +121,15 @@ final class SalesOrderService
             // Paying by transfer, PayID or on delivery means the invoice is due straight away.
             $term = $payment === null || $payment === 'account' ? $this->term($profile) : null;
 
+            $destinations = $priced['delivery_method'] === 'delivery' ? array_values($data['destinations'] ?? []) : [];
+            if ($destinations !== [] && array_diff(array_column($priced['lines'], 'destination'), array_keys($destinations)) !== []) {
+                throw ValidationException::withMessages(['destinations' => 'Choose an address for every item.']);
+            }
+
             $attributes = [
                 'customer_id' => $customer->id,
                 'delivery_date' => $data['delivery_date'] ?: null,
-                'delivery_address' => ($text = trim((string) ($data['delivery_address_text'] ?? ''))) !== '' ? mb_substr($text, 0, 300) : $this->address($customer, $data['address_id'] ?? null),
+                'delivery_address' => $destinations !== [] ? null : $this->address($customer, $data['address_id'] ?? null),
                 'delivery_instructions' => $data['delivery_instructions'] ?: null,
                 'customer_reference' => $data['customer_reference'] ?: null,
                 'notes' => $data['notes'] ?: null,
@@ -141,6 +150,7 @@ final class SalesOrderService
             if ($order) {
                 $order->fill($attributes)->save();
                 $order->lines()->delete();
+                $order->destinations()->delete();
             } else {
                 $order = SalesOrder::query()->create($attributes + [
                     'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'SO'), 'channel' => $data['channel'] ?? 'staff',
@@ -148,8 +158,10 @@ final class SalesOrderService
                 ]);
             }
 
+            $stops = $this->saveDestinations($order, $destinations, $priced['deliveries']);
             foreach ($priced['lines'] as $i => $line) {
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price'])->all() + ['sort' => $i]));
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price', 'destination'])->all()
+                    + ['sort' => $i, 'destination_id' => $stops[$line['destination']]->id ?? null]));
             }
 
             if (($promo = $priced['promo']['model'] ?? null) && $order->wasRecentlyCreated) {
@@ -159,7 +171,7 @@ final class SalesOrderService
                 $promo->increment('used_count');
             }
 
-            return [$order->load('lines'), $check['warnings'], $needsApproval, $selfApproved];
+            return [$order->load(['lines', 'destinations']), $check['warnings'], $needsApproval, $selfApproved];
         });
 
         [$order, $warnings, $needsApproval] = $saved;
@@ -244,6 +256,34 @@ final class SalesOrderService
     private function term(CustomerProfile $profile): ?PaymentTerm
     {
         return ($profile->payment_term_id ? PaymentTerm::query()->find($profile->payment_term_id) : null) ?? PaymentTerm::defaultFor($profile->company_id);
+    }
+
+    /**
+     * Writes the addresses that have goods going to them, and sums them up in delivery_address for lists and searches.
+     *
+     * @param  list<array<string, ?string>>  $destinations
+     * @param  array<int, array{goods: float, fee: float, gst: float}>  $deliveries
+     * @return array<int, SalesOrderDestination>
+     */
+    private function saveDestinations(SalesOrder $order, array $destinations, array $deliveries): array
+    {
+        $saved = [];
+        foreach (array_intersect_key($destinations, $deliveries) as $i => $destination) {
+            $saved[$i] = $order->destinations()->create([
+                'recipient' => $destination['recipient'], 'phone' => $destination['phone'] ?? null, 'email' => $destination['email'] ?? null,
+                'address_line' => $destination['address_line'], 'suburb' => $destination['suburb'], 'state' => $destination['state'], 'postcode' => $destination['postcode'],
+                'instructions' => $destination['instructions'] ?? null, 'delivery_fee' => $deliveries[$i]['fee'], 'delivery_gst' => $deliveries[$i]['gst'], 'sort' => $i,
+            ]);
+        }
+
+        if ($saved !== []) {
+            $all = collect($saved);
+            $order->update(['delivery_address' => mb_substr($all->count() === 1
+                ? $all->first()->recipient.' · '.$all->first()->oneLine()
+                : $all->count().' addresses: '.$all->map->place()->implode('; '), 0, 300)]);
+        }
+
+        return $saved;
     }
 
     private function address(Customer $customer, ?int $addressId): ?string

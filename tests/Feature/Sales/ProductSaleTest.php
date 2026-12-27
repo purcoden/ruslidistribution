@@ -52,7 +52,7 @@ class ProductSaleTest extends TestCase
 
         $this->signIn();
         $address = $this->postJson(route('furniture.api.account.addresses'), ['label' => 'Home', 'address' => '1 Test St', 'suburb' => 'Hornsby', 'state' => 'NSW', 'postcode' => '2077'])->json('id');
-        $this->postJson(route('furniture.api.checkout'), ['items' => [['productId' => $this->sofa->id, 'unit' => 'pack', 'quantity' => 1]], 'deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'addressId' => $address, 'phone' => '0400 111 222'])->assertOk();
+        $this->postJson(route('furniture.api.checkout'), ['items' => [['productId' => $this->sofa->id, 'unit' => 'pack', 'quantity' => 1]], 'deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'destinations' => [['addressId' => $address]], 'phone' => '0400 111 222'])->assertOk();
         $line = SalesOrderLine::query()->firstOrFail();
         $this->assertEquals(400, (float) $line->unit_price);
         $this->assertSame('sale', $line->price_source);
@@ -113,7 +113,7 @@ class ProductSaleTest extends TestCase
         // Only a shopper with a confirmed or completed order for that product is a verified buyer.
         $this->stockIn($lamp, 'WH', 5, 40);
         $address = $this->postJson(route('furniture.api.account.addresses'), ['label' => 'Home', 'address' => '1 Test St', 'suburb' => 'Hornsby', 'state' => 'NSW', 'postcode' => '2077'])->json('id');
-        $this->postJson(route('furniture.api.checkout'), ['items' => [['productId' => $lamp->id, 'unit' => 'pack', 'quantity' => 1]], 'deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'addressId' => $address, 'phone' => '0400 111 222'])->assertOk();
+        $this->postJson(route('furniture.api.checkout'), ['items' => [['productId' => $lamp->id, 'unit' => 'pack', 'quantity' => 1]], 'deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'destinations' => [['addressId' => $address]], 'phone' => '0400 111 222'])->assertOk();
         $order = SalesOrder::query()->firstOrFail();
         $order->forceFill(['status' => 'cancelled'])->save();
         $write($lamp);

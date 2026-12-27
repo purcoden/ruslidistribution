@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CircleAlert, CircleCheck, Lock, MapPin, Plus, Store, Tag, Truck, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Lock, MapPin, Store, Tag, Truck, X } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
+import { AddressFields, OrderDestinations, ShipTo } from '../components/ShipTo';
 import { Button, EmptyState, Field, PageBar, PageTitle } from '../components/ui';
 import { api } from '../lib/api';
 import { optionText } from '../lib/catalog';
@@ -8,8 +9,7 @@ import { money } from '../lib/format';
 import { go } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
-
-const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
+import { useShipTo } from '../../shared/useShipTo';
 
 const tomorrow = () => {
   const d = new Date();
@@ -43,8 +43,8 @@ function CheckoutForm({ onPlaced }) {
   const methods = shop?.deliveryMethods ?? [{ id: 'delivery', label: 'Delivery' }];
   const payments = customer.paymentMethods ?? [];
   const [delivery, setDelivery] = useState(methods[0]?.id ?? 'delivery');
-  const [addressId, setAddressId] = useState(customer.addresses?.find((a) => a.default)?.id ?? customer.addresses?.[0]?.id ?? null);
-  const [adding, setAdding] = useState(!customer.addresses?.length);
+  const lines = useMemo(() => cart.map((line) => ({ ...line, key: line.variantId })), [cart]);
+  const ship = useShipTo(customer, lines);
   const [payment, setPayment] = useState(payments[0]?.id ?? '');
   const [phone, setPhone] = useState(customer.phone ?? '');
   const [date, setDate] = useState('');
@@ -56,7 +56,12 @@ function CheckoutForm({ onPlaced }) {
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
 
-  const items = useMemo(() => cart.map((line) => ({ productId: Number(line.variantId), unit: 'pack', quantity: line.quantity })), [cart]);
+  const delivering = delivery === 'delivery';
+  const items = useMemo(
+    () => (delivering ? ship.assigned : lines.map((l) => ({ line: l.key, quantity: l.quantity, destination: 0 }))).map((p) => ({ productId: Number(p.line), unit: 'pack', quantity: p.quantity, destination: p.destination })),
+    [delivering, ship.assigned, lines]
+  );
+  const itemsKey = JSON.stringify(items);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,25 +83,32 @@ function CheckoutForm({ onPlaced }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [items, promo, delivery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, promo, delivery]);
 
   const promoState = quote?.promo;
   // The API gives the fee and discount before GST; where shelf prices include GST, show them the same way.
+  const shownFee = (fee) => (shop?.pricesIncludeGst ? Math.round(fee * (1 + (shop.gstRate ?? 0) / 100) * 100) / 100 : fee);
   const totals = useMemo(() => {
     const t = quote?.totals;
     if (!t || !shop?.pricesIncludeGst) return t;
-    const shippingFee = Math.round(t.shippingFee * (1 + (shop.gstRate ?? 0) / 100) * 100) / 100;
+    const shippingFee = shownFee(t.shippingFee);
     const promoDiscountAmount = t.promoDiscountAmount ? Math.max(0, Math.round((t.subtotal + shippingFee - t.grandTotal) * 100) / 100) : 0;
     return { ...t, shippingFee, promoDiscountAmount };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote, shop]);
 
   const place = async () => {
     const problems = {};
-    if (delivery === 'delivery' && !addressId) problems.address = 'Choose or add a delivery address.';
+    const wrongAddress = delivering ? ship.validate() : null;
+    if (wrongAddress) problems.address = ship.several ? 'Check the addresses above.' : 'Fill in the delivery address.';
     if (!payment) problems.payment = 'Choose how you’ll pay.';
     if (!phone.trim()) problems.phone = 'Add a phone number for delivery updates.';
     setErrors(problems);
-    if (Object.keys(problems).length) return;
+    if (Object.keys(problems).length) {
+      document.getElementById(wrongAddress ? 'step-2' : 'step-1')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
 
     setPlacing(true);
     try {
@@ -106,17 +118,19 @@ function CheckoutForm({ onPlaced }) {
           promoCode: promoState?.valid ? promo : null,
           deliveryMethod: delivery,
           paymentMethod: payment,
-          addressId: delivery === 'delivery' ? addressId : null,
+          destinations: delivering ? ship.destinations() : null,
           phone: phone.trim(),
           deliveryDate: date || null,
           notes: notes.trim() || null,
         },
       });
       orderPlaced();
+      refreshCustomer().catch(() => undefined);
       onPlaced(order);
       window.scrollTo({ top: 0 });
     } catch (error) {
       setErrors(error.errors ?? {});
+      ship.applyServerErrors(error.errors ?? {});
       notify({ kind: 'error', title: 'Couldn’t place your order', message: error.message });
     } finally {
       setPlacing(false);
@@ -129,7 +143,7 @@ function CheckoutForm({ onPlaced }) {
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <PageTitle title="Checkout" subtitle="Check your details and place your order." />
         <div className="mt-4 grid gap-5 md:mt-0 lg:grid-cols-[1fr_400px] lg:items-start">
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             <Card step="1" title="Delivery">
               <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Delivery method">
                 {methods.map((m) => {
@@ -155,43 +169,15 @@ function CheckoutForm({ onPlaced }) {
               ) : null}
             </Card>
 
-            {delivery === 'delivery' ? (
-              <Card step="2" title="Delivery address" error={errors.address || errors.addressId}>
-                {customer.addresses?.length ? (
-                  <div className="space-y-2.5" role="radiogroup" aria-label="Saved addresses">
-                    {customer.addresses.map((a) => (
-                      <button key={a.id} type="button" role="radio" aria-checked={addressId === a.id} onClick={() => setAddressId(a.id)} className={`flex w-full items-start gap-3 rounded-2xl p-4 text-left ring-2 transition ${addressId === a.id ? 'bg-brand-50 ring-brand-600' : 'bg-white ring-line hover:ring-brand-200'}`}>
-                        <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ring-2 ${addressId === a.id ? 'ring-brand-700' : 'ring-line'}`}>
-                          {addressId === a.id ? <span className="size-2.5 rounded-full bg-brand-700" /> : null}
-                        </span>
-                        <span>
-                          <span className="block font-semibold">{a.label}</span>
-                          <span className="block text-sm text-muted">{a.line}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                {adding ? (
-                  <AddressForm
-                    onCancel={customer.addresses?.length ? () => setAdding(false) : null}
-                    onSaved={async (address) => {
-                      await refreshCustomer();
-                      setAddressId(address.id);
-                      setAdding(false);
-                    }}
-                  />
-                ) : (
-                  <button type="button" onClick={() => setAdding(true)} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-900">
-                    <Plus className="size-4" aria-hidden="true" /> Add a new address
-                  </button>
-                )}
+            {delivering ? (
+              <Card step="2" title={ship.several ? 'Delivery addresses' : 'Delivery address'} error={(errors.address && Object.values(ship.errors).some((e) => Object.keys(e).length) ? errors.address : null) || errors.destinations}>
+                <ShipTo ship={ship} cart={lines} freeOver={shop?.freeDeliveryOver ? money(shop.freeDeliveryOver) : null} />
               </Card>
             ) : null}
 
             <Card step={delivery === 'delivery' ? '3' : '2'} title="Contact and timing">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
+                <Field label="Your phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
                 <Field label={delivery === 'pickup' ? 'Preferred pick-up date' : 'Preferred delivery date'} type="date" min={tomorrow()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.deliveryDate} hint="Optional. We’ll confirm the day with you." />
               </div>
               <Field className="mt-4" label="Notes" textarea placeholder="Gate code, stairs, where to leave it…" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} error={errors.notes} />
@@ -206,27 +192,35 @@ function CheckoutForm({ onPlaced }) {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[13px] text-muted">No card is charged online. We’ll confirm payment details with your order.</p>
+              <p className="mt-3 text-[13px] text-muted">{payment === 'cod' && delivering && ship.several ? 'Cash on delivery: whoever is at each address pays the driver for the items delivered there.' : 'No card is charged online. We’ll confirm payment details with your order.'}</p>
             </Card>
           </div>
 
           <aside className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6 lg:sticky lg:top-28" aria-labelledby="summary">
             <h2 id="summary" className="text-lg font-bold">Order Summary</h2>
-            <ul className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
-              {cart.map((line) => (
-                <li key={line.variantId} className="flex items-center gap-3">
-                  <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-sand">
-                    <ProductImage src={line.product.images[0]} alt="" name={line.product.name} category={line.product.category} />
-                    <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-white">{line.quantity}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{line.product.name}</p>
-                    <p className="truncate text-xs text-muted">{optionText(line.variant.options)}</p>
-                  </div>
-                  <span className="text-sm font-semibold tabular-nums">{money(line.total)}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 max-h-80 space-y-4 overflow-y-auto pr-1">
+              {delivering && ship.several ? (
+                ship.stops.map((stop, i) => {
+                  const fee = quote?.deliveries?.find((d) => d.destination === i)?.fee;
+                  const here = ship.assigned.filter((p) => p.destination === i);
+                  return (
+                    <section key={stop.key} aria-label={`Address ${i + 1}`}>
+                      <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
+                        <h3 className="min-w-0 truncate font-semibold">{i + 1}. {ship.describe(stop).title}</h3>
+                        {here.length && fee !== undefined ? <span className="shrink-0 text-muted">{fee ? `Delivery ${money(shownFee(fee))}` : 'Free delivery'}</span> : null}
+                      </div>
+                      {here.length ? (
+                        <ul className="space-y-3">{here.map((p) => <SummaryLine key={p.line} line={lines.find((l) => l.key === p.line)} quantity={p.quantity} />)}</ul>
+                      ) : (
+                        <p className="text-[13px] text-muted">No items yet</p>
+                      )}
+                    </section>
+                  );
+                })
+              ) : (
+                <ul className="space-y-3">{lines.map((line) => <SummaryLine key={line.key} line={line} quantity={line.quantity} />)}</ul>
+              )}
+            </div>
 
             <form
               className="mt-5 flex gap-2"
@@ -292,6 +286,22 @@ function CheckoutForm({ onPlaced }) {
   );
 }
 
+function SummaryLine({ line, quantity }) {
+  return (
+    <li className="flex items-center gap-3">
+      <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-sand">
+        <ProductImage src={line.product.images[0]} alt="" name={line.product.name} category={line.product.category} />
+        <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-white">{quantity}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">{line.product.name}</p>
+        <p className="truncate text-xs text-muted">{optionText(line.variant.options)}</p>
+      </div>
+      <span className="text-sm font-semibold tabular-nums">{money(line.variant.price * quantity)}</span>
+    </li>
+  );
+}
+
 function Row({ label, value, tone = '' }) {
   return (
     <div className="flex justify-between">
@@ -303,8 +313,8 @@ function Row({ label, value, tone = '' }) {
 
 function Card({ step, title, error, children }) {
   return (
-    <section className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6" aria-labelledby={`step-${step}`}>
-      <h2 id={`step-${step}`} className="mb-4 flex items-center gap-3 text-[17px] font-bold">
+    <section className="min-w-0 rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6" aria-labelledby={`step-${step}`}>
+      <h2 id={`step-${step}`} className="mb-4 scroll-mt-24 flex items-center gap-3 text-[17px] font-bold">
         <span className="grid size-7 place-items-center rounded-full bg-ink text-xs font-bold text-white">{step}</span>
         {title}
       </h2>
@@ -318,11 +328,12 @@ function Card({ step, title, error, children }) {
   );
 }
 
+/** Adds an address to the customer's address book. */
 export function AddressForm({ onSaved, onCancel }) {
-  const [values, setValues] = useState({ label: 'Home', address: '', suburb: '', state: 'NSW', postcode: '' });
+  const { customer } = useShop();
+  const [values, setValues] = useState({ label: 'Home', recipient: customer?.name ?? '', phone: customer?.phone ?? '', email: '', address: '', suburb: '', state: 'NSW', postcode: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const bind = (name) => ({ value: values[name], onChange: (e) => setValues((v) => ({ ...v, [name]: e.target.value })), error: errors[name] });
 
   const save = async () => {
     setBusy(true);
@@ -339,18 +350,8 @@ export function AddressForm({ onSaved, onCancel }) {
 
   return (
     <div className="mt-3 rounded-2xl bg-cream p-4">
-      <div className="grid gap-3 sm:grid-cols-6">
-        <Field className="sm:col-span-2" label="Label" placeholder="Home, Work…" {...bind('label')} />
-        <Field className="sm:col-span-4" label="Street address" autoComplete="street-address" {...bind('address')} />
-        <Field className="sm:col-span-3" label="Suburb" autoComplete="address-level2" {...bind('suburb')} />
-        <div className="sm:col-span-1">
-          <label className="mb-1.5 block text-sm font-semibold" htmlFor="address-state">State</label>
-          <select id="address-state" value={values.state} onChange={(e) => setValues((v) => ({ ...v, state: e.target.value }))} className="h-12 w-full rounded-2xl border border-line bg-white px-3 text-[15px] focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100">
-            {STATES.map((s) => <option key={s}>{s}</option>)}
-          </select>
-        </div>
-        <Field className="sm:col-span-2" label="Postcode" inputMode="numeric" maxLength={4} autoComplete="postal-code" {...bind('postcode')} />
-      </div>
+      <Field className="mb-3" label="Label" placeholder="Home, Work, Mum’s place…" maxLength={40} value={values.label} onChange={(e) => setValues((v) => ({ ...v, label: e.target.value }))} error={errors.label} />
+      <AddressFields values={values} errors={errors} instructions={false} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
       <div className="mt-4 flex gap-2">
         <Button size="sm" onClick={save} loading={busy}>Save address</Button>
         {onCancel ? <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button> : null}
@@ -373,7 +374,7 @@ function OrderPlaced({ order }) {
         {[
           ['Total', money(order.grandTotal)],
           ['Payment', order.paymentMethod],
-          [order.deliveryMethod, order.deliveryAddress],
+          [order.deliveryMethod, order.destinations.length > 1 ? `${order.destinations.length} addresses` : order.deliveryAddress],
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6 px-5 py-4 text-sm">
             <dt className="text-muted">{label}</dt>
@@ -381,6 +382,7 @@ function OrderPlaced({ order }) {
           </div>
         ))}
       </dl>
+      {order.destinations.length > 1 ? <div className="mt-4"><OrderDestinations order={order} money={money} /></div> : null}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Button onClick={() => go('account', 'orders')}>View my orders</Button>
         <Button variant="outline" onClick={() => go('shop')}>Keep shopping</Button>
