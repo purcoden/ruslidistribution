@@ -14,6 +14,7 @@ import { AddressFields } from '../../shared/AddressFields';
 import { OrderExtras } from '../../shared/OrderExtras';
 import { DeliverTo } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
+import { EarnPoints } from '../../shared/Deals';
 import { UsePoints } from '../../shared/Points';
 
 export function CheckoutPage() {
@@ -101,7 +102,7 @@ function CheckoutForm({ onPlaced }) {
     const t = quote?.totals;
     if (!t || !shop?.pricesIncludeGst) return t;
     // The API gives the promo discount before GST; where shelf prices include GST, show it the same way.
-    const promoDiscountAmount = t.promoDiscountAmount ? Math.max(0, Math.round((t.subtotal + t.shippingFee - t.pointsAmount - t.grandTotal) * 100) / 100) : 0;
+    const promoDiscountAmount = t.promoDiscountAmount ? Math.max(0, Math.round((t.subtotal + t.shippingFee - t.dealsAmount - t.pointsAmount - t.grandTotal) * 100) / 100) : 0;
     return { ...t, promoDiscountAmount };
   }, [quote, shop]);
   const fees = quoting ? undefined : ship.deliveries.map((_, i) => quote?.deliveries?.find((d) => d.destination === i)?.fee);
@@ -218,7 +219,7 @@ function CheckoutForm({ onPlaced }) {
             {promoState ? (
               <p className={`mt-2 flex items-center gap-1.5 text-sm ${promoState.valid ? 'text-leaf' : 'text-red-600'}`}>
                 {promoState.valid ? <CircleCheck className="size-4" aria-hidden="true" /> : <CircleAlert className="size-4" aria-hidden="true" />}
-                {promoState.valid ? `${promoState.code} applied · ${promoState.label}` : promoState.error}
+                {promoState.valid ? `${promoState.code} applied · ${promoState.label}${totals?.dealsAmount ? ', on items without a promotion' : ''}` : promoState.error}
                 <button type="button" onClick={() => { setPromo(''); setPromoInput(''); }} aria-label="Remove promo code" className="ml-auto grid size-6 place-items-center rounded-full text-muted hover:bg-sand">
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
@@ -229,6 +230,7 @@ function CheckoutForm({ onPlaced }) {
 
             <dl className={`mt-5 space-y-3 text-[15px] transition-opacity ${quoting ? 'opacity-50' : ''}`} aria-busy={quoting}>
               <Row label="Subtotal" value={totals ? money(totals.subtotal) : '—'} />
+              {totals?.dealsAmount ? <Row label="Promotions" note={[...new Set(quote.lines.map((l) => l.deal).filter(Boolean))].join(', ')} value={`− ${money(totals.dealsAmount)}`} tone="text-red-600" /> : null}
               <Row label={delivering && ship.several ? `Shipping · ${ship.deliveries.length} addresses` : 'Shipping'} value={totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Free') : '—'} note={deliveryNote} />
               {totals?.promoDiscountAmount ? <Row label="Discount" value={`− ${money(totals.promoDiscountAmount)}`} tone="text-red-600" /> : null}
               {totals?.pointsAmount ? <Row label={`Points (${quote.points.used})`} value={`− ${money(totals.pointsAmount)}`} tone="text-red-600" /> : null}
@@ -238,6 +240,7 @@ function CheckoutForm({ onPlaced }) {
                 <dd className="font-bold tabular-nums">{totals ? money(totals.grandTotal) : '—'}</dd>
               </div>
               {totals && shop?.pricesIncludeGst && totals.ppnAmount ? <p className="text-right text-xs text-muted">Includes GST of {money(totals.ppnAmount)}</p> : null}
+              <EarnPoints points={quote?.points?.earns} />
             </dl>
 
             {quote?.refuse ? <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{quote.refuse}</p> : null}

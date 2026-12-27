@@ -1,3 +1,4 @@
+import type { Deal, DealHintInfo } from '../../shared/Deals';
 import type { PointsAccount, PointsRules, QuotedPoints } from '../../shared/Points';
 import type { RecentAddress, SavedAddress } from '../../shared/useShipTo';
 
@@ -42,6 +43,8 @@ export interface AuthUser {
   addresses?: CustomerAddress[];
   recentAddresses?: RecentAddress[];
   points?: PointsAccount | null;
+  /** Agreed to email about new products. */
+  news?: boolean;
   // Staff only
   canSell?: boolean;
   canManagePartners?: boolean;
@@ -70,6 +73,8 @@ export interface ShopInfo {
   points: PointsRules | null;
   deliveryMethods: { id: string; label: string }[];
   promo: FeaturedPromo | null;
+  /** Promotions that apply without a code. */
+  deals: (Deal & { name: string; endsOn: string | null })[];
   /** Pictures behind each page's title, by page. */
   pageImages: Record<string, string[]>;
 }
@@ -155,6 +160,7 @@ export interface Product {
   ingredients?: string | null;
   allergenNote?: string | null;
   bestSeller?: boolean;
+  deals?: Deal[];
 }
 
 export interface PartnerStore {
@@ -199,6 +205,8 @@ export interface OrderLineItem {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  deal?: string | null;
+  dealAmount?: number;
   destinationId?: number | null;
 }
 
@@ -246,6 +254,7 @@ export interface Order {
   discountPercent: number;
   discountAmount: number;
   promoCode?: string | null;
+  dealsAmount?: number;
   pointsUsed?: number;
   pointsAmount?: number;
   /** All GST of the order, the delivery's included. */
@@ -270,6 +279,8 @@ export interface CartTotals {
   tierSavings: number;
   discountAmount: number;
   promoDiscountAmount: number;
+  /** What promotions without a code take off. */
+  dealsAmount: number;
   pointsAmount: number;
   taxableBase: number;
   /** All GST of the order, the delivery's included. */
@@ -317,6 +328,8 @@ export interface QuoteLine {
   lineTotal: number;
   priceNote: string | null;
   available: number | null;
+  deal?: string | null;
+  dealAmount?: number;
 }
 
 export interface Quote {
@@ -325,6 +338,7 @@ export interface Quote {
   /** Goods and delivery fee per address of the checkout, by position. */
   deliveries?: { destination: number; goods: number; fee: number; reason: string | null }[];
   points?: QuotedPoints | null;
+  dealHints?: DealHintInfo[];
   promo: PromoResult | null;
   refuse?: string | null;
   needsApproval?: boolean;

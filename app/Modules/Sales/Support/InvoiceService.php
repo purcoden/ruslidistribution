@@ -47,9 +47,10 @@ final class InvoiceService
                 'invoice_date' => $date, 'due_date' => $term ? $term->dueDate($date)->toDateString() : $date->toDateString(),
                 'payment_term_name' => $order->payment_term_name, 'customer_name' => $order->customer?->name, 'customer_abn' => $order->customer?->abn,
                 'delivery_address' => $note->delivery_address, 'customer_reference' => $order->customer_reference, 'created_by' => $user->id,
+                'points_earn' => Points::enabled($company) ? $company->points_earn : 0,
             ]);
 
-            // Points off an order line go with the units: shipped_base already counts the ones on this note.
+            // Points and promotions off an order line go with the units: shipped_base already counts the ones on this note.
             $left = $note->lines->groupBy('sales_order_line_id')->map(fn ($lines) => (float) $lines->sum('quantity_base'));
             $lines = $note->lines->map(function ($l, $i) use ($order, $left) {
                 $orderLine = $order->lines->firstWhere('id', $l->sales_order_line_id);
@@ -60,6 +61,7 @@ final class InvoiceService
                     'unit_factor' => $l->unit_factor, 'quantity' => (float) $l->quantity, 'quantity_base' => (float) $l->quantity_base,
                     'unit_price' => (float) $orderLine->unit_price, 'tax_rate' => (float) $orderLine->tax_rate,
                     'points_discount' => Points::share((float) $orderLine->points_discount, $from, $from + (float) $l->quantity_base, (float) $orderLine->quantity_base),
+                    'deal_discount' => Points::share((float) $orderLine->deal_discount, $from, $from + (float) $l->quantity_base, (float) $orderLine->quantity_base), 'deal_label' => $orderLine->deal_label,
                     'unit_cost' => (float) $l->unit_cost, 'sort' => $i];
             })->all();
 
@@ -77,6 +79,7 @@ final class InvoiceService
 
             $this->fill($invoice, $company, $lines);
             $this->useOrderPayments($order, $invoice);
+            Points::settleEarned($invoice);
 
             $this->logger->log(ActivityEvent::InvoiceIssued, "Issued tax invoice {$invoice->number} for {$order->number} (".Money::format($invoice->total).', due '.$invoice->due_date->format('d/m/Y').').');
 
@@ -119,6 +122,7 @@ final class InvoiceService
                     'unit_factor' => $line->unit_factor, 'quantity' => $qty, 'quantity_base' => round($qty * $line->unit_factor, 3),
                     'unit_price' => (float) $line->unit_price, 'tax_rate' => (float) $line->tax_rate, 'unit_cost' => (float) $line->unit_cost, 'sort' => count($lines),
                     'points_discount' => Points::share((float) $line->points_discount, $before, $before + $qty, (float) $line->quantity),
+                    'deal_discount' => Points::share((float) $line->deal_discount, $before, $before + $qty, (float) $line->quantity), 'deal_label' => $line->deal_label,
                     // A whole line is credited for exactly what it was invoiced at.
                 ] + ($qty === (float) $line->quantity ? ['net' => (float) $line->net, 'gst' => (float) $line->gst, 'total' => (float) $line->total] : []);
             }
@@ -140,6 +144,7 @@ final class InvoiceService
                 throw ValidationException::withMessages(['quantities' => 'The credit is more than is left on this invoice.']);
             }
             $invoice->update(['amount_credited' => round((float) $invoice->amount_credited + (float) $note->total, 2)]);
+            Points::settleEarned($invoice);
 
             $skipped = [];
             if ($restock) {
@@ -217,6 +222,7 @@ final class InvoiceService
             foreach ($allocations as $invoiceId => $value) {
                 PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $invoiceId, 'amount' => $value]);
                 $open->get($invoiceId)->increment('amount_paid', $value);
+                Points::settleEarned($open->get($invoiceId));
             }
 
             $left = round($amount - $allocations->sum(), 2);
@@ -249,7 +255,7 @@ final class InvoiceService
     {
         $totals = ['net' => 0.0, 'gst' => 0.0, 'total' => 0.0];
         foreach ($lines as $line) {
-            $line += OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst, $line['points_discount'] ?? 0);
+            $line += OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst, ($line['points_discount'] ?? 0) + ($line['deal_discount'] ?? 0));
             InvoiceLine::query()->create($line + ['invoice_id' => $invoice->id]);
             $totals['net'] += $line['net'];
             $totals['gst'] += $line['gst'];

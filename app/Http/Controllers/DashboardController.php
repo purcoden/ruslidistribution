@@ -57,6 +57,10 @@ class DashboardController extends Controller
                 ->leftJoin('stock_levels as s', fn ($j) => $j->on('s.variant_id', '=', 'vl.variant_id')->on('s.location_id', '=', 'vl.location_id'))
                 ->where('vl.company_id', $companyId)->where('vl.min_quantity', '>', 0)->whereRaw('COALESCE(s.quantity, 0) < vl.min_quantity')->count(),
                 route($user->can('purchasing.view') ? 'purchasing.suggestions.index' : 'stock.index', $user->can('purchasing.view') ? [] : ['status' => 'low']), 'danger'];
+            $items[] = ['Items above maximum', DB::table('variant_locations as vl')
+                ->join('stock_levels as s', fn ($j) => $j->on('s.variant_id', '=', 'vl.variant_id')->on('s.location_id', '=', 'vl.location_id'))
+                ->where('vl.company_id', $companyId)->whereNotNull('vl.max_quantity')->whereColumn('s.quantity', '>', 'vl.max_quantity')->count(),
+                route('stock.index', ['status' => 'over']), 'warning'];
             $items[] = ['Batches expiring in 30 days', BatchLevel::query()->where('quantity', '>', 0)
                 ->whereHas('batch', fn ($q) => $q->where('company_id', $companyId)->whereNotNull('expiry_date')->whereDate('expiry_date', '<=', today()->addDays(30)))->count(),
                 route('stock.expiry', ['days' => 30]), 'warning'];

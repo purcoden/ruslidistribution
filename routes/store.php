@@ -34,6 +34,7 @@ Route::prefix($path)->name('store.')->middleware(['web', 'store.company'])->grou
 
         Route::middleware('store.company:auth')->group(function () {
             Route::patch('/account', [AccountController::class, 'update'])->name('account.update');
+            Route::put('/account/news', [AccountController::class, 'news'])->middleware('throttle:20,10,account-news-')->name('account.news');
             Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10,account-password-')->name('account.password');
             Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10,account-addresses-')->name('account.addresses');
             Route::put('/account/addresses/{address}/default', [AccountController::class, 'defaultAddress'])->middleware('throttle:30,10,account-addresses-default-')->whereNumber('address')->name('account.addresses.default');

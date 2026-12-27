@@ -46,6 +46,7 @@ export function ProductCard({ product, style }) {
         ) : product.onSale ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-white">{product.sale ? `−${Math.round(product.sale.percent)}%` : 'Sale'}</span>
         ) : null}
+        {product.deals.length ? <span className="absolute inset-x-0 bottom-0 truncate bg-brand-700 px-3 py-1.5 text-[12px] font-semibold text-white">{product.deals[0].label}</span> : null}
         <button
           type="button"
           onClick={() => toggleFavourite(product)}

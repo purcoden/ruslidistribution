@@ -45,6 +45,7 @@ export function groupProducts(items) {
         addedAt: item.addedAt ?? null,
         origin: item.origin ?? null,
         rating: item.rating ?? null,
+        deals: item.deals ?? [],
         ingredients: item.ingredients ?? null,
         allergens: item.allergenNote ?? null,
         variants: [],

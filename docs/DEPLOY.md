@@ -81,7 +81,7 @@ The staff PWA (install to home screen, scope `/admin-panel/`) only works over **
 
 ## 5. Queue and scheduler (required)
 
-Emails (such as password reset links) are sent through the queue. The scheduler prunes old activity log entries and read notifications every night (`ACTIVITY_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`), deletes unconfirmed import uploads after a day, and sends the daily low-stock and weekly expiry summaries. Times use `APP_TIMEZONE` (default Australia/Sydney). Imports need the PHP `zip` and `xmlreader` extensions.
+Emails (such as password reset links) are sent through the queue. The scheduler prunes old activity log entries and read notifications every night (`ACTIVITY_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`), deletes unconfirmed import uploads after a day, sends the daily low-stock and weekly expiry summaries, and emails stock warnings, payment reminders and new products. It also works off the queue every minute, so without a queue worker emails still leave within about a minute. Times use `APP_TIMEZONE` (default Australia/Sydney). Imports need the PHP `zip` and `xmlreader` extensions.
 
 `/etc/supervisor/conf.d/rusli-worker.conf`:
 

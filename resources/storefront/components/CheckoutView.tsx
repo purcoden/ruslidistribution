@@ -7,10 +7,11 @@ import {
 } from 'lucide-react';
 import { AuthUser, CartItem, Product, ShopInfo } from '../types/distributor';
 import { formatCurrency, unitLabel } from '../utils/wholesale';
-import { EMPTY_TOTALS, useQuote } from '../lib/useQuote';
+import { EMPTY_TOTALS, useQuote, dealNames } from '../lib/useQuote';
 import { OrderExtras, type Extras } from '../../shared/OrderExtras';
 import { DeliverTo, type ShipItem } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
+import { EarnPoints } from '../../shared/Deals';
 import { UsePoints } from '../../shared/Points';
 import { ApiError } from '../lib/api';
 import { PageHeader } from './PageHeader';
@@ -256,6 +257,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </span>
               <span className="font-semibold text-[#102A1C] tabular-nums">{formatCurrency(totals.subtotal)}</span>
             </div>
+            {totals.dealsAmount > 0 && (
+              <div className="flex justify-between gap-4 text-[#3D7B1B]">
+                <span>Promotions<span className="block text-xs">{dealNames(quote)}</span></span>
+                <span className="font-semibold tabular-nums shrink-0">-{formatCurrency(totals.dealsAmount)}</span>
+              </div>
+            )}
             {totals.promoDiscountAmount > 0 && (
               <div className="flex justify-between text-[#3D7B1B]">
                 <span>Promo ({quote?.promo?.code})</span>
@@ -289,6 +296,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <span className="text-2xl font-bold text-[#0B3E1D] tabular-nums">{formatCurrency(totals.grandTotal)}</span>
             </div>
           </div>
+
+          <EarnPoints points={quote?.points?.earns} />
 
           {quote?.needsApproval && !quote.refuse && (
             <p className="text-xs text-[#92400E] bg-[#FEF3C7] px-3.5 py-2.5 rounded-xl">

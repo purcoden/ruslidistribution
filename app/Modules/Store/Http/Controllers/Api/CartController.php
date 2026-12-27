@@ -3,8 +3,11 @@
 namespace App\Modules\Store\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Support\CheckoutPricer;
+use App\Modules\Sales\Support\OrderPricer;
+use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Modules\Store\Http\Controllers\Api\Concerns\UsesCustomer;
 use App\Modules\Store\Support\CartLines;
@@ -49,6 +52,21 @@ class CartController extends Controller
             'needsApproval' => $preview['approval'] !== [],
             'warnings' => $preview['warnings'],
         ]);
+    }
+
+    /**
+     * The basket at a retail shop's prices with its promotions, also before signing in. No delivery, codes or points yet.
+     */
+    public function basket(Request $request, OrderPricer $pricer): JsonResponse
+    {
+        $company = $this->context->current();
+        $account = $request->user('customer');
+        $profile = $account?->isActive() && $account->company_id === $company->id
+            ? CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)->with('customer')->first() : null;
+        $items = $request->validate(CartLines::rules())['items'];
+        $priced = $pricer->price($company, $profile, CartLines::toOrderLines($company->id, $items));
+
+        return response()->json(CartLines::totals($priced, $items) + ['earns' => Points::earned($company, array_sum(array_column($priced['lines'], $company->prices_include_gst ? 'total' : 'net')))]);
     }
 
     public function checkout(Request $request): JsonResponse

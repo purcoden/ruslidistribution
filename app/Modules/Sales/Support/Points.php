@@ -5,13 +5,15 @@ namespace App\Modules\Sales\Support;
 use App\Models\User;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Sales\Models\Invoice;
+use App\Modules\Sales\Models\InvoiceLine;
 use App\Modules\Sales\Models\PointEntry;
 use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Customer points: given when someone registers, taken off the price of a web order's goods. They are a discount, so
+ * Customer points: given when someone registers and for what they buy, taken off the price of a web order's goods. They are a discount, so
  * GST is worked out on what is left, and they never turn into money.
  */
 final class Points
@@ -60,9 +62,46 @@ final class Points
      */
     public static function settle(SalesOrder $order, CustomerProfile $profile, int $points): void
     {
-        $taken = -(int) PointEntry::query()->where('customer_profile_id', $profile->id)->where('sales_order_id', $order->id)->sum('points');
+        $taken = -(int) PointEntry::query()->where('customer_profile_id', $profile->id)->where('sales_order_id', $order->id)->whereNull('invoice_id')->sum('points');
         if ($points !== $taken) {
             self::add($profile, $points > $taken ? 'redeemed' : 'returned', $taken - $points, $order);
+        }
+    }
+
+    /** Points an amount of goods is worth at the company's rate today. */
+    public static function earned(Company $company, float $goods): int
+    {
+        return self::enabled($company) ? self::forAmount($goods, (float) $company->points_earn) : 0;
+    }
+
+    private static function forAmount(float $goods, float $rate): int
+    {
+        return (int) floor(round(max(0, $goods) * $rate, 4));
+    }
+
+    /**
+     * Makes the ledger say what an invoice earned: nothing until it is paid in full, less when goods are credited. Call
+     * after every payment and credit note. Goods count at what was paid for them; the delivery fee doesn't.
+     */
+    public static function settleEarned(Invoice $invoice): void
+    {
+        $rate = (float) $invoice->points_earn;
+        if ($rate <= 0 || ! $invoice->customer_id || $invoice->isCreditNote()) {
+            return;
+        }
+        $profile = CustomerProfile::query()->where('company_id', $invoice->company_id)->where('customer_id', $invoice->customer_id)->first();
+        if (! $profile) {
+            return;
+        }
+
+        $column = Company::query()->whereKey($invoice->company_id)->value('prices_include_gst') ? 'total' : 'net';
+        $goods = (float) $invoice->lines()->whereNotNull('variant_id')->sum($column)
+            - (float) InvoiceLine::query()->whereNotNull('variant_id')->whereIn('invoice_id', $invoice->creditNotes()->select('id'))->sum($column);
+        $due = $invoice->balance() <= 0.004 ? self::forAmount($goods, $rate) : 0;
+        $given = (int) PointEntry::query()->where('invoice_id', $invoice->id)->sum('points');
+        if ($due !== $given) {
+            PointEntry::query()->create(['customer_profile_id' => $profile->id, 'sales_order_id' => $invoice->sales_order_id, 'invoice_id' => $invoice->id,
+                'kind' => $due > $given ? 'earned' : 'unearned', 'points' => $due - $given]);
         }
     }
 

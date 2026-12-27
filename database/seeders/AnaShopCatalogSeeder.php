@@ -118,6 +118,8 @@ class AnaShopCatalogSeeder extends Seeder
 
         $hidden = $this->retire($company);
         $onSale = Product::query()->where('company_id', $company->id)->whereNotNull('sale_percent')->count();
+        // A starting catalogue isn't news for customers.
+        Product::query()->where('company_id', $company->id)->whereNull('announced_at')->toBase()->update(['announced_at' => now()]);
         $this->command?->info("ANA Shop catalogue: {$added} products added, photos updated on {$refreshed}, {$hidden} fresh food products hidden, {$onSale} on sale, for {$company->name}.");
         $this->seedContent($company, $this->articles());
     }

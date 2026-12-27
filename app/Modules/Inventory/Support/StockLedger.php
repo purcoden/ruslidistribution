@@ -31,6 +31,7 @@ final class StockLedger
                     $movements[] = $this->apply($type, $document, $number, $part);
                 }
             }
+            StockAlerts::afterMovement($entries);
 
             return $movements;
         });

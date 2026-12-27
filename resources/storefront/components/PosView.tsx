@@ -36,7 +36,8 @@ import {
   unitLabel,
 } from '../utils/wholesale';
 import { urls } from '../lib/api';
-import { EMPTY_TOTALS, quotedLine, useQuote } from '../lib/useQuote';
+import { EMPTY_TOTALS, quotedLine, useQuote, dealHint, dealNames } from '../lib/useQuote';
+import { LineDeal } from '../../shared/Deals';
 import { SnackArtwork } from './SnackArtwork';
 
 interface PosViewProps {
@@ -370,6 +371,7 @@ export const PosView: React.FC<PosViewProps> = ({
                       <span className="font-mono text-[10px]">{product.sku}</span>{' '}
                       · {formatCurrency(unitPrice)}/{unitLabel(product, item.unit).toLowerCase()}
                     </p>
+                    <LineDeal deal={line?.deal} amount={line?.dealAmount} hint={dealHint(quote, item)} money={formatCurrency} />
                     {short && (
                       <p className="text-[11px] font-semibold text-[#DC2626]">Only {line?.available} in stock</p>
                     )}
@@ -498,6 +500,12 @@ export const PosView: React.FC<PosViewProps> = ({
             </div>
           )}
 
+          {totals.dealsAmount > 0 && (
+            <div className="flex justify-between gap-4 text-[#3D7B1B]">
+              <span>Promotions<span className="block text-xs">{dealNames(quote)}</span></span>
+              <span className="font-semibold tabular-nums shrink-0">-{formatCurrency(totals.dealsAmount)}</span>
+            </div>
+          )}
           {totals.promoDiscountAmount > 0 && (
             <div className="flex justify-between text-[#3D7B1B]">
               <span>Discount ({discountPercent}%)</span>

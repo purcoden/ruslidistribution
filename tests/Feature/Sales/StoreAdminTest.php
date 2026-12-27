@@ -36,7 +36,8 @@ class StoreAdminTest extends TestCase
         $this->get(route('settings.store'))->assertForbidden();
 
         $this->as(Role::Administrator);
-        $this->get(route('settings.store'))->assertOk()->assertSee('Promo codes');
+        $this->get(route('settings.store'))->assertOk()->assertSee('Points per $1 spent');
+        $this->get(route('settings.promotions'))->assertOk()->assertSee('Promo codes');
         $this->put(route('settings.store.update'), ['delivery_fee' => '12.50', 'free_delivery_over' => '300', 'free_delivery_match' => 'any', 'pos_max_discount' => '7.5'])->assertRedirect(route('settings.store'));
         $company = $this->company('FOOD')->fresh();
         $this->assertSame([12.5, 300.0, 7.5], [(float) $company->delivery_fee, (float) $company->free_delivery_over, (float) $company->pos_max_discount]);

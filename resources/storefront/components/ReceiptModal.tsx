@@ -177,6 +177,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 </span>
               </div>
             )}
+            {(order.dealsAmount ?? 0) > 0 && (
+              <div className="flex justify-between gap-4 text-[#3D7B1B]">
+                <span>Promotions<span className="block text-xs">{[...new Set(order.items.map((i) => i.deal).filter(Boolean))].join(', ')}</span></span>
+                <span className="tabular-nums shrink-0">-{formatCurrency(order.dealsAmount ?? 0)}</span>
+              </div>
+            )}
             {order.discountAmount > 0 && (
               <div className="flex justify-between text-[#3D7B1B]">
                 <span>

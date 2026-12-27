@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PointEntry extends Model
 {
-    public const KINDS = ['signup' => 'Welcome points', 'redeemed' => 'Used on an order', 'returned' => 'Given back', 'adjusted' => 'Changed by our team'];
+    public const KINDS = ['signup' => 'Welcome points', 'earned' => 'From an order', 'unearned' => 'Goods returned', 'redeemed' => 'Used on an order', 'returned' => 'Given back', 'adjusted' => 'Changed by our team'];
 
     protected $guarded = [];
 

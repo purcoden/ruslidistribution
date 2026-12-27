@@ -63,7 +63,7 @@
     <section class="rounded-xl border border-line bg-white" aria-labelledby="points-title">
         <div class="border-b border-line px-5 py-4">
             <h2 id="points-title" class="font-semibold">Points</h2>
-            <p class="text-sm text-muted">Customers get points when they register and use them for a discount on goods in the web store. Points can't be exchanged for cash; the store says so.</p>
+            <p class="text-sm text-muted">Customers get points when they register and for what they buy, and use them for a discount on goods in the web store. Points can't be exchanged for cash; the store says so.</p>
         </div>
         @if ($canUpdate)
             <form method="POST" action="{{ route('settings.store.points') }}" class="grid gap-4 p-5" data-no-confirm data-loading-text="Saving…" data-error-title="Check the points">
@@ -71,100 +71,15 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-field name="points_per_dollar" label="Points for $1 off" type="number" min="1" step="1" inputmode="numeric" :value="$company->points_per_dollar" placeholder="Off" hint="Empty: this store has no points." />
                     <x-field name="points_signup" label="Points for registering" type="number" min="0" step="1" inputmode="numeric" required :value="$company->points_signup" :hint="$company->points_per_dollar && $company->points_signup ? 'Worth '.Money::format(\App\Modules\Sales\Support\Points::worth($company, $company->points_signup)).'.' : 'New accounts only.'" />
+                    <x-field name="points_earn" label="Points per $1 spent" type="number" min="0" step="0.01" inputmode="decimal" required :value="(float) $company->points_earn"
+                             :hint="(float) $company->points_earn && $company->points_per_dollar ? 'Gives back '.round($company->points_earn / $company->points_per_dollar * 100, 1).'% of what they spend. Added once the order is paid.' : '0: purchases earn nothing. Points are added once the order is paid.'" />
                     <x-field name="points_min_redeem" label="Fewest points to use at once" type="number" min="0" step="1" inputmode="numeric" required :value="$company->points_min_redeem" />
                     <x-field name="points_max_percent" label="Most points can take off (%)" type="number" min="1" max="100" step="1" inputmode="numeric" required :value="$company->points_max_percent" hint="Of the goods in an order. Delivery is always paid." />
                 </div>
                 <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save points</button></div>
             </form>
         @else
-            <p class="p-5 text-sm">{{ $company->points_per_dollar ? "{$company->points_per_dollar} points take $1 off. New accounts get {$company->points_signup}." : 'This store has no points.' }}</p>
-        @endif
-    </section>
-
-    <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="promos-title">
-        <div class="border-b border-line px-5 py-4">
-            <h2 id="promos-title" class="font-semibold">Promo codes</h2>
-            <p class="text-sm text-muted">A percentage off the goods of a web order. The code that ends soonest is shown on the store's home page with a countdown.</p>
-        </div>
-        @if ($promos->isEmpty())
-            <p class="px-5 py-4 text-sm text-muted">No promo codes yet.</p>
-        @else
-            <ul class="divide-y divide-line">
-                @foreach ($promos as $promo)
-                    @php
-                        $expired = $promo->valid_until && $promo->valid_until->copy()->endOfDay()->isPast();
-                        $usedUp = $promo->max_uses !== null && $promo->used_count >= $promo->max_uses;
-                        $status = ! $promo->active ? 'Off' : ($expired ? 'Expired' : ($usedUp ? 'Used up' : 'Active'));
-                        $meta = collect([
-                            $promo->min_subtotal ? 'From '.Money::format($promo->min_subtotal) : null,
-                            $promo->valid_until ? 'Until '.$promo->valid_until->format('j M Y') : null,
-                            $promo->used_count.($promo->max_uses ? ' of '.$promo->max_uses : '').' used',
-                        ])->filter()->values()->all();
-                    @endphp
-                    <x-mobile-card :href="$canUpdate ? route('settings.store.promos.edit', $promo) : null" :title="$promo->code" :subtitle="$promo->label()"
-                                   :status="$status" :tone="$status === 'Active' ? 'success' : 'neutral'" :meta="$meta" />
-                @endforeach
-            </ul>
-        @endif
-        @if ($canUpdate)
-            <form method="POST" action="{{ route('settings.store.promos.store') }}" class="grid gap-4 border-t border-line p-5" data-no-confirm data-loading-text="Adding…" data-error-title="Check the promo code">
-                @csrf
-                <h3 class="text-sm font-semibold">Add a promo code</h3>
-                @include('settings.partials.promo-fields', ['promo' => null])
-                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Add promo code</button></div>
-            </form>
-        @endif
-    </section>
-    <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="sales-title">
-        <div class="border-b border-line px-5 py-4">
-            <h2 id="sales-title" class="font-semibold">Products on sale</h2>
-            <p class="text-sm text-muted">A percentage off a product's price for some days, on the web shop, the cashier and orders. The shop lists them on its promo page with the old price crossed out.</p>
-        </div>
-        @if ($sales->isEmpty())
-            <p class="px-5 py-4 text-sm text-muted">No products on sale.</p>
-        @else
-            <ul class="divide-y divide-line">
-                @foreach ($sales as $product)
-                    @php
-                        $live = $product->salePercentOn() !== null;
-                        $ended = $product->sale_ends_on && $product->sale_ends_on->isBefore(today());
-                        $status = $live ? 'On sale' : ($ended ? 'Ended' : 'Starts '.$product->sale_starts_on?->format('j M'));
-                    @endphp
-                    <li class="flex items-center justify-between gap-4 px-5 py-3.5">
-                        <div class="min-w-0">
-                            <p class="truncate font-medium">{{ $product->name }}</p>
-                            <p class="text-sm text-muted">
-                                {{ \App\Modules\Sales\Support\PriceRule::percent($product->sale_percent) }} off
-                                @if ($product->sale_starts_on) · from {{ $product->sale_starts_on->format('j M Y') }} @endif
-                                @if ($product->sale_ends_on) · until {{ $product->sale_ends_on->format('j M Y') }} @else · no end date @endif
-                            </p>
-                        </div>
-                        <div class="flex shrink-0 items-center gap-3">
-                            <x-status :tone="$live ? 'success' : 'neutral'">{{ $status }}</x-status>
-                            @if ($canUpdate)
-                                <form method="POST" action="{{ route('settings.store.sales.destroy', $product) }}" data-confirm-title="End the sale on {{ e($product->name) }}?" data-confirm-message="It goes back to its normal price straight away." data-confirm-ok="End sale" data-danger data-loading-text="Ending…">
-                                    @csrf @method('DELETE')
-                                    <button class="min-h-11 rounded-lg border border-line px-3 text-sm font-medium hover:bg-canvas">End</button>
-                                </form>
-                            @endif
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-        @if ($canUpdate)
-            <form method="POST" action="{{ route('settings.store.sales.store') }}" class="grid gap-4 border-t border-line p-5" data-no-confirm data-loading-text="Saving…" data-error-title="Check the sale">
-                @csrf
-                <h3 class="text-sm font-semibold">Put a product on sale</h3>
-                <x-select name="product_id" label="Product" required :options="$saleProducts" placeholder="Choose a product" hint="Choosing one already on sale changes its sale." />
-                <div class="grid gap-4 sm:grid-cols-3">
-                    <x-field name="sale_percent" label="Discount (%)" type="number" min="0.01" max="90" step="0.01" inputmode="decimal" required placeholder="e.g. 20" />
-                    <x-field name="sale_starts_on" label="From" type="date" hint="Empty: today." />
-                    <x-field name="sale_ends_on" label="Until (last day)" type="date" hint="Empty: until you end it." />
-                </div>
-                <p class="text-xs text-muted">Only mark down from the price the product normally sells at, so the crossed-out price is genuine.</p>
-                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save sale</button></div>
-            </form>
+            <p class="p-5 text-sm">{{ $company->points_per_dollar ? "{$company->points_per_dollar} points take $1 off. New accounts get {$company->points_signup}, and every $1 spent earns ".(float) $company->points_earn.'.' : 'This store has no points.' }}</p>
         @endif
     </section>
 </div>

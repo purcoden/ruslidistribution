@@ -29,10 +29,12 @@ foreach (Shop::RETAIL as $shop => $name) {
             Route::get('/articles', [ContentController::class, 'articles'])->middleware('throttle:120,1,articles-')->name('articles');
             Route::get('/articles/{slug}', [ContentController::class, 'article'])->middleware('throttle:120,1,articles-show-')->where('slug', '[a-z0-9-]+')->name('articles.show');
             Route::get('/products/{product}/reviews', [ContentController::class, 'productReviews'])->middleware('throttle:120,1,products-reviews-')->whereNumber('product')->name('products.reviews');
+            Route::post('/basket', [CartController::class, 'basket'])->middleware('throttle:180,1,basket-')->name('basket');
             Route::post('/enquiry', EnquiryController::class)->middleware('throttle:5,10,enquiry-')->name('enquiry');
 
             Route::middleware("store.company:auth,{$shop}")->group(function () {
                 Route::patch('/account', [AccountController::class, 'update'])->name('account.update');
+                Route::put('/account/news', [AccountController::class, 'news'])->middleware('throttle:20,10,account-news-')->name('account.news');
                 Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10,account-password-')->name('account.password');
                 Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10,account-addresses-')->name('account.addresses');
                 Route::put('/account/addresses/{address}/default', [AccountController::class, 'defaultAddress'])->middleware('throttle:30,10,account-addresses-default-')->whereNumber('address')->name('account.addresses.default');

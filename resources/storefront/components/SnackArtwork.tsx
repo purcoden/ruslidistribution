@@ -10,6 +10,8 @@ interface SnackArtworkProps {
   imageSrc?: string | null;
   altText?: string;
   transparent?: boolean;
+  /** A promotion to print across the bottom of the picture. */
+  deal?: string;
   className?: string;
 }
 
@@ -22,9 +24,11 @@ export const SnackArtwork: React.FC<SnackArtworkProps> = ({
   imageSrc,
   altText,
   transparent = false,
+  deal,
   className = 'w-full h-44',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  const ribbon = deal ? <span className="absolute inset-x-0 bottom-0 z-20 truncate bg-[#0B3E1D] px-2.5 py-1.5 text-left text-[11px] sm:text-xs font-semibold text-white">{deal}</span> : null;
   const shortWeight = weightLabel.split('×')[0]?.trim() || weightLabel;
 
   if (imageSrc && !imgFailed) {
@@ -41,6 +45,7 @@ export const SnackArtwork: React.FC<SnackArtworkProps> = ({
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover"
         />
+        {ribbon}
       </div>
     );
   }
@@ -136,6 +141,7 @@ export const SnackArtwork: React.FC<SnackArtworkProps> = ({
           {brand.toUpperCase()} · {shortWeight}
         </text>
       </svg>
+      {ribbon}
     </div>
   );
 };

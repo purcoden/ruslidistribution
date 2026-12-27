@@ -3,6 +3,7 @@
 namespace App\Modules\Store\Support;
 
 use App\Modules\Catalog\Models\ProductVariant;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -65,7 +66,9 @@ final class CartLines
             $lines[] = [
                 'productId' => (string) $line['variant_id'], 'unit' => $item['unit'], 'quantity' => (float) $line['quantity'],
                 'unitPrice' => (float) $line['list_price'], 'paidUnitPrice' => (float) $line['unit_price'], 'lineTotal' => $undiscounted,
-                'destination' => $line['destination'], 'priceNote' => $line['price_note'], 'available' => $line['available'] ?? null,
+                'destination' => $line['destination'], 'priceNote' => $line['deal_label'] ? Str::beforeLast($line['price_note'], " · {$line['deal_label']}") : $line['price_note'], 'available' => $line['available'] ?? null,
+                // The promotion on this line and what it takes off.
+                'deal' => $line['deal_label'], 'dealAmount' => (float) $line['deal_discount'],
             ];
         }
         $before = round($before, 2);
@@ -83,6 +86,7 @@ final class CartLines
                 'tierSavings' => round(max(0, $baseSubtotal - $before), 2),
                 'discountAmount' => 0,
                 'promoDiscountAmount' => $discount,
+                'dealsAmount' => (float) ($priced['deals'] ?? 0),
                 'taxableBase' => $goods,
                 'pointsAmount' => (float) ($priced['points']['amount'] ?? 0),
                 'ppnAmount' => (float) $priced['gst'],
@@ -93,7 +97,9 @@ final class CartLines
             ],
             // Goods and delivery fee (with GST) per address, and why a free one is free.
             'deliveries' => collect($priced['deliveries'] ?? [])->map(fn ($d, $i) => ['destination' => $i, 'goods' => $d['goods'], 'fee' => round($d['fee'] + $d['gst'], 2), 'reason' => $d['reason']])->values()->all(),
-            // How many points this basket can use, and what it uses now.
+            // "Add 1 more" for a promotion that is almost reached.
+            'dealHints' => array_map(fn ($h) => ['label' => $h['label'], 'missing' => $h['missing'], 'productIds' => array_values(array_unique(array_map(fn ($i) => $lines[$i]['productId'], $h['lines'])))], $priced['deal_hints'] ?? []),
+            // How many points this basket can use, what it uses now, and what it earns once paid.
             'points' => $priced['points'] ?? null,
             'promo' => isset($priced['promo']) && $priced['promo'] ? collect($priced['promo'])->except('model')->all() + ['discountAmount' => $discount] : null,
         ];

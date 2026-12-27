@@ -64,6 +64,7 @@ export const EMPTY_TOTALS: CartTotals = {
   tierSavings: 0,
   discountAmount: 0,
   promoDiscountAmount: 0,
+  dealsAmount: 0,
   pointsAmount: 0,
   taxableBase: 0,
   ppnAmount: 0,
@@ -71,6 +72,15 @@ export const EMPTY_TOTALS: CartTotals = {
   shippingGst: 0,
   grandTotal: 0,
 };
+
+/** Names of the promotions in a quote, for the total's label. */
+export const dealNames = (quote: Quote | null) => [...new Set((quote?.lines ?? []).map((l) => l.deal).filter(Boolean))].join(', ');
+
+/** What a promotion still needs, shown under the last of the items that can complete it. */
+export function dealHint(quote: Quote | null, item: CartItem) {
+  const line = quotedLine(quote, item);
+  return line ? quote?.dealHints?.find((h) => h.productIds.at(-1) === item.productId) : undefined;
+}
 
 /** The quoted line for a basket item, if the quote has it. */
 export function quotedLine(quote: Quote | null, item: CartItem): QuoteLine | undefined {

@@ -58,7 +58,18 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Points (Settings → Web store → Points): customers get them for registering and use them as a discount on goods at checkout, never
   for cash and not on delivery. You set the points per $1, the welcome points, the fewest to use and the most they take off.
   They come back when an order is cancelled. Customers → customer → Points shows the history and lets staff give or take points.
-  Purchases don't earn points.
+  Purchases earn points too when "Points per $1 of goods" is above 0. They arrive once the invoice is paid in full, at the rate of the
+  day it was made, and a credit note takes its share back.
+- Promotions (Settings → Promotions): buy some and get some free or cheaper, a percentage off, or a fixed price for a number (3 for $10),
+  for chosen products, categories or everything, with dates and a limit per order. They apply by themselves in the three web stores, on sales
+  orders and at the counter. An item gets one promotion, the best for the customer, and a promo code then skips it. Customers put the free
+  item in the cart too. A promotion may sell below cost: that needs no approval. Orders keep the promotions they were placed with.
+- Minimum and maximum stock (Stock → Min & max), per item and location, or for all items without limits at once. Staff get one email when an item runs
+  out, drops below its minimum or goes over its maximum, and no second one until it gets worse or recovers. Reorder suggestions fill up to the maximum.
+- Emails in the classic WooCommerce layout, per company in Settings → Emails (switch each one off, preview it, send yourself an example): order
+  received, invoice with PDF when goods are sent, payment reminders, new products, and stock warnings to staff. New products go out once a day
+  to customers who agreed to news, with an unsubscribe link. Web store accounts from before this was added count as agreed; new ones tick a box.
+  Invoices from before it was added are never chased by themselves. Needs `MAIL_*`, the right `APP_URL` for the links, and the scheduler running.
 - Checkout offers the last five addresses of the customer's earlier orders ("Used before"), also when they weren't saved. The account's own default
   address is chosen for the whole cart; customers change it under Account > Addresses. A friend's address never becomes the default by itself.
 - Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
@@ -70,7 +81,7 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Web store for ANA Foods at `/ana-food` (React, `resources/storefront`): catalogue for guests, prices for approved
   trade customers, quantity prices, promo codes, delivery fee or pick-up, checkout to a sales order, order history
   with invoice PDFs, password reset, wishlist. Staff signed in to the admin panel get a cashier screen at
-  `/ana-food#pos`. Settings → Web store holds the delivery fee, cashier discount limit and promo codes.
+  `/ana-food#pos`. Settings → Web store holds the delivery fee, cashier discount limit; Settings → Promotions the promo codes.
 - Users: add to one or more companies, change role, deactivate, reset password.
 - Roles & permissions per company: a built-in **Administrator** role (locked, every permission), **Purchasing** and **Warehouse** starter roles, and custom
   roles with a permission matrix, plus extra per-user permissions.
@@ -113,7 +124,7 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    Optional: `php artisan db:seed --class=AnaFurnitureCatalogSeeder` adds the ANA Furniture demo range (62 products
    across Sofa, Chair, Table, Bed, Storage and Lighting, with up to three real photos each for the gallery, a dozen of them on sale for 30 days; running it again refreshes the photos), four published guides for the shop's Articles section and three
    hidden sample testimonials; then `php artisan stock:opening --company=FURN --cartons=10`. Articles and testimonials are
-   managed in Settings → Web content (shoppers review a product from its page or the home page; reviews wait for staff, then show on that product and on the home page, marked "Verified buyer" if they ordered it); products on sale in Settings → Web store.
+   managed in Settings → Web content (shoppers review a product from its page or the home page; reviews wait for staff, then show on that product and on the home page, marked "Verified buyer" if they ordered it); products on sale in Settings → Promotions.
    Only publish testimonials in a real customer's words, with their permission.
    The slideshow behind each page title (About, Shop, Cart…) is set there too, per company and per page; pages without their
    own pictures show the standard ones ([sources](docs/page-title-pictures.md)).
@@ -132,6 +143,13 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    "Opening stock" adjustment; `--company=all`, `--cartons=`, `--location=`, `--dry-run`). Items without a cost get
    60% of the price as cost (`--cost-ratio=`), and expiry-tracked items an `OPEN-` batch expiring in 18 months.
 4. Open `APP_URL/admin-panel` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
+5. Emails, stock warnings and payment reminders need `MAIL_*` in `.env` and the scheduler, in a second terminal:
+
+   ```bash
+   php artisan schedule:work
+   ```
+
+   `php artisan crm:mail-test you@example.com` checks the mail settings.
 
 ## Tests
 

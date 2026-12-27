@@ -527,8 +527,9 @@ export default function App() {
     setCustomer(session.customer);
   };
 
-  const handleUpdateProfile = async (input: { name: string; phone: string; city: string }) => {
+  const handleUpdateProfile = async ({ news, ...input }: { name: string; phone: string; city: string; news: boolean }) => {
     await api('/account', { method: 'PATCH', body: input });
+    if (news !== Boolean(customer?.news)) await api('/account/news', { method: 'PUT', body: { news } });
     await refreshCustomer();
   };
 

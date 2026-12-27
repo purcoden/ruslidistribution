@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Web store and cashier settings of the current company: delivery, points, cashier discount limit, promo codes and products on sale.
+ * Web store and cashier settings of the current company: delivery, points, cashier discount limit, promo codes and products on sale (shown on the promotions page).
  */
 class StoreSettingsController extends Controller
 {
@@ -32,9 +32,6 @@ class StoreSettingsController extends Controller
 
         return view('settings.store', [
             'company' => $this->context->current(),
-            'promos' => PromoCode::query()->where('company_id', $this->context->id())->orderByDesc('active')->orderByDesc('id')->get(),
-            'sales' => Product::query()->where('company_id', $this->context->id())->whereNotNull('sale_percent')->orderBy('sale_ends_on')->orderBy('name')->get(),
-            'saleProducts' => Product::query()->where('company_id', $this->context->id())->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'canUpdate' => $request->user()->can('pricing.update'),
             'origin' => $origin = DeliveryRules::origin($this->context->current()),
             'originKnown' => Distance::locate($origin) !== null,
@@ -79,14 +76,15 @@ class StoreSettingsController extends Controller
         abort_unless($request->user()->can('pricing.update'), 403);
         $data = $request->validate([
             'points_signup' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'points_earn' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:10000'],
             'points_per_dollar' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'points_min_redeem' => ['required', 'integer', 'min:0', 'max:1000000'],
             'points_max_percent' => ['required', 'integer', 'min:1', 'max:100'],
-        ], [], ['points_signup' => 'welcome points', 'points_per_dollar' => 'points for $1', 'points_min_redeem' => 'smallest number', 'points_max_percent' => 'share of the order']);
+        ], [], ['points_signup' => 'welcome points', 'points_earn' => 'points per $1 spent', 'points_per_dollar' => 'points for $1', 'points_min_redeem' => 'smallest number', 'points_max_percent' => 'share of the order']);
 
         $this->saveSettings($data, [
-            'points_signup' => 'welcome points', 'points_per_dollar' => 'points for $1 off', 'points_min_redeem' => 'fewest points to use', 'points_max_percent' => 'most of an order points can pay',
-        ], ['points_per_dollar' => fn ($v) => $v ? (string) $v : 'off', 'points_max_percent' => fn ($v) => $v.'%']);
+            'points_signup' => 'welcome points', 'points_earn' => 'points per $1 spent', 'points_per_dollar' => 'points for $1 off', 'points_min_redeem' => 'fewest points to use', 'points_max_percent' => 'most of an order points can pay',
+        ], ['points_earn' => fn ($v) => (string) (float) $v, 'points_per_dollar' => fn ($v) => $v ? (string) $v : 'off', 'points_max_percent' => fn ($v) => $v.'%']);
 
         return to_route('settings.store')->with('status', 'Points settings saved.');
     }
@@ -117,7 +115,7 @@ class StoreSettingsController extends Controller
         $promo->save();
         $this->logger->log(ActivityEvent::PromoCodeSaved, "Added promo code {$promo->code} ({$promo->label()}).");
 
-        return to_route('settings.store')->with('status', "Promo code {$promo->code} added.");
+        return to_route('settings.promotions')->with('status', "Promo code {$promo->code} added.");
     }
 
     public function editPromo(Request $request, PromoCode $promo): View
@@ -141,7 +139,7 @@ class StoreSettingsController extends Controller
         $promo->save();
         $this->logger->log(ActivityEvent::PromoCodeSaved, $changes ? "Updated promo code {$original}: ".implode('; ', $changes).'.' : "Saved promo code {$original} with no changes.");
 
-        return to_route('settings.store')->with('status', "Promo code {$promo->code} saved.");
+        return to_route('settings.promotions')->with('status', "Promo code {$promo->code} saved.");
     }
 
     /**
@@ -163,7 +161,7 @@ class StoreSettingsController extends Controller
         $until = $product->sale_ends_on ? ' until '.$product->sale_ends_on->format('j M Y') : '';
         $this->logger->log(ActivityEvent::StoreSettingsSaved, ($was ? 'Changed the sale on ' : 'Put ')."{$product->name}".($was ? ' to ' : ' on sale at ').PriceRule::percent($product->sale_percent)." off{$until}.");
 
-        return to_route('settings.store')->with('status', "{$product->name} is on sale.");
+        return to_route('settings.promotions')->with('status', "{$product->name} is on sale.");
     }
 
     public function destroySale(Request $request, Product $product): RedirectResponse
@@ -173,7 +171,7 @@ class StoreSettingsController extends Controller
         $product->forceFill(['sale_percent' => null, 'sale_starts_on' => null, 'sale_ends_on' => null])->save();
         $this->logger->log(ActivityEvent::StoreSettingsSaved, "Ended the sale on {$product->name}.");
 
-        return to_route('settings.store')->with('status', "The sale on {$product->name} has ended.");
+        return to_route('settings.promotions')->with('status', "The sale on {$product->name} has ended.");
     }
 
     /**

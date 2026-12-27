@@ -6,6 +6,7 @@ import { api, assets } from '../lib/api';
 import { back, go } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand, SHOP_KEY } from '../lib/brand';
+import { NewsCheckbox } from '../../shared/Deals';
 import { WelcomePoints } from '../../shared/Points';
 import { ShopLogo } from '../../shared/ShopLogo';
 import { money } from '../lib/format';
@@ -172,7 +173,8 @@ function useForm(initial) {
       setBusy(false);
     }
   };
-  return { values, bind, busy, run, message, setMessage };
+  const set = (name) => (value) => setValues((v) => ({ ...v, [name]: value }));
+  return { values, bind, set, busy, run, message, setMessage };
 }
 
 function FormError({ message }) {
@@ -221,7 +223,7 @@ function LoginForm({ next }) {
 
 function RegisterForm({ next }) {
   const { register, shop } = useShop();
-  const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '' });
+  const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '', news: false });
   const submit = (e) => {
     e.preventDefault();
     form.run(async (v) => {
@@ -238,6 +240,7 @@ function RegisterForm({ next }) {
       <Field label="Mobile number" icon={Phone} type="tel" autoComplete="tel" inputMode="tel" placeholder="04xx xxx xxx" required {...form.bind('phone')} />
       <Field label="Password" icon={LockKeyhole} type="password" autoComplete="new-password" placeholder="At least 10 characters" hint="Use letters and numbers." required {...form.bind('password')} />
       <Field label="Confirm password" icon={LockKeyhole} type="password" autoComplete="new-password" placeholder="Type it again" required {...form.bind('password_confirmation')} />
+      <NewsCheckbox checked={form.values.news} onChange={form.set('news')} />
       <Button type="submit" size="lg" className="w-full" loading={form.busy}>{brand.auth?.register.submit ?? 'Create Account'}</Button>
       <p className="flex items-center justify-center gap-1.5 text-[13px] text-muted">
         <ShieldCheck className="size-4" aria-hidden="true" /> Your details stay private

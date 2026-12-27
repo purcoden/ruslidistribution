@@ -7,6 +7,8 @@ import { optionText } from '../lib/catalog';
 import { money, plural } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
+import { useBasket } from '../lib/useBasket';
+import { EarnPoints, LineDeal } from '../../shared/Deals';
 
 /** The fee when the cart alone decides it; null when the address or another rule can still make it free. */
 function deliveryEstimate(shop, subtotal) {
@@ -17,8 +19,11 @@ function deliveryEstimate(shop, subtotal) {
 
 export function CartPage() {
   const { cart, cartCount, cartSubtotal, setQuantity, removeFromCart, clearCart, customer, shop } = useShop();
-  const delivery = deliveryEstimate(shop, cartSubtotal);
-  const toFree = shop?.freeDeliveryOver ? shop.freeDeliveryOver - cartSubtotal : 0;
+  const basket = useBasket(cart, Boolean(shop?.deals?.length || shop?.points?.earn));
+  const deals = basket?.amount ?? 0;
+  const goods = cartSubtotal - deals;
+  const delivery = deliveryEstimate(shop, goods);
+  const toFree = shop?.freeDeliveryOver ? shop.freeDeliveryOver - goods : 0;
   const checkout = () => go(customer ? 'checkout' : 'login', null, customer ? null : { next: 'checkout' });
 
   return (
@@ -37,6 +42,8 @@ export function CartPage() {
           <div className="grid gap-2 md:gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
             <ul className="divide-y divide-line md:rounded-3xl md:bg-white md:px-6 md:ring-1 md:ring-line/70">
               {cart.map((line) => {
+                const priced = basket?.lines.find((l) => l.productId === line.variantId);
+                const hint = basket?.hints.find((h) => h.productIds.at(-1) === line.variantId);
                 const link = href('product', line.product.id, { v: line.variantId });
                 return (
                   <li key={line.variantId} className="flex gap-4 py-4 md:py-5">
@@ -56,6 +63,7 @@ export function CartPage() {
                         </button>
                       </div>
                       <p className="mt-1 text-[15px] font-bold text-brand-700 tabular-nums">{money(line.variant.price)}</p>
+                      <LineDeal deal={priced?.deal} amount={priced?.dealAmount} hint={hint} money={money} className="mt-1" />
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <Stepper size="sm" value={line.quantity} max={Math.max(1, line.variant.stock)} onChange={(q) => setQuantity(line.variantId, q)} label={`Quantity of ${line.product.name}`} />
                         {line.quantity > 1 ? <span className="text-[13px] text-muted tabular-nums">{money(line.total)}</span> : null}
@@ -74,7 +82,7 @@ export function CartPage() {
                     Add <strong>{money(toFree)}</strong> more for free delivery
                   </p>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
-                    <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.min(100, (cartSubtotal / shop.freeDeliveryOver) * 100)}%` }} />
+                    <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.min(100, (goods / shop.freeDeliveryOver) * 100)}%` }} />
                   </div>
                 </div>
               ) : null}
@@ -83,6 +91,12 @@ export function CartPage() {
                   <dt>Subtotal</dt>
                   <dd className="tabular-nums">{money(cartSubtotal)}</dd>
                 </div>
+                {deals ? (
+                  <div className="flex justify-between">
+                    <dt>Promotions</dt>
+                    <dd className="font-semibold text-red-600 tabular-nums">− {money(deals)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between">
                   <dt>Shipping</dt>
                   <dd className={delivery === null ? 'text-sm text-muted' : 'tabular-nums'}>{delivery === null ? `${money(shop.deliveryFee)} or free, at checkout` : delivery ? money(delivery) : 'Free'}</dd>
@@ -93,12 +107,13 @@ export function CartPage() {
                 </div>
                 <div className="flex justify-between border-t border-line pt-4 text-[17px]">
                   <dt className="font-bold">{delivery === null ? 'Total before shipping' : 'Total'}</dt>
-                  <dd className="font-bold tabular-nums">{money(cartSubtotal + delivery)}</dd>
+                  <dd className="font-bold tabular-nums">{money(goods + delivery)}</dd>
                 </div>
               </dl>
               <p className="mt-1.5 text-xs text-muted">
                 {shop?.pricesIncludeGst ? 'Includes GST. ' : ''}{delivery === null ? `${shop.freeDelivery}. ` : ''}Pick-up from our store is free.
               </p>
+              <EarnPoints points={basket?.earns} className="mt-2" />
               <Button size="lg" className="mt-5 w-full" onClick={checkout}>
                 <Lock className="size-[18px]" aria-hidden="true" />
                 {customer ? 'Checkout' : 'Sign in to checkout'}

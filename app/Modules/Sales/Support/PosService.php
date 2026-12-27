@@ -100,7 +100,7 @@ final class PosService
             $entries = [];
             foreach ($priced['lines'] as $i => $line) {
                 $variant = $line['variant_id'];
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price', 'destination', 'cartons'])->all() + ['sort' => $i, 'shipped_base' => $line['quantity_base']]));
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(OrderPricer::NOT_STORED)->all() + ['sort' => $i, 'shipped_base' => $line['quantity_base']]));
                 $entries[] = new StockEntry(ProductVariant::query()->findOrFail($variant), $location->id, -$line['quantity_base'], null, null, false, "POS {$number}");
             }
             $this->ledger->post('sale', $order, $number, $entries);
@@ -108,11 +108,12 @@ final class PosService
             $invoice = Invoice::query()->create([
                 'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'INV'), 'type' => 'invoice', 'customer_id' => $customer?->id, 'sales_order_id' => $order->id,
                 'channel' => 'pos', 'invoice_date' => today(), 'due_date' => $term ? $term->dueDate(today())->toDateString() : today(), 'payment_term_name' => $term?->name, 'customer_name' => $customer?->name, 'customer_abn' => $customer?->abn, 'created_by' => $user->id,
+                'points_earn' => $customer && Points::enabled($company) ? $company->points_earn : 0,
             ]);
             $this->invoices->fill($invoice, $company, $order->lines()->get()->map(fn ($l, $i) => [
                 'variant_id' => $l->variant_id, 'source_line_id' => null, 'sku' => $l->sku, 'description' => $l->description, 'unit_name' => $l->unit_name, 'unit_factor' => $l->unit_factor,
                 'quantity' => (float) $l->quantity, 'quantity_base' => (float) $l->quantity_base, 'unit_price' => (float) $l->unit_price, 'tax_rate' => (float) $l->tax_rate,
-                'unit_cost' => (float) $l->unit_cost, 'sort' => $i,
+                'deal_discount' => (float) $l->deal_discount, 'deal_label' => $l->deal_label, 'unit_cost' => (float) $l->unit_cost, 'sort' => $i,
             ])->all());
             $invoice->refresh();
 
@@ -132,6 +133,7 @@ final class PosService
                 $invoice->increment('amount_paid', $take);
                 $left = round($left - $take, 2);
             }
+            Points::settleEarned($invoice);
 
             return [$order, $invoice->refresh(), $change];
         });

@@ -34,6 +34,7 @@ import {
   validateRegisterForm,
 } from '../utils/wholesale';
 import { useShop } from '../lib/shop';
+import { NewsCheckbox } from '../../shared/Deals';
 import { PointsCard, WelcomePoints } from '../../shared/Points';
 import { PageHeader } from './PageHeader';
 
@@ -57,6 +58,7 @@ export interface RegisterInput {
   postcode: string;
   password: string;
   password_confirmation: string;
+  news: boolean;
 }
 
 export interface AddressInput {
@@ -84,7 +86,7 @@ interface AuthAccountViewProps {
   onReset: (input: { token: string; email: string; password: string; password_confirmation: string }) => Promise<void>;
   onResetDone: () => void;
   onLogout: () => void;
-  onUpdateProfile: (input: { name: string; phone: string; city: string }) => Promise<void>;
+  onUpdateProfile: (input: { name: string; phone: string; city: string; news: boolean }) => Promise<void>;
   onChangePassword: (input: { current_password: string; password: string; password_confirmation: string }) => Promise<void>;
   onAddAddress: (input: AddressInput) => Promise<void>;
   onDefaultAddress: (id: number) => Promise<void>;
@@ -169,6 +171,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   const [detailName, setDetailName] = useState('');
   const [detailPhone, setDetailPhone] = useState('');
   const [detailCity, setDetailCity] = useState('');
+  const [detailNews, setDetailNews] = useState(Boolean(currentUser?.news));
   const [detailCurrPass, setDetailCurrPass] = useState('');
   const [detailNewPass, setDetailNewPass] = useState('');
   const [detailConfirmPass, setDetailConfirmPass] = useState('');
@@ -192,6 +195,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   const [regPostcode, setRegPostcode] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
+  const [regNews, setRegNews] = useState(false);
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
 
   // Forgot password state
@@ -248,6 +252,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
       setDetailName(currentUser.name);
       setDetailPhone(currentUser.phone);
       setDetailCity(currentUser.city);
+      setDetailNews(Boolean(currentUser.news));
       setDetailCurrPass('');
       setDetailNewPass('');
       setDetailConfirmPass('');
@@ -271,7 +276,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
     setBusy(true);
     setDetailError('');
     try {
-      await onUpdateProfile({ name: detailName.trim(), phone: detailPhone.trim(), city: detailCity.trim() });
+      await onUpdateProfile({ name: detailName.trim(), phone: detailPhone.trim(), city: detailCity.trim(), news: detailNews });
       if (detailNewPass) {
         await onChangePassword({ current_password: detailCurrPass, password: detailNewPass, password_confirmation: detailConfirmPass });
       }
@@ -367,6 +372,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
         postcode: regPostcode.trim(),
         password: regPassword,
         password_confirmation: regConfirm,
+        news: regNews,
       });
       setRegErrors({});
       setRegPassword('');
@@ -1160,6 +1166,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                   </div>
                 </fieldset>
 
+                <NewsCheckbox checked={detailNews} onChange={setDetailNews} />
+
                 <button
                   type="submit"
                   disabled={busy}
@@ -1681,6 +1689,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                   )}
                 </div>
               </div>
+
+              <NewsCheckbox checked={regNews} onChange={setRegNews} />
 
               {regErrors.form && <p className="text-xs text-[#DC2626]">{regErrors.form}</p>}
 

@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Modules\Customers\Models\CustomerFavorite;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Support\InvoicePdf;
 use App\Modules\Store\Http\Controllers\Api\Concerns\UsesCustomer;
 use App\Modules\Store\Support\ShipTo;
 use App\Modules\Store\Support\StorefrontPresenter;
 use App\Support\CompanyContext;
 use App\Support\Enums\AustralianState;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +40,15 @@ class AccountController extends Controller
 
         $account->update(['name' => $data['name'], 'city' => $data['city'] ?? $account->city]);
         $account->customer->update(['contact_name' => $data['name'], 'phone' => $data['phone']]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** News by email, on or off. */
+    public function news(Request $request): JsonResponse
+    {
+        $account = $this->account($request);
+        $account->setNews($request->validate(['news' => ['required', 'boolean']])['news'], 'account');
 
         return response()->json(['ok' => true]);
     }
@@ -125,9 +134,7 @@ class AccountController extends Controller
     public function invoicePdf(Request $request, Invoice $invoice)
     {
         abort_unless($invoice->customer_id === $this->account($request)->customer_id && $invoice->company_id === $this->context->id(), 404);
-        $invoice->load(['lines', 'customer', 'original']);
 
-        return Pdf::loadView('sales.invoices.pdf', ['invoice' => $invoice, 'company' => $this->context->current()])->setPaper('a4')
-            ->stream(($invoice->isCreditNote() ? 'Credit note ' : 'Tax invoice ').$invoice->number.'.pdf');
+        return InvoicePdf::make($invoice)->stream(InvoicePdf::name($invoice));
     }
 }

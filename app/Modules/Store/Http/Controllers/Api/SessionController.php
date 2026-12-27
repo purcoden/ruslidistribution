@@ -5,6 +5,7 @@ namespace App\Modules\Store\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\PromoCode;
+use App\Modules\Sales\Models\Promotion;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\DeliveryRules;
 use App\Modules\Sales\Support\Points;
@@ -69,6 +70,7 @@ class SessionController extends Controller
                 'freeDelivery' => DeliveryRules::summary($company),
                 'feeDependsOnAddress' => DeliveryRules::dependsOnAddress($company),
                 'points' => Points::enabled($company) ? [
+                    'earn' => (float) $company->points_earn,
                     'signup' => $company->points_signup, 'perDollar' => $company->points_per_dollar, 'minRedeem' => $company->points_min_redeem, 'maxPercent' => $company->points_max_percent,
                     'signupWorth' => Points::worth($company, $company->points_signup),
                 ] : null,
@@ -76,6 +78,10 @@ class SessionController extends Controller
                 'retail' => $retail,
                 // Pictures behind the title of each page.
                 'pageImages' => PageHeaders::for($company->id, Shop::key()),
+                // Promotions that apply without a code; the products name theirs by id.
+                'deals' => Promotion::current($company->id)->map(fn (Promotion $p) => [
+                    'id' => $p->id, 'name' => $p->name, 'label' => $p->label($retail), 'endsOn' => $p->ends_on?->toDateString(),
+                ])->values(),
                 'promo' => $promo ? [
                     'code' => $promo->code,
                     'label' => $promo->label(),

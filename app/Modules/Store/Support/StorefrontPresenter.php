@@ -14,6 +14,7 @@ use App\Modules\Inventory\Support\StockLedger;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\PriceLevel;
+use App\Modules\Sales\Models\Promotion;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
 use App\Modules\Sales\Support\CheckoutPricer;
@@ -34,6 +35,9 @@ final class StorefrontPresenter
 {
     /** @var array<int, array{average: ?float, count: int}> */
     private array $ratings = [];
+
+    /** @var Collection<int, Promotion>|null */
+    private ?Collection $promotions = null;
 
     /** The shop shows three tiers; price levels map onto them by their order. */
     public const TIERS = ['retail', 'agen', 'grosir'];
@@ -66,6 +70,8 @@ final class StorefrontPresenter
         $this->ratings = StoreTestimonial::query()->where('company_id', $company->id)->where('published', true)->whereNotNull('product_id')
             ->selectRaw('product_id, avg(rating) as average, count(*) as total')->groupBy('product_id')->get()
             ->mapWithKeys(fn ($r) => [$r->product_id => ['average' => $r->average !== null ? round((float) $r->average, 1) : null, 'count' => (int) $r->total]])->all();
+
+        $this->promotions = Promotion::current($company->id);
 
         return $variants->map(fn (ProductVariant $v) => $this->product($v, $profile, $withPrices, $stock[$v->id]['available'], $categories, $company))->all();
     }
@@ -133,6 +139,8 @@ final class StorefrontPresenter
             'ingredients' => $product->ingredients,
             'allergenNote' => $product->allergens,
             'bestSeller' => (bool) $product->featured,
+            'deals' => $this->promotions?->filter(fn (Promotion $p) => $p->coversProduct($product->id, $product->category_id))
+                ->map(fn (Promotion $p) => ['id' => $p->id, 'label' => $p->label($withPrices)])->values()->all() ?? [],
             // Lets a shop group colours/sizes of one product and show its gallery and measurements.
             'productId' => (string) $product->id,
             'productName' => $product->name,
@@ -192,6 +200,7 @@ final class StorefrontPresenter
             'name' => $account->name,
             'storeName' => $customer->name,
             'email' => $account->email,
+            'news' => $account->news_consent_at !== null,
             'phone' => (string) $customer->phone,
             'role' => 'mitra',
             'tier' => self::tier($profile),
@@ -321,11 +330,14 @@ final class StorefrontPresenter
         // Retail shoppers see their order in shelf prices, with GST in them.
         $pricesWithGst = (bool) app(CompanyContext::class)->current()->prices_include_gst;
         $withGst = Shop::isRetail() && $pricesWithGst;
-        $goods = round($order->lines->sum(fn ($l) => (float) $l->net), 2);
+        $goods = round($order->lines->sum(fn ($l) => (float) ($withGst ? $l->total : $l->net)), 2);
         $discount = round($order->lines->whereIn('price_source', ['promo', 'discount'])->sum(fn ($l) => ((float) $l->list_price - (float) $l->unit_price) * (float) $l->quantity), 2);
-        // Points come off the lines: shown as one discount, so lines and subtotal keep their price.
-        $pointsOff = fn ($l) => ! $withGst && $pricesWithGst ? (float) $l->points_discount * 100 / (100 + (float) $l->tax_rate) : (float) $l->points_discount;
+        // Points and promotions come off the lines: shown as a discount each, so lines and subtotal keep their price.
+        $off = fn ($l, float $amount) => ! $withGst && $pricesWithGst ? $amount * 100 / (100 + (float) $l->tax_rate) : $amount;
+        $pointsOff = fn ($l) => $off($l, (float) $l->points_discount);
+        $dealOff = fn ($l) => $off($l, (float) $l->deal_discount);
         $points = round($order->lines->sum($pointsOff), 2);
+        $deals = round($order->lines->sum($dealOff), 2);
         $invoice = $invoices->first();
         $paid = $invoices->sum(fn ($i) => (float) $i->amount_paid + (float) $i->amount_credited);
         $billed = $invoices->sum(fn ($i) => (float) $i->total);
@@ -358,14 +370,17 @@ final class StorefrontPresenter
                 'unitName' => $l->unit_name,
                 'quantity' => (float) $l->quantity,
                 'unitPrice' => (float) $l->unit_price,
-                'lineTotal' => round((float) ($withGst ? $l->total : $l->net) + $pointsOff($l), 2),
+                'lineTotal' => round((float) ($withGst ? $l->total : $l->net) + $pointsOff($l) + $dealOff($l), 2),
+                'deal' => $l->deal_label,
+                'dealAmount' => round($dealOff($l), 2),
                 'destinationId' => $l->destination_id,
             ])->values()->all(),
             'destinations' => $order->destinations->map(fn ($d) => [
                 'id' => $d->id, 'recipient' => $d->recipient, 'phone' => (string) $d->phone, 'email' => (string) $d->email, 'line' => $d->oneLine(),
                 'instructions' => $d->instructions, 'shippingFee' => round((float) $d->delivery_fee + (float) $d->delivery_gst, 2), 'status' => self::destinationStatus($order, $d->id),
             ])->values()->all(),
-            'subtotal' => round($goods + $discount + $points, 2),
+            'subtotal' => round($goods + $discount + $points + $deals, 2),
+            'dealsAmount' => $deals,
             'pointsUsed' => (int) $order->points_used,
             'pointsAmount' => $points,
             'tierSavings' => 0,

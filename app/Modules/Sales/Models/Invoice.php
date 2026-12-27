@@ -26,6 +26,7 @@ class Invoice extends Model
         return [
             'invoice_date' => 'date', 'due_date' => 'date',
             'subtotal' => 'decimal:2', 'gst' => 'decimal:2', 'total' => 'decimal:2', 'amount_paid' => 'decimal:2', 'amount_credited' => 'decimal:2',
+            'emailed_at' => 'datetime', 'reminded_at' => 'datetime',
         ];
     }
 

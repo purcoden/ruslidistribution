@@ -20,7 +20,8 @@ import {
   getUnitPrice,
   unitLabel,
 } from '../utils/wholesale';
-import { EMPTY_TOTALS, quotedLine, useQuote } from '../lib/useQuote';
+import { EMPTY_TOTALS, dealHint, dealNames, quotedLine, useQuote } from '../lib/useQuote';
+import { LineDeal, EarnPoints } from '../../shared/Deals';
 import { SnackArtwork } from './SnackArtwork';
 import { PageHeader } from './PageHeader';
 
@@ -205,6 +206,7 @@ export const CartView: React.FC<CartViewProps> = ({
                       <p className="text-sm font-bold text-[#102A1C] tabular-nums mt-1">
                         {formatCurrency(line?.lineTotal ?? unitPrice * item.quantity)}
                       </p>
+                      <LineDeal deal={line?.deal} amount={line?.dealAmount} hint={dealHint(quote, item)} money={formatCurrency} className="mt-1" />
                       {short && (
                         <p className="text-xs font-semibold text-[#B45309] mt-0.5">
                           Only {line?.available} in stock now — we’ll confirm the rest.
@@ -307,6 +309,12 @@ export const CartView: React.FC<CartViewProps> = ({
                   </span>
                 </div>
               )}
+              {totals.dealsAmount > 0 && (
+                <div className="flex justify-between gap-4 text-[#3D7B1B]">
+                  <span>Promotions<span className="block text-xs">{dealNames(quote)}</span></span>
+                  <span className="font-semibold tabular-nums shrink-0">-{formatCurrency(totals.dealsAmount)}</span>
+                </div>
+              )}
               {totals.promoDiscountAmount > 0 && (
                 <div className="flex justify-between text-[#3D7B1B]">
                   <span>Promo Discount ({promoCode})</span>
@@ -340,6 +348,7 @@ export const CartView: React.FC<CartViewProps> = ({
               </div>
             </div>
 
+            <EarnPoints points={quote?.points?.earns} />
             {quote?.refuse && (
               <p className="text-xs font-semibold text-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 rounded-xl">{quote.refuse}</p>
             )}

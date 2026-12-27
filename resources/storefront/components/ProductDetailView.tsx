@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  BadgePercent,
   Check,
   Heart,
   Lock,
@@ -24,6 +25,7 @@ import {
 } from '../utils/wholesale';
 import { CardCartButton } from './CardCartButton';
 import { ProductGallery } from './ProductGallery';
+import { useShop } from '../lib/shop';
 import { SnackArtwork } from './SnackArtwork';
 
 interface ProductDetailViewProps {
@@ -40,6 +42,28 @@ interface ProductDetailViewProps {
   onGoToCart: () => void;
   onGoToAccount: () => void;
 }
+
+/** The promotions this product is in. */
+const ProductDeals: React.FC<{ product: Product }> = ({ product }) => {
+  const shop = useShop();
+  if (!product.deals?.length) return null;
+  return (
+    <ul className="space-y-1.5 rounded-2xl bg-[#FCEAD9] px-4 py-3 text-sm text-[#3D2514]">
+      {product.deals.map((deal) => {
+        const ends = shop?.deals.find((d) => d.id === deal.id)?.endsOn;
+        return (
+          <li key={deal.id} className="flex items-start gap-2.5">
+            <BadgePercent className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#92400E]" aria-hidden="true" />
+            <span>
+              <strong className="font-semibold">{deal.label}</strong>
+              {ends ? <span className="text-[#6E503B]"> · until {new Date(`${ends}T00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</span> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
 
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   product,
@@ -142,6 +166,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               {product.netWeight}
             </p>
           </div>
+
+          <ProductDeals product={product} />
 
           {canSeePrices ? (
             <div className="space-y-1">
@@ -391,6 +417,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                       weightLabel={rel.netWeight}
                       imageSrc={rel.image}
                       altText={rel.name}
+                      deal={rel.deals?.[0]?.label}
                       className="w-full aspect-square rounded-[12px]"
                     />
                     <h3 className="text-[11px] font-semibold text-[#182B21] truncate leading-tight px-0.5">
@@ -496,6 +523,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   SKU <span className="font-mono text-xs">{product.sku}</span>
                 </p>
               </div>
+
+              <ProductDeals product={product} />
 
               {canSeePrices ? (
                 <div className="space-y-1">
@@ -759,6 +788,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         weightLabel={rel.netWeight}
                         imageSrc={rel.image}
                         altText={rel.name}
+                        deal={rel.deals?.[0]?.label}
                         className="w-full h-28 sm:h-32"
                       />
                       <div>

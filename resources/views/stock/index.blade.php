@@ -6,11 +6,12 @@
 @php
     use App\Modules\Inventory\Support\StockLedger;
     use App\Support\Money;
-    $statusOptions = ['in' => 'In stock', 'low' => 'Below minimum', 'out' => 'Out of stock', 'expiring' => 'Expiring in 30 days'];
+    $statusOptions = ['in' => 'In stock', 'low' => 'Below minimum', 'out' => 'Out of stock', 'over' => 'Above maximum', 'expiring' => 'Expiring in 30 days'];
     $state = function ($level) {
         $qty = (float) $level->quantity;
         if ($qty <= 0) return ['Out', 'danger'];
         if ($level->min_quantity !== null && $qty < (float) $level->min_quantity) return ['Low', 'warning'];
+        if ($level->max_quantity !== null && $qty > (float) $level->max_quantity) return ['Over', 'info'];
         return [null, 'neutral'];
     };
 @endphp
@@ -59,7 +60,7 @@
                             <th class="px-4 py-2.5 font-semibold">Item</th>
                             <th class="px-4 py-2.5 font-semibold">Location</th>
                             <th class="px-4 py-2.5 text-right font-semibold">On hand</th>
-                            <th class="px-4 py-2.5 text-right font-semibold">Minimum</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Min / max</th>
                             <th class="px-4 py-2.5 font-semibold">First expiry</th>
                             <th class="px-4 py-2.5 text-right font-semibold">Value</th>
                         </tr>
@@ -78,7 +79,7 @@
                                     <span class="font-semibold tabular-nums">{{ StockLedger::qty($level->quantity) }}</span> <span class="text-xs text-muted">{{ $level->variant->product->units->first()?->name }}</span>
                                     @if ($label)<x-status :tone="$tone" class="ml-1">{{ $label }}</x-status>@endif
                                 </td>
-                                <td class="px-4 py-2.5 text-right tabular-nums text-muted">{{ $level->min_quantity !== null ? StockLedger::qty($level->min_quantity) : '—' }}</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums text-muted">{{ $level->min_quantity !== null ? StockLedger::qty($level->min_quantity) : '—' }} / {{ $level->max_quantity !== null ? StockLedger::qty($level->max_quantity) : '—' }}</td>
                                 <td @class(['whitespace-nowrap px-4 py-2.5', 'font-semibold text-red-700' => $expiry && $expiry <= $soon, 'text-muted' => ! $expiry || $expiry > $soon])>{{ $expiry ? \Illuminate\Support\Carbon::parse($expiry)->format('j M Y') : '—' }}</td>
                                 <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">{{ $canSeeCosts ? Money::format((float) $level->quantity * StockLedger::costOf($level->variant)) : '—' }}</td>
                             </tr>

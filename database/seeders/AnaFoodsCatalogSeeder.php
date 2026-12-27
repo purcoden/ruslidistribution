@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Modules\Catalog\Models\Brand;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
@@ -98,6 +99,8 @@ class AnaFoodsCatalogSeeder extends Seeder
             $added++;
         }
 
+        // A starting catalogue isn't news for customers.
+        Product::query()->where('company_id', $company->id)->whereNull('announced_at')->toBase()->update(['announced_at' => now()]);
         $this->command?->info("ANA Foods catalogue: {$added} products added, {$refreshed} switched on with new photos, for {$company->name}. Stock: php artisan stock:opening --company={$company->code} --cartons=20");
     }
 

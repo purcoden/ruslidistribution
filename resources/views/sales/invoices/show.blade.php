@@ -16,11 +16,25 @@
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('sales.invoices.pdf', $invoice) }}" target="_blank" rel="noopener" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">PDF</a>
             @if ($canManage && ! $invoice->isCreditNote())
+                <button type="button" x-data @click="document.getElementById('email-invoice').open = true; document.getElementById('email').focus()" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Email</button>
+            @endif
+            @if ($canManage && ! $invoice->isCreditNote())
                 @if ($invoice->balance() > 0 && $invoice->customer_id)<a href="{{ route('sales.payments.create', ['customer' => $invoice->customer_id]) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Record payment</a>@endif
                 <a href="{{ route('sales.invoices.credit', $invoice) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Credit note</a>
             @endif
         </div>
     </header>
+
+    @if ($canManage && ! $invoice->isCreditNote())
+        <details id="email-invoice" class="rounded-xl border border-line bg-white open:block" @if ($errors->has('email')) open @endif>
+            <summary class="flex min-h-11 cursor-pointer items-center px-5 text-sm text-muted">{{ $invoice->emailed_at ? 'Emailed '.$invoice->emailed_at->format('j M Y, g:i a') : 'Not emailed yet' }}@if ($invoice->reminded_at) · last reminder {{ $invoice->reminded_at->format('j M Y') }}@endif</summary>
+            <form method="POST" action="{{ route('sales.invoices.email', $invoice) }}" class="grid items-start gap-3 px-5 pb-5 sm:grid-cols-[1fr_auto]" data-no-confirm data-loading-text="Sending…" data-error-title="Check the address">
+                @csrf
+                <x-field name="email" label="Send to" type="email" required :value="$email" hint="With the invoice as a PDF." />
+                <button class="min-h-11 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 sm:mt-[1.65rem]">Send invoice</button>
+            </form>
+        </details>
+    @endif
 
     <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-4">
         @unless ($invoice->isCreditNote())
@@ -39,7 +53,7 @@
             @foreach ($invoice->lines as $line)
                 <li class="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:gap-4">
                     <div class="min-w-0"><p class="truncate font-semibold">{{ $line->description }}</p>
-                        <p class="text-[13px] text-muted"><span class="font-mono">{{ $line->sku }}</span> · {{ StockLedger::qty($line->quantity) }} {{ $line->unit_name }} @ {{ Money::format($line->unit_price) }}@if ((float) $line->tax_rate > 0) · GST {{ rtrim(rtrim(number_format($line->tax_rate, 2), '0'), '.') }}%@endif @if ((float) $line->points_discount > 0) · −{{ Money::format($line->points_discount) }} with points @endif</p></div>
+                        <p class="text-[13px] text-muted"><span class="font-mono">{{ $line->sku }}</span> · {{ StockLedger::qty($line->quantity) }} {{ $line->unit_name }} @ {{ Money::format($line->unit_price) }}@if ((float) $line->tax_rate > 0) · GST {{ rtrim(rtrim(number_format($line->tax_rate, 2), '0'), '.') }}%@endif @if ((float) $line->deal_discount > 0) · {{ $line->deal_label }}, −{{ Money::format($line->deal_discount) }} @endif @if ((float) $line->points_discount > 0) · −{{ Money::format($line->points_discount) }} with points @endif</p></div>
                     <p class="font-semibold tabular-nums sm:text-right">{{ Money::format($line->total) }}</p>
                 </li>
             @endforeach

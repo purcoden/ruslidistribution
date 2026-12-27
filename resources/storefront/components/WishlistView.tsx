@@ -115,6 +115,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
                     weightLabel={product.netWeight}
                     imageSrc={product.image}
                     altText={product.name}
+                    deal={product.deals?.[0]?.label}
                     className="w-full h-28 sm:h-36"
                   />
                   <div>
