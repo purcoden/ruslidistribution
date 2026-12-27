@@ -1,4 +1,4 @@
-import logoUrl from '../assets/logo.png';
+import { ShopLogo } from '../../shared/ShopLogo';
 import React, { useState } from 'react';
 import { Check, Copy, FileText, Printer, X } from 'lucide-react';
 import { Order, ShopInfo } from '../types/distributor';
@@ -91,15 +91,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           {/* Brand Header */}
           <div className="flex items-center justify-between pb-4 border-b border-dashed border-[#D8E0D6]">
             <div className="flex items-center gap-3">
-              <img
-                src={logoUrl}
-                alt="ANA Food"
-                className="h-14 w-[42px] object-contain"
-              />
+              <ShopLogo shop="food" size="h-14" />
               <div>
-                <p className="font-display font-bold text-base text-[#0B3E1D]">
-                  {shop?.name ?? 'ANA Foods'} · Authentic Taste From Nature
-                </p>
+                <p className="text-xs font-semibold text-[#0B3E1D]">Authentic Taste From Nature</p>
                 <p className="text-xs text-[#5D7064]">
                   {[shop?.legalName, shop?.abn ? `ABN ${shop.abn}` : null].filter(Boolean).join(' · ')}
                 </p>

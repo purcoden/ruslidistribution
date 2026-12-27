@@ -5,7 +5,8 @@ import { Button, Field } from '../components/ui';
 import { api, assets } from '../lib/api';
 import { back, go } from '../lib/route';
 import { useShop } from '../lib/shop';
-import { brand } from '../lib/brand';
+import { brand, SHOP_KEY } from '../lib/brand';
+import { ShopLogo } from '../../shared/ShopLogo';
 
 const COPY = {
   login: { title: <>Welcome Back <span aria-hidden="true">👋</span></>, subtitle: 'Sign in to check out faster, follow your orders and keep your wishlist.' },
@@ -27,7 +28,6 @@ export function AuthPage(props) {
 
 // ANA Shop: the form on a plain page, next to a wall of shop goods.
 function ShelfAuth({ mode, query }) {
-  const { shop } = useShop();
   const copy = brand.auth[mode];
   const shelf = brand.auth.shelf;
 
@@ -40,7 +40,7 @@ function ShelfAuth({ mode, query }) {
             <button type="button" onClick={() => back('home')} aria-label="Back" className="grid size-11 place-items-center rounded-full bg-white/15 text-white transition active:bg-white/25">
               <ArrowLeft className="size-5" aria-hidden="true" />
             </button>
-            <img src={assets.logo} alt={shop?.name ?? brand.name} className="h-11 w-auto rounded-xl" />
+            <LogoBadge />
           </div>
           <p className="px-5 pt-3 text-[clamp(22px,6.7vw,30px)] font-bold leading-[1.15] tracking-tight text-white">
             {copy.panel.map((line) => (
@@ -87,6 +87,15 @@ function ShelfAuth({ mode, query }) {
   );
 }
 
+/** On a photo or the brand colour the logo needs its own white background. */
+function LogoBadge() {
+  return (
+    <a href="#home" aria-label={`${brand.name} home`} className="flex h-15 items-center rounded-2xl bg-white px-3 shadow-sm">
+      {assets.ownLogo ? <img src={assets.logo} alt="" className="h-12 w-auto max-w-40 object-contain" /> : <ShopLogo shop={SHOP_KEY} size="h-12" />}
+    </a>
+  );
+}
+
 function PhotoAuth({ mode, query }) {
   const { shop } = useShop();
   const copy = COPY[mode];
@@ -103,7 +112,7 @@ function PhotoAuth({ mode, query }) {
           <button type="button" onClick={() => back('home')} aria-label="Back" className="grid size-11 place-items-center rounded-full bg-white text-ink shadow-sm">
             <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
-          <img src={assets.logo} alt={shop?.name ?? brand.name} className="h-11 w-auto rounded-xl shadow-sm" />
+          <LogoBadge />
         </div>
         <div className="absolute bottom-12 left-5 right-5 text-white md:bottom-auto md:left-14 md:right-14 md:top-14 lg:left-16 lg:top-16">
           <p className="text-[13px] font-medium text-white/90 md:text-sm md:uppercase md:tracking-[0.14em]">{shop?.name ?? brand.name}</p>

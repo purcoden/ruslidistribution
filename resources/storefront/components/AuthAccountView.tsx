@@ -1,3 +1,4 @@
+import { ShopLogo } from '../../shared/ShopLogo';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -1193,7 +1194,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         </button>
-        <span className="font-display text-lg font-bold text-[#102A1C]">
+        <ShopLogo shop="food" size="h-14" />
+        <span className="sr-only">
           {authMode === 'login'
             ? 'Sign In'
             : authMode === 'register'
