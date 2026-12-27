@@ -9,12 +9,14 @@ import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { OrderStatus, useOrders } from '../lib/orders';
 import { AddressForm } from './CheckoutPage';
+import { WishlistItems } from './WishlistPage';
 import { NewsCheckbox } from '../../shared/Deals';
 import { PointsPanel } from '../../shared/Points';
 
 const TABS = [
   { id: 'orders', label: 'My orders', icon: Package },
   { id: 'points', label: 'My points', icon: Gift },
+  { id: 'wishlist', label: 'Wishlist', icon: Heart },
   { id: 'addresses', label: 'Addresses', icon: MapPin },
   { id: 'details', label: 'Account details', icon: UserRound },
   { id: 'password', label: 'Password', icon: KeyRound },
@@ -31,6 +33,7 @@ export function AccountPage({ tab }) {
   const hasPoints = Boolean(customer.points && shop?.points);
   const tabs = TABS.filter((t) => t.id !== 'points' || hasPoints);
   const current = tabs.find((t) => t.id === tab);
+  const counts = { points: customer.points?.balance, wishlist: wishlist.length };
 
   return (
     <div className="pb-10">
@@ -52,22 +55,15 @@ export function AccountPage({ tab }) {
                 const active = (current?.id ?? 'orders') === id;
                 return (
                   <li key={id}>
-                    <a href={href('account', id)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 px-5 py-4 text-[15px] font-semibold transition ${active ? 'md:bg-brand-50 md:text-brand-800' : 'hover:bg-cream'}`}>
+                    <a href={id === 'wishlist' ? '#wishlist' : href('account', id)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 px-5 py-4 text-[15px] font-semibold transition ${active ? 'md:bg-brand-50 md:text-brand-800' : 'hover:bg-cream'}`}>
                       <Icon className="size-5 text-brand-700" aria-hidden="true" />
                       <span className="flex-1">{label}</span>
-                      {id === 'points' ? <span className="text-sm tabular-nums text-muted">{customer.points.balance.toLocaleString('en-AU')}</span> : null}
+                      {id in counts ? <span className="text-sm tabular-nums text-muted">{counts[id].toLocaleString('en-AU')}</span> : null}
                       <ChevronRight className="size-4 text-muted md:hidden" aria-hidden="true" />
                     </a>
                   </li>
                 );
               })}
-              <li>
-                <a href="#wishlist" className="flex items-center gap-3 px-5 py-4 text-[15px] font-semibold hover:bg-cream">
-                  <Heart className="size-5 text-brand-700" aria-hidden="true" />
-                  <span className="flex-1">Wishlist</span>
-                  <span className="text-sm text-muted">{wishlist.length}</span>
-                </a>
-              </li>
               <li>
                 <button type="button" onClick={logout} className="flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-semibold text-red-600 hover:bg-red-50">
                   <LogOut className="size-5" aria-hidden="true" /> Log out
@@ -79,6 +75,12 @@ export function AccountPage({ tab }) {
           <div className={current ? '' : 'hidden md:block'}>
             {(current?.id ?? 'orders') === 'orders' ? <Orders /> : null}
             {current?.id === 'points' ? <div className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6"><PointsPanel account={customer.points} rules={shop.points} money={money} /></div> : null}
+            {current?.id === 'wishlist' ? (
+              <section aria-label="Wishlist">
+                <h2 className="mb-3 hidden text-xl font-bold md:block">Wishlist</h2>
+                <WishlistItems beside />
+              </section>
+            ) : null}
             {current?.id === 'addresses' ? <Addresses /> : null}
             {current?.id === 'details' ? <Details /> : null}
             {current?.id === 'password' ? <Password /> : null}

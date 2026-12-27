@@ -27,6 +27,7 @@ const AUTH = ['login', 'register', 'forgot', 'reset'];
 const NO_TABS = ['product', 'checkout', 'article', ...AUTH];
 
 function Page({ route }) {
+  const { customer } = useShop();
   const { page, param, query } = route;
   switch (page) {
     case 'shop':
@@ -37,7 +38,7 @@ function Page({ route }) {
     case 'cart':
       return <CartPage />;
     case 'wishlist':
-      return <WishlistPage />;
+      return customer ? <AccountPage tab="wishlist" /> : <WishlistPage />;
     case 'checkout':
       return <CheckoutPage />;
     case 'account':
