@@ -107,7 +107,9 @@
                 @can('pricing.update')<a href="{{ route('customers.pricing.edit', $customer) }}" class="flex min-h-10 items-center text-sm font-semibold text-brand-700">Edit</a>@endcan
             </div>
             <dl class="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4">
-                <div><dt class="text-xs text-muted">Price level</dt><dd class="font-medium">{{ $profile->priceLevel?->name ?? 'Base prices' }}@if ($profile->priceLevel && ! $profile->priceLevel->active) <span class="text-muted">(inactive)</span>@endif</dd></div>
+                <div><dt class="text-xs text-muted">Price level</dt><dd class="font-medium">{{ $profile->priceLevel?->name ?? 'Base prices' }}@if ($profile->priceLevel && ! $profile->priceLevel->active) <span class="text-muted">(inactive)</span>@endif
+                    @if ($profile->level_locked)<span class="block text-xs font-normal text-muted">Locked</span>
+                    @elseif ($next = $pricing['next'])<span class="block text-xs font-normal text-muted">{{ \App\Modules\Sales\Support\Tiers::amount($activeCompany, $next['have']) }} · {{ $next['level'] }} at {{ $next['by'] === 'spend' ? \App\Support\Money::format($next['need']) : (int) $next['need'] }}</span>@endif</dd></div>
                 <div><dt class="text-xs text-muted">Payment term</dt><dd class="font-medium">{{ $pricing['term']?->name ?? '—' }}@unless ($profile->payment_term_id) <span class="text-muted">(default)</span>@endunless</dd></div>
                 <div><dt class="text-xs text-muted">Credit limit</dt><dd class="font-medium tabular-nums">{{ $profile->credit_limit !== null ? \App\Support\Money::format($profile->credit_limit) : 'No limit' }}</dd></div>
                 <div><dt class="text-xs text-muted">Over the limit</dt><dd class="font-medium">{{ CustomerProfile::creditPolicyLabel($profile, $activeCompany) }}</dd></div>

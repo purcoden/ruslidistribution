@@ -80,6 +80,7 @@ final class InvoiceService
             $this->fill($invoice, $company, $lines);
             $this->useOrderPayments($order, $invoice);
             Points::settleEarned($invoice);
+            Tiers::review($company, $invoice->customer_id);
 
             $this->logger->log(ActivityEvent::InvoiceIssued, "Issued tax invoice {$invoice->number} for {$order->number} (".Money::format($invoice->total).', due '.$invoice->due_date->format('d/m/Y').').');
 
@@ -145,6 +146,7 @@ final class InvoiceService
             }
             $invoice->update(['amount_credited' => round((float) $invoice->amount_credited + (float) $note->total, 2)]);
             Points::settleEarned($invoice);
+            Tiers::review($company, $invoice->customer_id);
 
             $skipped = [];
             if ($restock) {
@@ -224,6 +226,7 @@ final class InvoiceService
                 $open->get($invoiceId)->increment('amount_paid', $value);
                 Points::settleEarned($open->get($invoiceId));
             }
+            Tiers::review($company, $customer->id);
 
             $left = round($amount - $allocations->sum(), 2);
             $this->logger->log(ActivityEvent::PaymentRecorded, "Recorded payment {$payment->number} of ".Money::format($amount)." from {$customer->name}".($allocations->isNotEmpty() ? ' against '.Invoice::query()->whereKey($allocations->keys())->pluck('number')->implode(', ') : '').($left > 0 ? '. '.Money::format($left).(' kept '.($order ? "for {$order->number}" : 'as credit')) : '').'.');

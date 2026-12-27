@@ -12,6 +12,7 @@ use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceLines;
+use App\Modules\Sales\Support\Tiers;
 use App\Support\ChangeSummary;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
@@ -44,6 +45,7 @@ class CustomerPricingController extends Controller
                 ->where(fn ($q) => $q->where('active', true)->orWhere('id', $profile->payment_term_id))->orderBy('sort')->get(),
             'defaultTerm' => PaymentTerm::defaultFor($companyId),
             'lines' => PriceLines::forEditor($prices),
+            'tiers' => Tiers::enabled($this->context->current()),
         ]);
     }
 
@@ -72,6 +74,7 @@ class CustomerPricingController extends Controller
 
         $data = $request->validate([
             'price_level_id' => ['nullable', 'integer', Rule::exists('price_levels', 'id')->where('company_id', $companyId)],
+            'level_locked' => ['sometimes', 'boolean'],
             'payment_term_id' => ['nullable', 'integer', Rule::exists('payment_terms', 'id')->where('company_id', $companyId)],
             'credit_limit' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
             'credit_policy' => ['nullable', Rule::in(array_keys(Company::CREDIT_POLICIES))],
@@ -80,10 +83,11 @@ class CustomerPricingController extends Controller
 
         $profile->fill($data);
         $changes = ChangeSummary::of($profile, [
-            'price_level_id' => 'price level', 'payment_term_id' => 'payment term',
+            'price_level_id' => 'price level', 'level_locked' => 'level locked', 'payment_term_id' => 'payment term',
             'credit_limit' => 'credit limit', 'credit_policy' => 'over-limit orders',
         ], [
             'price_level_id' => fn ($v) => $v ? (string) PriceLevel::query()->whereKey($v)->value('name') : 'none',
+            'level_locked' => ChangeSummary::yesNo(...),
             'payment_term_id' => fn ($v) => $v ? (string) PaymentTerm::query()->whereKey($v)->value('name') : 'company default',
             'credit_limit' => fn ($v) => $v === null || $v === '' ? 'no limit' : Money::format($v),
             'credit_policy' => fn ($v) => $v ? Company::CREDIT_POLICIES[$v] : 'company default',

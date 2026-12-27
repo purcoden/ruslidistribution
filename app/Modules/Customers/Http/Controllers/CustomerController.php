@@ -10,6 +10,7 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\CustomerPrice;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Support\Points;
+use App\Modules\Sales\Support\Tiers;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
 use App\Support\ChangeSummary;
@@ -136,7 +137,7 @@ class CustomerController extends Controller
 
         $customer = DB::transaction(function () use ($data, $profileData) {
             $customer = Customer::create($data);
-            $customer->profiles()->create($profileData + ['company_id' => $this->context->id()]);
+            $customer->profiles()->create($profileData + ['company_id' => $this->context->id(), 'price_level_id' => Tiers::startingId($this->context->current())]);
 
             return $customer;
         });
@@ -154,7 +155,7 @@ class CustomerController extends Controller
         abort_unless($request->user()->can('customers.create'), 403);
 
         $companyId = $this->context->id();
-        $profile = $customer->profiles()->firstOrCreate(['company_id' => $companyId], ['code' => CustomerProfile::nextCode($companyId), 'status' => 'active']);
+        $profile = $customer->profiles()->firstOrCreate(['company_id' => $companyId], ['code' => CustomerProfile::nextCode($companyId), 'status' => 'active', 'price_level_id' => Tiers::startingId($this->context->current())]);
 
         if ($profile->wasRecentlyCreated) {
             $this->logger->log(ActivityEvent::CustomerCreated, "Added existing customer {$customer->name} to this company ({$profile->code}).");
@@ -181,6 +182,7 @@ class CustomerController extends Controller
                 'entries' => $profile->pointEntries()->with(['order:id,number', 'creator:id,name'])->limit(10)->get(),
             ] : null,
             'pricing' => $request->user()->can('pricing.view') ? [
+                'next' => Tiers::next($this->context->current(), $profile),
                 'term' => $profile->payment_term_id ? $profile->paymentTerm : PaymentTerm::defaultFor($profile->company_id),
                 'special' => CustomerPrice::query()->where('company_id', $profile->company_id)->where('customer_id', $customer->id)
                     ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))->count(),

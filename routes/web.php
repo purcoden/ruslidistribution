@@ -308,6 +308,8 @@ Route::prefix('admin-panel')->group(function () {
 
             Route::get('/price-levels', [PriceLevelController::class, 'index'])->name('price-levels.index');
             Route::post('/price-levels', [PriceLevelController::class, 'store'])->name('price-levels.store');
+            Route::put('/price-levels/tiers', [PriceLevelController::class, 'updateTiers'])->name('price-levels.tiers');
+            Route::post('/price-levels/tiers/move-up', [PriceLevelController::class, 'moveUp'])->name('price-levels.move-up');
             Route::get('/price-levels/{priceLevel}', [PriceLevelController::class, 'edit'])->name('price-levels.edit');
             Route::put('/price-levels/{priceLevel}', [PriceLevelController::class, 'update'])->name('price-levels.update');
 

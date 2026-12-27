@@ -23,6 +23,7 @@ use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceResolver;
 use App\Modules\Sales\Support\Receivables;
 use App\Modules\Sales\Support\SalesOrderService;
+use App\Modules\Sales\Support\Tiers;
 use App\Modules\Store\Models\StoreTestimonial;
 use App\Support\CompanyContext;
 use Illuminate\Support\Collection;
@@ -205,6 +206,7 @@ final class StorefrontPresenter
             'role' => 'mitra',
             'tier' => self::tier($profile),
             'tierLabel' => $profile->priceLevel?->name ?? 'Standard prices',
+            'nextTier' => Tiers::next($company, $profile),
             'city' => $account->city ?? ($default ? "{$default->suburb}, {$default->state}" : ''),
             'address' => $default?->oneLine() ?? '',
             'abn' => $customer->formattedAbn(),

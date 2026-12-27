@@ -9,6 +9,7 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Support\Points;
+use App\Modules\Sales\Support\Tiers;
 use App\Modules\Store\Support\Shop;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
@@ -103,7 +104,7 @@ class AuthController extends Controller
         $points = DB::transaction(function () use ($data, $email, $abn, $company) {
             $customer = Customer::query()->create(['type' => 'business', 'name' => $data['storeName'], 'contact_name' => $data['name'], 'abn' => $abn, 'email' => $email, 'phone' => $data['phone']]);
             // New trade customers start on hold: their first orders wait for a person to approve them.
-            $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'hold', 'notes' => 'Registered on the web store.']);
+            $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'hold', 'price_level_id' => Tiers::startingId($company), 'notes' => 'Registered on the web store.']);
             $customer->addresses()->create([
                 'company_id' => $company->id, 'label' => 'Delivery', 'recipient' => $data['storeName'], 'phone' => $data['phone'], 'address_line' => $data['address'],
                 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => true,

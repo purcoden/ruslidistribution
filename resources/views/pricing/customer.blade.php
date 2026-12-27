@@ -24,6 +24,16 @@
                  placeholder="No limit" hint="Unpaid invoices plus open orders, including GST. Leave empty for no limit; 0 means every order is checked." />
         <x-select name="credit_policy" label="Over the limit or overdue" :options="Company::CREDIT_POLICIES" :value="$profile->credit_policy"
                   :placeholder="'Company default · '.(Company::CREDIT_POLICIES[$company->credit_policy] ?? '')" />
+        @if ($tiers)
+            <label class="flex items-center justify-between gap-4 rounded-lg border border-line px-3 py-2.5 sm:col-span-2">
+                <span>
+                    <span class="block text-sm font-medium">Lock this price level</span>
+                    <span class="block text-[13px] text-muted">When on, the customer stays on it whatever they buy. When off, they can move up by themselves.</span>
+                </span>
+                <input type="hidden" name="level_locked" value="0">
+                <input type="checkbox" name="level_locked" value="1" class="switch" @checked(old('level_locked', $profile->level_locked))>
+            </label>
+        @endif
     </section>
 
     @include('pricing._lines', [

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Sales\Support\Tiers;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
 use App\Support\Enums\AustralianState;
@@ -118,6 +119,7 @@ final class CustomerImporter extends Importer
     public function import(ImportCheck $check, Company $company, User $user): int
     {
         $next = (int) substr(CustomerProfile::nextCode($company->id), 1);
+        $level = Tiers::startingId($company);
 
         foreach ($check->items as $v) {
             $customer = $v['customer_id'] ? Customer::query()->findOrFail($v['customer_id']) : Customer::query()->create([
@@ -133,6 +135,7 @@ final class CustomerImporter extends Importer
                 'company_id' => $company->id,
                 'code' => $v['code'] ?: $this->freeCode($company->id, $next),
                 'status' => 'active',
+                'price_level_id' => $level,
                 'notes' => $v['notes'] ?: null,
             ]);
 

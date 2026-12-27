@@ -12,6 +12,7 @@ use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\OrderPricer;
 use App\Modules\Sales\Support\PosService;
+use App\Modules\Sales\Support\Tiers;
 use App\Modules\Store\Support\CartLines;
 use App\Modules\Store\Support\StaffGate;
 use App\Modules\Store\Support\StorefrontPresenter;
@@ -76,7 +77,7 @@ class StaffController extends Controller
 
             // Price level and credit limit only when this person may set prices; otherwise staff set them in the panel.
             return $customer->profiles()->create(['company_id' => $companyId, 'code' => CustomerProfile::nextCode($companyId), 'status' => 'active',
-                'price_level_id' => $canPrice ? $level?->id : null, 'credit_limit' => $canPrice ? ($data['creditLimit'] ?? null) : null]);
+                'price_level_id' => $canPrice ? $level?->id : Tiers::startingId($this->context->current()), 'credit_limit' => $canPrice ? ($data['creditLimit'] ?? null) : null]);
         });
 
         $this->logger->log(ActivityEvent::CustomerCreated, "Added customer {$data['name']} ({$profile->code}) from the shop’s cashier screen.");

@@ -34,6 +34,9 @@ class Company extends Model
             $company->taxCodes()->createMany(TaxCode::DEFAULTS);
             PriceLevel::createDefaults($company->id);
             PaymentTerm::createDefaults($company->id);
+            if ($company->isWholesale()) {
+                $company->forceFill(['starting_level_id' => PriceLevel::query()->where('company_id', $company->id)->orderBy('sort')->orderBy('id')->value('id')])->saveQuietly();
+            }
         });
     }
 
