@@ -51,6 +51,14 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): everything goes to one address, and
   the customer moves items, or part of a quantity, to other recipients (name, phone, email, address). Every address pays its own delivery fee (free delivery
   is judged per address) and gets its own delivery note and invoice. Quantity prices still go by the whole order.
+- Delivery is by your own team, or pick-up for free. Settings → Web store → Delivery and pick-up: the fee (GST included) and what
+  makes a delivery free: distance, cartons (items in the retail shops) or amount; any one of them, or all. Distance is a straight
+  line between suburbs, from `resources/data/au-postcodes.txt` (no map service). It starts at the suburb and postcode set there,
+  or the company's address; without either, the distance rule does nothing.
+- Points (Settings → Web store → Points): customers get them for registering and use them as a discount on goods at checkout, never
+  for cash and not on delivery. You set the points per $1, the welcome points, the fewest to use and the most they take off.
+  They come back when an order is cancelled. Customers → customer → Points shows the history and lets staff give or take points.
+  Purchases don't earn points.
 - Checkout offers the last five addresses of the customer's earlier orders ("Used before"), also when they weren't saved. The account's own default
   address is chosen for the whole cart; customers change it under Account > Addresses. A friend's address never becomes the default by itself.
 - Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
@@ -101,6 +109,7 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    ANA Food customers pay now (0 days), before delivery (goods can't be dispatched until the payment is recorded on the
    order) or on account with the term staff gave them. Choose which are offered, and enter the bank details customers see, in
    Settings → Payment terms; a customer's own term is in Customers → customer → Prices & credit.
+   The default is 0 days, so a customer gets credit only after staff give them a term.
    Optional: `php artisan db:seed --class=AnaFurnitureCatalogSeeder` adds the ANA Furniture demo range (62 products
    across Sofa, Chair, Table, Bed, Storage and Lighting, with up to three real photos each for the gallery, a dozen of them on sale for 30 days; running it again refreshes the photos), four published guides for the shop's Articles section and three
    hidden sample testimonials; then `php artisan stock:opening --company=FURN --cartons=10`. Articles and testimonials are

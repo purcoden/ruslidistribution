@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\CheckoutPricer;
+use App\Modules\Sales\Support\DeliveryRules;
+use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Modules\Store\Support\PageHeaders;
 use App\Modules\Store\Support\Shop;
@@ -62,7 +64,14 @@ class SessionController extends Controller
                 'pricesIncludeGst' => (bool) $company->prices_include_gst,
                 'gstRate' => CheckoutPricer::gstRate($company),
                 'deliveryFee' => (float) ($company->delivery_fee ?? 0),
-                'freeDeliveryOver' => $company->free_delivery_over !== null ? (float) $company->free_delivery_over : null,
+                'freeDeliveryOver' => DeliveryRules::freeOver($company),
+                // Everything that makes a delivery free, in one sentence.
+                'freeDelivery' => DeliveryRules::summary($company),
+                'feeDependsOnAddress' => DeliveryRules::dependsOnAddress($company),
+                'points' => Points::enabled($company) ? [
+                    'signup' => $company->points_signup, 'perDollar' => $company->points_per_dollar, 'minRedeem' => $company->points_min_redeem, 'maxPercent' => $company->points_max_percent,
+                    'signupWorth' => Points::worth($company, $company->points_signup),
+                ] : null,
                 'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $retail && $id === 'pickup' ? 'Pick up from our store' : $label])->values(),
                 'retail' => $retail,
                 // Pictures behind the title of each page.

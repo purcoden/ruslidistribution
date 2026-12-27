@@ -12,6 +12,7 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Sales\Models\DeliveryNote;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\Payment;
+use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\CreditCheck;
 use App\Modules\Sales\Support\Receivables;
@@ -47,7 +48,7 @@ class FulfilmentTest extends TestCase
         $this->stockIn($this->rice, 'WH', 100, 6);
 
         $this->customer = Customer::query()->create(['type' => 'business', 'name' => 'Corner Cafe', 'email' => 'cafe@example.com', 'abn' => '51824753556']);
-        $this->profile = $this->customer->profiles()->create(['company_id' => $food->id, 'code' => 'C00001']);
+        $this->profile = $this->customer->profiles()->create(['company_id' => $food->id, 'code' => 'C00001', 'payment_term_id' => PaymentTerm::query()->where('company_id', $food->id)->where('name', '14 days')->value('id')]);
     }
 
     private function as(Role $role): User

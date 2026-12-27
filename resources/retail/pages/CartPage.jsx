@@ -8,10 +8,11 @@ import { money, plural } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 
-export function deliveryEstimate(shop, subtotal) {
+/** The fee when the cart alone decides it; null when the address or another rule can still make it free. */
+function deliveryEstimate(shop, subtotal) {
   if (!shop?.deliveryFee || subtotal <= 0) return 0;
   if (shop.freeDeliveryOver && subtotal >= shop.freeDeliveryOver) return 0;
-  return shop.deliveryFee;
+  return shop.feeDependsOnAddress ? null : shop.deliveryFee;
 }
 
 export function CartPage() {
@@ -84,19 +85,19 @@ export function CartPage() {
                 </div>
                 <div className="flex justify-between">
                   <dt>Shipping</dt>
-                  <dd className="tabular-nums">{delivery ? money(delivery) : 'Free'}</dd>
+                  <dd className={delivery === null ? 'text-sm text-muted' : 'tabular-nums'}>{delivery === null ? `${money(shop.deliveryFee)} or free, at checkout` : delivery ? money(delivery) : 'Free'}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>Discount</dt>
                   <dd className="text-sm text-muted">{shop?.promo ? `Code ${shop.promo.code} at checkout` : 'Codes at checkout'}</dd>
                 </div>
                 <div className="flex justify-between border-t border-line pt-4 text-[17px]">
-                  <dt className="font-bold">Total</dt>
+                  <dt className="font-bold">{delivery === null ? 'Total before shipping' : 'Total'}</dt>
                   <dd className="font-bold tabular-nums">{money(cartSubtotal + delivery)}</dd>
                 </div>
               </dl>
               <p className="mt-1.5 text-xs text-muted">
-                {shop?.pricesIncludeGst ? 'Includes GST. ' : ''}Pick-up from our store is free.
+                {shop?.pricesIncludeGst ? 'Includes GST. ' : ''}{delivery === null ? `${shop.freeDelivery}. ` : ''}Pick-up from our store is free.
               </p>
               <Button size="lg" className="mt-5 w-full" onClick={checkout}>
                 <Lock className="size-[18px]" aria-hidden="true" />

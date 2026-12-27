@@ -6,7 +6,9 @@ import { api, assets } from '../lib/api';
 import { back, go } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand, SHOP_KEY } from '../lib/brand';
+import { WelcomePoints } from '../../shared/Points';
 import { ShopLogo } from '../../shared/ShopLogo';
+import { money } from '../lib/format';
 
 const COPY = {
   login: { title: <>Welcome Back <span aria-hidden="true">👋</span></>, subtitle: 'Sign in to check out faster, follow your orders and keep your wishlist.' },
@@ -218,7 +220,7 @@ function LoginForm({ next }) {
 }
 
 function RegisterForm({ next }) {
-  const { register } = useShop();
+  const { register, shop } = useShop();
   const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '' });
   const submit = (e) => {
     e.preventDefault();
@@ -230,6 +232,7 @@ function RegisterForm({ next }) {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <FormError message={form.message} />
+      <WelcomePoints rules={shop?.points} money={money} />
       <Field label="Full name" icon={UserRound} autoComplete="name" placeholder="Alex Lee" required {...form.bind('name')} />
       <Field label="Email" icon={Mail} type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" required {...form.bind('email')} />
       <Field label="Mobile number" icon={Phone} type="tel" autoComplete="tel" inputMode="tel" placeholder="04xx xxx xxx" required {...form.bind('phone')} />

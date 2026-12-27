@@ -41,7 +41,7 @@ class PaymentTerm extends Model
 
         foreach (self::DEFAULTS as $i => [$name, $type, $days]) {
             DB::table('payment_terms')->insert([
-                'company_id' => $companyId, 'name' => $name, 'type' => $type, 'days' => $days, 'is_default' => $name === '14 days',
+                'company_id' => $companyId, 'name' => $name, 'type' => $type, 'days' => $days, 'is_default' => $name === '0 days',
                 'active' => true, 'sort' => $i, 'created_at' => now(), 'updated_at' => now(),
             ]);
         }

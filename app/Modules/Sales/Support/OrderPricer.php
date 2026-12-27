@@ -101,6 +101,8 @@ final class OrderPricer
                 'tax_rate' => $rate, 'unit_cost' => round(StockLedger::costOf($variant), 4),
                 'net' => $amounts['net'], 'gst' => $amounts['gst'], 'total' => $amounts['total'],
                 'destination' => (int) ($row['destination'] ?? 0),
+                // In its largest unit, so 20 loose packs count as one carton of 20.
+                'cartons' => $base / max(1, (int) $variant->product->units->max('factor')),
                 'on_hand' => $stock['on_hand'], 'available' => $stock['available'],
             ];
             // Later lines of the same item see less stock.
@@ -126,11 +128,12 @@ final class OrderPricer
     }
 
     /**
+     * @param  float  $discount  an amount off the line, in the same terms as the price (with or without GST)
      * @return array{net: float, gst: float, total: float}
      */
-    public static function amounts(float $quantity, float $price, float $rate, bool $includesGst): array
+    public static function amounts(float $quantity, float $price, float $rate, bool $includesGst, float $discount = 0): array
     {
-        $gross = round($quantity * $price, 2);
+        $gross = max(0.0, round($quantity * $price - $discount, 2));
 
         if ($rate <= 0) {
             return ['net' => $gross, 'gst' => 0.0, 'total' => $gross];

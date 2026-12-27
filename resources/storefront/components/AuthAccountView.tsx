@@ -33,6 +33,8 @@ import {
   validateLoginForm,
   validateRegisterForm,
 } from '../utils/wholesale';
+import { useShop } from '../lib/shop';
+import { PointsCard, WelcomePoints } from '../../shared/Points';
 import { PageHeader } from './PageHeader';
 
 type WooAccountTab =
@@ -131,6 +133,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   onTabChange,
   wishlistPanel,
 }) => {
+  const shop = useShop();
   const [authMode, setAuthMode] = useState<AuthMode>(resetLink ? 'reset' : 'login');
   const [busy, setBusy] = useState(false);
   const [registeredMessage, setRegisteredMessage] = useState('');
@@ -654,6 +657,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                     </p>
                   </div>
                 </div>
+
+                <PointsCard account={currentUser.points} rules={shop?.points} money={formatCurrency} className="rounded-2xl border border-[#EFECE4] p-4 sm:p-5" />
 
                 {currentUser.onHold && (
                   <p className="text-xs sm:text-sm text-[#92400E] bg-[#FEF3C7] px-4 py-3 rounded-xl">
@@ -1431,6 +1436,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                   product in our online shop.
                 </p>
               </div>
+              <WelcomePoints rules={shop?.points} money={formatCurrency} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

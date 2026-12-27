@@ -9,6 +9,7 @@ use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\CustomerPrice;
 use App\Modules\Sales\Models\PaymentTerm;
+use App\Modules\Sales\Support\Points;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
 use App\Support\ChangeSummary;
@@ -175,6 +176,10 @@ class CustomerController extends Controller
             'otherCompanies' => $customer->profiles()->where('company_id', '!=', $this->context->id())->count(),
             'canUpdate' => $request->user()->can('customers.update'),
             'canDelete' => $request->user()->can('customers.delete'),
+            'points' => $request->user()->can('pricing.view') && (Points::enabled($this->context->current()) || $profile->pointEntries()->exists()) ? [
+                'balance' => Points::balance($profile), 'worth' => Points::worth($this->context->current(), Points::balance($profile)),
+                'entries' => $profile->pointEntries()->with(['order:id,number', 'creator:id,name'])->limit(10)->get(),
+            ] : null,
             'pricing' => $request->user()->can('pricing.view') ? [
                 'term' => $profile->payment_term_id ? $profile->paymentTerm : PaymentTerm::defaultFor($profile->company_id),
                 'special' => CustomerPrice::query()->where('company_id', $profile->company_id)->where('customer_id', $customer->id)

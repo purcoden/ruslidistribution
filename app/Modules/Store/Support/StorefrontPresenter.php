@@ -18,6 +18,7 @@ use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\CreditCheck;
+use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceResolver;
 use App\Modules\Sales\Support\Receivables;
 use App\Modules\Sales\Support\SalesOrderService;
@@ -207,6 +208,27 @@ final class StorefrontPresenter
             'paymentMethods' => collect(self::paymentMethods($orders, $company, $profile))->map(fn ($label, $key) => ['id' => $key, 'label' => $label])->values()->all(),
             'addresses' => $customer->addresses->map(fn ($a) => self::address($a, $customer))->values()->all(),
             'recentAddresses' => ShipTo::recent($customer, $company->id),
+            'points' => self::points($profile, $company),
+        ];
+    }
+
+    /**
+     * The customer's points and their latest changes. Null while the shop has no points and they hold none.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function points(CustomerProfile $profile, Company $company): ?array
+    {
+        if (! Points::enabled($company)) {
+            return null;
+        }
+        $balance = Points::balance($profile);
+
+        return [
+            'balance' => $balance, 'worth' => Points::worth($company, $balance),
+            'history' => $profile->pointEntries()->with('order:id,number')->limit(20)->get()->map(fn ($e) => [
+                'id' => $e->id, 'points' => $e->points, 'label' => $e->label(), 'order' => $e->order?->number, 'date' => $e->created_at->toDateString(),
+            ])->all(),
         ];
     }
 
@@ -297,9 +319,13 @@ final class StorefrontPresenter
     {
         $order->loadMissing(['lines', 'destinations', 'customer', 'deliveryNotes']);
         // Retail shoppers see their order in shelf prices, with GST in them.
-        $withGst = Shop::isRetail() && app(CompanyContext::class)->current()->prices_include_gst;
+        $pricesWithGst = (bool) app(CompanyContext::class)->current()->prices_include_gst;
+        $withGst = Shop::isRetail() && $pricesWithGst;
         $goods = round($order->lines->sum(fn ($l) => (float) $l->net), 2);
         $discount = round($order->lines->whereIn('price_source', ['promo', 'discount'])->sum(fn ($l) => ((float) $l->list_price - (float) $l->unit_price) * (float) $l->quantity), 2);
+        // Points come off the lines: shown as one discount, so lines and subtotal keep their price.
+        $pointsOff = fn ($l) => ! $withGst && $pricesWithGst ? (float) $l->points_discount * 100 / (100 + (float) $l->tax_rate) : (float) $l->points_discount;
+        $points = round($order->lines->sum($pointsOff), 2);
         $invoice = $invoices->first();
         $paid = $invoices->sum(fn ($i) => (float) $i->amount_paid + (float) $i->amount_credited);
         $billed = $invoices->sum(fn ($i) => (float) $i->total);
@@ -332,20 +358,24 @@ final class StorefrontPresenter
                 'unitName' => $l->unit_name,
                 'quantity' => (float) $l->quantity,
                 'unitPrice' => (float) $l->unit_price,
-                'lineTotal' => (float) ($withGst ? $l->total : $l->net),
+                'lineTotal' => round((float) ($withGst ? $l->total : $l->net) + $pointsOff($l), 2),
                 'destinationId' => $l->destination_id,
             ])->values()->all(),
             'destinations' => $order->destinations->map(fn ($d) => [
                 'id' => $d->id, 'recipient' => $d->recipient, 'phone' => (string) $d->phone, 'email' => (string) $d->email, 'line' => $d->oneLine(),
-                'instructions' => $d->instructions, 'shippingFee' => round((float) $d->delivery_fee + ($withGst ? (float) $d->delivery_gst : 0), 2), 'status' => self::destinationStatus($order, $d->id),
+                'instructions' => $d->instructions, 'shippingFee' => round((float) $d->delivery_fee + (float) $d->delivery_gst, 2), 'status' => self::destinationStatus($order, $d->id),
             ])->values()->all(),
-            'subtotal' => round($goods + $discount, 2),
+            'subtotal' => round($goods + $discount + $points, 2),
+            'pointsUsed' => (int) $order->points_used,
+            'pointsAmount' => $points,
             'tierSavings' => 0,
             'discountPercent' => (float) $order->discount_percent,
             'discountAmount' => $discount,
             'promoCode' => $order->promo_code,
             'ppnAmount' => (float) $order->gst,
-            'shippingFee' => round((float) $order->delivery_fee + ($withGst ? (float) $order->delivery_gst : 0), 2),
+            // With its GST, which is part of ppnAmount too.
+            'shippingFee' => round((float) $order->delivery_fee + (float) $order->delivery_gst, 2),
+            'shippingGst' => (float) $order->delivery_gst,
             'grandTotal' => (float) $order->total,
             'paymentMethod' => $order->payment_method ? (SalesOrderService::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method) : ($order->channel === 'pos' ? 'Paid at counter' : (string) $order->payment_term_name),
             'deliveryMethod' => $order->channel === 'pos' ? 'Counter sale' : ($order->delivery_method === 'pickup' && Shop::isRetail() ? 'Store pick-up' : CheckoutPricer::DELIVERY_METHODS[$order->delivery_method] ?? 'Delivery'),

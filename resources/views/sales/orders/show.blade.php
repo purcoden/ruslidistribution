@@ -73,7 +73,7 @@
                             @if ($to->contact())<p class="text-muted">{{ $to->contact() }}</p>@endif
                             @if ($to->instructions)<p class="text-muted">{{ $to->instructions }}</p>@endif
                         </div>
-                        <p class="text-muted">{{ (float) $to->delivery_fee > 0 ? 'Delivery '.Money::format($to->delivery_fee) : 'Free delivery' }}</p>
+                        <p class="text-muted">{{ (float) $to->delivery_fee > 0 ? 'Delivery '.Money::format((float) $to->delivery_fee + (float) $to->delivery_gst) : 'Free delivery' }}</p>
                     </li>
                 @endif
                 @php($at = $line->destination_id)
@@ -85,6 +85,7 @@
                             @ {{ Money::format($line->unit_price) }}
                             @if ($line->price_source === 'manual') · <span class="font-medium text-amber-700">price changed by hand (quoted {{ Money::format($line->list_price) }})</span>@endif
                         </p>
+                        @if ((float) $line->points_discount > 0)<p class="text-[13px] text-muted">−{{ Money::format($line->points_discount) }} with points</p>@endif
                         @if ((float) $line->shipped_base > 0)<p class="text-[13px] text-emerald-700">Delivered {{ StockLedger::qty($line->shipped_base) }} of {{ StockLedger::qty($line->quantity_base) }}</p>@endif
                     </div>
                     <p class="font-semibold tabular-nums sm:text-right">{{ Money::format($line->total) }}</p>
@@ -94,9 +95,10 @@
         <dl class="ml-auto grid max-w-xs gap-1 border-t border-line px-4 py-3 text-sm">
             @if ((float) $order->delivery_fee > 0)
                 <div class="flex justify-between"><dt class="text-muted">Goods</dt><dd class="tabular-nums">{{ Money::format((float) $order->subtotal - (float) $order->delivery_fee) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-muted">Delivery</dt><dd class="tabular-nums">{{ Money::format($order->delivery_fee) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-muted">Delivery <span class="text-xs">({{ Money::format((float) $order->delivery_fee + (float) $order->delivery_gst) }} with GST)</span></dt><dd class="tabular-nums">{{ Money::format($order->delivery_fee) }}</dd></div>
             @endif
             <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd class="tabular-nums">{{ Money::format($order->subtotal) }}</dd></div>
+            @if ($order->points_used > 0)<p class="text-xs text-muted">Includes {{ Money::format($order->points_discount) }} off with {{ number_format($order->points_used) }} points.</p>@endif
             @if ((float) $order->discount_percent > 0)<p class="text-xs text-muted">Includes {{ (float) $order->discount_percent }}% off{{ $order->promo_code ? ' with promo code '.$order->promo_code : '' }}.</p>@endif
             @if ($activeCompany->gst_registered)<div class="flex justify-between"><dt class="text-muted">GST</dt><dd class="tabular-nums">{{ Money::format($order->gst) }}</dd></div>@endif
             <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>

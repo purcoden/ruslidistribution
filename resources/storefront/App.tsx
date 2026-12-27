@@ -560,6 +560,7 @@ export default function App() {
         reference: payload.reference || null,
         notes: payload.notes || null,
         promoCode: payload.promoCode,
+        points: payload.points,
       },
     });
     setOnlineCart([]);

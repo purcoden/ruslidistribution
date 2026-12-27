@@ -39,7 +39,7 @@
             @foreach ($invoice->lines as $line)
                 <li class="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:gap-4">
                     <div class="min-w-0"><p class="truncate font-semibold">{{ $line->description }}</p>
-                        <p class="text-[13px] text-muted"><span class="font-mono">{{ $line->sku }}</span> · {{ StockLedger::qty($line->quantity) }} {{ $line->unit_name }} @ {{ Money::format($line->unit_price) }}@if ((float) $line->tax_rate > 0) · GST {{ rtrim(rtrim(number_format($line->tax_rate, 2), '0'), '.') }}%@endif</p></div>
+                        <p class="text-[13px] text-muted"><span class="font-mono">{{ $line->sku }}</span> · {{ StockLedger::qty($line->quantity) }} {{ $line->unit_name }} @ {{ Money::format($line->unit_price) }}@if ((float) $line->tax_rate > 0) · GST {{ rtrim(rtrim(number_format($line->tax_rate, 2), '0'), '.') }}%@endif @if ((float) $line->points_discount > 0) · −{{ Money::format($line->points_discount) }} with points @endif</p></div>
                     <p class="font-semibold tabular-nums sm:text-right">{{ Money::format($line->total) }}</p>
                 </li>
             @endforeach

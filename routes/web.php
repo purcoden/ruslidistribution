@@ -220,6 +220,7 @@ Route::prefix('admin-panel')->group(function () {
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::get('/customers/{customer}/pricing', [CustomerPricingController::class, 'edit'])->name('customers.pricing.edit');
         Route::put('/customers/{customer}/pricing', [CustomerPricingController::class, 'update'])->name('customers.pricing.update');
+        Route::post('/customers/{customer}/points', [CustomerPricingController::class, 'points'])->name('customers.points.store');
         Route::get('/pricing/items', PricingItemController::class)->middleware('throttle:120,1')->name('pricing.items');
         Route::prefix('/customers/{customer}/addresses')->name('customers.addresses.')->group(function () {
             Route::get('/create', [CustomerAddressController::class, 'create'])->name('create');
@@ -305,6 +306,7 @@ Route::prefix('admin-panel')->group(function () {
 
             Route::get('/store', [StoreSettingsController::class, 'edit'])->name('store');
             Route::put('/store', [StoreSettingsController::class, 'update'])->name('store.update');
+            Route::put('/store/points', [StoreSettingsController::class, 'updatePoints'])->name('store.points');
             Route::post('/store/promos', [StoreSettingsController::class, 'storePromo'])->name('store.promos.store');
             Route::get('/store/promos/{promo}/edit', [StoreSettingsController::class, 'editPromo'])->whereNumber('promo')->name('store.promos.edit');
             Route::put('/store/promos/{promo}', [StoreSettingsController::class, 'updatePromo'])->whereNumber('promo')->name('store.promos.update');

@@ -33,13 +33,14 @@ interface DeliverToProps {
   money: (value: number) => string;
   /** Delivery fee per delivery, in their order; undefined while it is worked out. */
   fees?: (number | undefined)[];
-  freeOver?: string | null;
+  /** What makes a delivery free, in one sentence. */
+  freeRule?: string | null;
   /** Set when the order was placed without an address. */
   missing?: boolean;
 }
 
 /** One card per person who receives something. Everything else happens in a sheet, one question at a time. */
-export function DeliverTo({ ship, items, money, fees, freeOver, missing }: DeliverToProps) {
+export function DeliverTo({ ship, items, money, fees, freeRule, missing }: DeliverToProps) {
   const [open, setOpen] = useState<Open | null>(null);
   const [first] = ship.deliveries;
   const main = ship.placeOf(first.place);
@@ -60,7 +61,7 @@ export function DeliverTo({ ship, items, money, fees, freeOver, missing }: Deliv
           </span>
         </button>
         {missing ? <p role="alert" className="mt-2 text-sm text-red-600">Add an address so we know where to deliver.</p> : null}
-        {open ? <AddressSheet ship={ship} items={items} open={open} setOpen={setOpen} freeOver={freeOver} /> : null}
+        {open ? <AddressSheet ship={ship} items={items} open={open} setOpen={setOpen} freeRule={freeRule} /> : null}
       </>
     );
   }
@@ -116,7 +117,7 @@ export function DeliverTo({ ship, items, money, fees, freeOver, missing }: Deliv
           <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
         </button>
       ) : null}
-      {open ? <AddressSheet ship={ship} items={items} open={open} setOpen={setOpen} freeOver={freeOver} /> : null}
+      {open ? <AddressSheet ship={ship} items={items} open={open} setOpen={setOpen} freeRule={freeRule} /> : null}
     </>
   );
 }
@@ -138,10 +139,10 @@ interface AddressSheetProps {
   items: ShipItem[];
   open: Open;
   setOpen: (open: Open | null) => void;
-  freeOver?: string | null;
+  freeRule?: string | null;
 }
 
-function AddressSheet({ ship, items, open, setOpen, freeOver }: AddressSheetProps) {
+function AddressSheet({ ship, items, open, setOpen, freeRule }: AddressSheetProps) {
   const main = ship.placeOf(ship.deliveries[0].place);
   const [picks, setPicks] = useState<Picks>(open.step === 'items' && open.delivery !== null ? ship.deliveries[open.delivery].items : {});
   const close = () => setOpen(null);
@@ -172,7 +173,7 @@ function AddressSheet({ ship, items, open, setOpen, freeOver }: AddressSheetProp
         onClose={close}
         footer={
           <>
-            {adding ? <p className="mb-3 text-[13px] text-muted">Each address has its own delivery fee and invoice.{freeOver ? ` Delivery is free for an address with ${freeOver} or more.` : ''}</p> : null}
+            {adding ? <p className="mb-3 text-[13px] text-muted">Each address has its own delivery fee and invoice.{freeRule ? ` ${freeRule}, for each address.` : ''}</p> : null}
             <button type="button" disabled={!chosen} onClick={next} className={PRIMARY}>{!chosen ? 'Choose an item' : adding ? `Next: address for ${plural(chosen, 'item')}` : 'Save'}</button>
           </>
         }

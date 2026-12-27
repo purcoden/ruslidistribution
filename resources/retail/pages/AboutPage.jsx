@@ -1,7 +1,6 @@
 import { ArrowRight, MapPin, Store, Truck } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { assets } from '../lib/api';
-import { money } from '../lib/format';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
 
@@ -20,7 +19,7 @@ export function AboutPage() {
           {[
             { icon: brand.icon, title: brand.rangeTitle, text: categories.length ? `Shop ${categories.slice(0, 4).join(', ').toLowerCase()}${categories.length > 4 ? ' and more' : ''}.` : brand.rangeText },
             { icon: Store, title: 'Visit our store', text: brand.storeText },
-            { icon: Truck, title: 'Delivery or pick-up', text: shop?.freeDeliveryOver ? `Free delivery on orders over ${money(shop.freeDeliveryOver)}, or collect from our store.` : 'Have it delivered, or collect it from our store.' },
+            { icon: Truck, title: 'Delivery or pick-up', text: shop?.freeDelivery ? `${shop.freeDelivery}, or collect from our store.` : 'Have it delivered, or collect it from our store.' },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title} className="rounded-[28px] bg-white p-6 ring-1 ring-line/70">
               <span className="grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">

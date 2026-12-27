@@ -85,8 +85,8 @@ class MultiAddressTest extends TestCase
 
         // Two deliveries, two fees of $11 incl. GST.
         $this->postJson(route("{$shop}.api.quote"), ['items' => $items, 'deliveryMethod' => 'delivery'])->assertOk()
-            ->assertJsonPath('totals.grandTotal', 62)->assertJsonPath('totals.shippingFee', 20)
-            ->assertJsonPath('deliveries.1.destination', 1)->assertJsonPath('deliveries.1.fee', 10);
+            ->assertJsonPath('totals.grandTotal', 62)->assertJsonPath('totals.shippingFee', 22)->assertJsonPath('totals.shippingGst', 2)
+            ->assertJsonPath('deliveries.1.destination', 1)->assertJsonPath('deliveries.1.fee', 11);
 
         $this->postJson(route("{$shop}.api.checkout"), $this->checkout($items, [$this->home($account), self::KIM]))->assertOk()
             ->assertJsonPath('order.destinations.0.recipient', 'Sam Lee')->assertJsonPath('order.destinations.0.phone', '0400 111 222')
@@ -113,7 +113,7 @@ class MultiAddressTest extends TestCase
         // 10 in all earns the $8 price on both lines. $64 to one address is free (over $30), $16 to the other isn't.
         $quote = $this->postJson(route('furniture.api.quote'), ['items' => [$this->item($this->a, 8, 0), $this->item($this->a, 2, 1)], 'deliveryMethod' => 'delivery'])->assertOk();
         $this->assertEquals([8, 8], array_column($quote->json('lines'), 'unitPrice'));
-        $this->assertEquals([0, 10], array_column($quote->json('deliveries'), 'fee'));
+        $this->assertEquals([0, 11], array_column($quote->json('deliveries'), 'fee'));
         $quote->assertJsonPath('totals.grandTotal', 91);
 
         $this->postJson(route('furniture.api.checkout'), $this->checkout([$this->item($this->a, 8, 0), $this->item($this->a, 2, 1)], [$this->home($account), self::KIM]))->assertOk();

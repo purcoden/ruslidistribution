@@ -14,6 +14,7 @@ import { AddressFields } from '../../shared/AddressFields';
 import { OrderExtras } from '../../shared/OrderExtras';
 import { DeliverTo } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
+import { UsePoints } from '../../shared/Points';
 
 export function CheckoutPage() {
   const { customer, cart, booted } = useShop();
@@ -57,6 +58,7 @@ function CheckoutForm({ onPlaced }) {
   const [extras, setExtras] = useState({ phone: customer.phone ?? '', date: '', notes: '', reference: '' });
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState('');
+  const [points, setPoints] = useState(0);
   const [quote, setQuote] = useState(null);
   const [quoting, setQuoting] = useState(true);
   const [errors, setErrors] = useState({});
@@ -68,12 +70,14 @@ function CheckoutForm({ onPlaced }) {
     [delivering, ship.assigned, lines]
   );
   const itemsKey = JSON.stringify(items);
+  const places = delivering ? ship.whereabouts : [];
+  const placesKey = JSON.stringify(places);
 
   useEffect(() => {
     const controller = new AbortController();
     setQuoting(true);
     const timer = setTimeout(() => {
-      api('/quote', { body: { items, promoCode: promo || null, deliveryMethod: delivery }, signal: controller.signal })
+      api('/quote', { body: { items, promoCode: promo || null, deliveryMethod: delivery, places, points }, signal: controller.signal })
         .then((data) => {
           setQuote(data);
           setQuoting(false);
@@ -90,24 +94,19 @@ function CheckoutForm({ onPlaced }) {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, promo, delivery]);
+  }, [itemsKey, promo, delivery, placesKey, points]);
 
   const promoState = quote?.promo;
-  // The API gives the fee and discount before GST; where shelf prices include GST, show them the same way.
-  const shownFee = (fee) => (shop?.pricesIncludeGst ? Math.round(fee * (1 + (shop.gstRate ?? 0) / 100) * 100) / 100 : fee);
   const totals = useMemo(() => {
     const t = quote?.totals;
     if (!t || !shop?.pricesIncludeGst) return t;
-    const shippingFee = shownFee(t.shippingFee);
-    const promoDiscountAmount = t.promoDiscountAmount ? Math.max(0, Math.round((t.subtotal + shippingFee - t.grandTotal) * 100) / 100) : 0;
-    return { ...t, shippingFee, promoDiscountAmount };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The API gives the promo discount before GST; where shelf prices include GST, show it the same way.
+    const promoDiscountAmount = t.promoDiscountAmount ? Math.max(0, Math.round((t.subtotal + t.shippingFee - t.pointsAmount - t.grandTotal) * 100) / 100) : 0;
+    return { ...t, promoDiscountAmount };
   }, [quote, shop]);
-
-  const fees = quoting ? undefined : ship.deliveries.map((_, i) => {
-    const fee = quote?.deliveries?.find((d) => d.destination === i)?.fee;
-    return fee === undefined ? undefined : shownFee(fee);
-  });
+  const fees = quoting ? undefined : ship.deliveries.map((_, i) => quote?.deliveries?.find((d) => d.destination === i)?.fee);
+  // Why delivery is free, or what would make it so.
+  const deliveryNote = !delivering || !totals ? null : totals.shippingFee > 0 ? shop?.freeDelivery : ship.several ? null : quote.deliveries?.[0]?.reason;
 
   const place = async () => {
     const main = delivering ? ship.placeOf(ship.deliveries[0].place) : null;
@@ -128,6 +127,7 @@ function CheckoutForm({ onPlaced }) {
         body: {
           items,
           promoCode: promoState?.valid ? promo : null,
+          points: quote?.points?.used ?? 0,
           deliveryMethod: delivery,
           paymentMethod: payment,
           destinations: delivering ? ship.destinations() : null,
@@ -169,7 +169,7 @@ function CheckoutForm({ onPlaced }) {
                 })}
               </div>
               {delivering ? (
-                <DeliverTo ship={ship} items={lines} money={money} fees={fees} freeOver={shop?.freeDeliveryOver ? money(shop.freeDeliveryOver) : null} missing={Boolean(errors.address)} />
+                <DeliverTo ship={ship} items={lines} money={money} fees={fees} freeRule={shop?.freeDelivery} missing={Boolean(errors.address)} />
               ) : (
                 <p className="flex items-start gap-3 text-sm text-muted">
                   <MapPin className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden="true" />
@@ -225,10 +225,13 @@ function CheckoutForm({ onPlaced }) {
               </p>
             ) : null}
 
+            <div className="mt-4 empty:hidden"><UsePoints account={customer.points} rules={shop?.points} quoted={quoting ? null : quote?.points} value={points} onChange={setPoints} money={money} /></div>
+
             <dl className={`mt-5 space-y-3 text-[15px] transition-opacity ${quoting ? 'opacity-50' : ''}`} aria-busy={quoting}>
               <Row label="Subtotal" value={totals ? money(totals.subtotal) : '—'} />
-              <Row label={delivering && ship.several ? `Shipping · ${ship.deliveries.length} addresses` : 'Shipping'} value={totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Free') : '—'} />
+              <Row label={delivering && ship.several ? `Shipping · ${ship.deliveries.length} addresses` : 'Shipping'} value={totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Free') : '—'} note={deliveryNote} />
               {totals?.promoDiscountAmount ? <Row label="Discount" value={`− ${money(totals.promoDiscountAmount)}`} tone="text-red-600" /> : null}
+              {totals?.pointsAmount ? <Row label={`Points (${quote.points.used})`} value={`− ${money(totals.pointsAmount)}`} tone="text-red-600" /> : null}
               {totals && !shop?.pricesIncludeGst && totals.ppnAmount ? <Row label="GST" value={money(totals.ppnAmount)} /> : null}
               <div className="flex justify-between border-t border-line pt-4 text-lg">
                 <dt className="font-bold">Total</dt>
@@ -281,10 +284,10 @@ function SummaryLine({ line, quantity }) {
   );
 }
 
-function Row({ label, value, tone = '' }) {
+function Row({ label, value, note, tone = '' }) {
   return (
-    <div className="flex justify-between">
-      <dt className="text-muted">{label}</dt>
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted">{label}{note ? <span className="block text-[13px]">{note}</span> : null}</dt>
       <dd className={`font-semibold tabular-nums ${tone}`}>{value}</dd>
     </div>
   );

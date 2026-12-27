@@ -10,6 +10,7 @@ use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\CustomerPrice;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\PriceLevel;
+use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceLines;
 use App\Support\ChangeSummary;
 use App\Support\CompanyContext;
@@ -44,6 +45,23 @@ class CustomerPricingController extends Controller
             'defaultTerm' => PaymentTerm::defaultFor($companyId),
             'lines' => PriceLines::forEditor($prices),
         ]);
+    }
+
+    /** Give or take points by hand, with the reason. */
+    public function points(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        $profile = $this->profile($customer);
+        $data = $request->validate([
+            'points' => ['required', 'integer', 'not_in:0', 'min:-1000000', 'max:1000000'],
+            'note' => ['required', 'string', 'max:190'],
+        ], ['points.not_in' => 'Enter how many points to give, or a minus number to take.'], ['note' => 'reason']);
+
+        Points::adjust($profile, (int) $data['points'], $data['note'], $request->user());
+        $what = ($data['points'] > 0 ? 'Gave ' : 'Took ').abs((int) $data['points']).' points '.($data['points'] > 0 ? 'to ' : 'from ').$customer->name;
+        $this->logger->log(ActivityEvent::PointsAdjusted, "{$what}: {$data['note']}.");
+
+        return to_route('customers.show', $customer)->with('status', "{$what}.");
     }
 
     public function update(Request $request, Customer $customer): RedirectResponse

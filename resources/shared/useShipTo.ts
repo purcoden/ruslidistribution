@@ -205,6 +205,13 @@ export function useShipTo(person: Person, lines: CartLine[]) {
       return { ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.trim()])), state, save, email: email.trim() || null, instructions: instructions.trim() || null };
     });
 
+  /** Where each delivery goes, as far as the delivery fee cares. */
+  const whereabouts = deliveries.map(({ place }) => {
+    const at = placeOf(place);
+    if (!at) return null;
+    return at.typed ? { suburb: at.typed.suburb.trim(), postcode: at.typed.postcode.trim() } : { addressId: Number(at.id.replace('saved-', '')) };
+  });
+
   /** Puts "destinations.1.phone" from the server on that delivery's card. */
   const applyServerErrors = (fromServer: Record<string, string>) => {
     const found: Record<string, string> = {};
@@ -230,6 +237,7 @@ export function useShipTo(person: Person, lines: CartLine[]) {
     saveTyped,
     assigned,
     destinations,
+    whereabouts,
     applyServerErrors,
   };
 }

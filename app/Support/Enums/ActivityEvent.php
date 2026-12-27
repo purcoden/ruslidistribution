@@ -80,6 +80,7 @@ enum ActivityEvent: string
     case PromoCodeSaved = 'promo_code.saved';
     case StoreContentSaved = 'store.content_saved';
     case StoreSettingsSaved = 'store.settings_saved';
+    case PointsAdjusted = 'points.adjusted';
     case CreditPolicyChanged = 'credit.policy_changed';
     case CustomerPricingUpdated = 'customer.pricing_updated';
     case UserCreated = 'user.created';
@@ -172,6 +173,7 @@ enum ActivityEvent: string
             self::PromoCodeSaved => 'Promo code saved',
             self::StoreContentSaved => 'Web content saved',
             self::StoreSettingsSaved => 'Web store settings saved',
+            self::PointsAdjusted => 'Points changed',
             self::CreditPolicyChanged => 'Credit policy changed',
             self::CustomerPricingUpdated => 'Customer prices or credit updated',
             self::UserCreated => 'User added',

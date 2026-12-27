@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Sales\Models\PromoCode;
+use App\Modules\Sales\Support\DeliveryRules;
+use App\Modules\Sales\Support\Distance;
 use App\Modules\Sales\Support\PriceRule;
 use App\Modules\Store\Support\Shop;
 use App\Support\ChangeSummary;
@@ -18,7 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Web store and cashier settings of the current company: delivery fee, cashier discount limit, promo codes and products on sale.
+ * Web store and cashier settings of the current company: delivery, points, cashier discount limit, promo codes and products on sale.
  */
 class StoreSettingsController extends Controller
 {
@@ -34,6 +36,9 @@ class StoreSettingsController extends Controller
             'sales' => Product::query()->where('company_id', $this->context->id())->whereNotNull('sale_percent')->orderBy('sale_ends_on')->orderBy('name')->get(),
             'saleProducts' => Product::query()->where('company_id', $this->context->id())->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'canUpdate' => $request->user()->can('pricing.update'),
+            'origin' => $origin = DeliveryRules::origin($this->context->current()),
+            'originKnown' => Distance::locate($origin) !== null,
+            'freeDelivery' => DeliveryRules::summary($this->context->current()),
             'isStoreCompany' => in_array($this->context->current()->code, Shop::companyCodes(), true),
         ]);
     }
@@ -43,23 +48,64 @@ class StoreSettingsController extends Controller
         abort_unless($request->user()->can('pricing.update'), 403);
         $data = $request->validate([
             'delivery_fee' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:10000'],
-            'free_delivery_over' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:1000000'],
+            'free_delivery_km' => ['nullable', 'integer', 'min:1', 'max:5000'],
+            'free_delivery_min_qty' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'free_delivery_over' => ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:1000000'],
+            'free_delivery_match' => ['required', Rule::in(array_keys(DeliveryRules::MATCH))],
+            'delivery_from_suburb' => ['nullable', 'required_with:delivery_from_postcode', 'string', 'max:80'],
+            'delivery_from_postcode' => ['nullable', 'required_with:delivery_from_suburb', 'digits:4', function ($attribute, $value, $fail) {
+                if (! Distance::locate(['postcode' => $value])) {
+                    $fail('We don’t know this postcode.');
+                }
+            }],
             'pos_max_discount' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
-        ], [], ['free_delivery_over' => 'free delivery from', 'pos_max_discount' => 'cashier discount limit']);
+        ], [], [
+            'free_delivery_km' => 'distance', 'free_delivery_min_qty' => 'quantity', 'free_delivery_over' => 'order amount', 'pos_max_discount' => 'cashier discount limit',
+            'delivery_from_suburb' => 'suburb', 'delivery_from_postcode' => 'postcode',
+        ]);
 
+        $money = fn ($v) => $v === null || $v === '' ? '—' : Money::format((float) $v);
+        $this->saveSettings($data, [
+            'delivery_fee' => 'delivery fee', 'free_delivery_km' => 'free delivery within (km)', 'free_delivery_min_qty' => 'free delivery quantity', 'free_delivery_over' => 'free delivery from',
+            'free_delivery_match' => 'free delivery needs', 'delivery_from_suburb' => 'deliveries start in', 'delivery_from_postcode' => 'starting postcode', 'pos_max_discount' => 'cashier discount limit',
+        ], ['delivery_fee' => $money, 'free_delivery_over' => $money, 'pos_max_discount' => fn ($v) => ((float) $v).'%', 'free_delivery_match' => fn ($v) => mb_strtolower(DeliveryRules::MATCH[$v] ?? '—')]);
+
+        return to_route('settings.store')->with('status', 'Web store settings saved.');
+    }
+
+    /** Points customers get and spend: an empty value per dollar turns them off. */
+    public function updatePoints(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        $data = $request->validate([
+            'points_signup' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'points_per_dollar' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'points_min_redeem' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'points_max_percent' => ['required', 'integer', 'min:1', 'max:100'],
+        ], [], ['points_signup' => 'welcome points', 'points_per_dollar' => 'points for $1', 'points_min_redeem' => 'smallest number', 'points_max_percent' => 'share of the order']);
+
+        $this->saveSettings($data, [
+            'points_signup' => 'welcome points', 'points_per_dollar' => 'points for $1 off', 'points_min_redeem' => 'fewest points to use', 'points_max_percent' => 'most of an order points can pay',
+        ], ['points_per_dollar' => fn ($v) => $v ? (string) $v : 'off', 'points_max_percent' => fn ($v) => $v.'%']);
+
+        return to_route('settings.store')->with('status', 'Points settings saved.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $labels
+     * @param  array<string, callable>  $formats
+     */
+    private function saveSettings(array $data, array $labels, array $formats): void
+    {
         $company = $this->context->current();
         $company->forceFill($data);
-        $money = fn ($v) => $v === null || $v === '' ? '—' : Money::format((float) $v);
-        $changes = ChangeSummary::of($company, ['delivery_fee' => 'delivery fee', 'free_delivery_over' => 'free delivery from', 'pos_max_discount' => 'cashier discount limit'], [
-            'delivery_fee' => $money, 'free_delivery_over' => $money, 'pos_max_discount' => fn ($v) => ((float) $v).'%',
-        ]);
+        $changes = ChangeSummary::of($company, $labels, $formats);
         $company->save();
 
         if ($changes) {
             $this->logger->log(ActivityEvent::StoreSettingsSaved, "Changed the web store settings of {$company->name}: ".implode('; ', $changes).'.');
         }
-
-        return to_route('settings.store')->with('status', 'Web store settings saved.');
     }
 
     public function storePromo(Request $request): RedirectResponse

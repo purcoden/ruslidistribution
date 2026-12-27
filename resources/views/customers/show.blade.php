@@ -115,6 +115,33 @@
             </dl>
         </section>
     @endif
+    @if ($points)
+        <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="points-title">
+            <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <h2 id="points-title" class="font-semibold">Points</h2>
+                <p class="text-sm"><strong class="tabular-nums">{{ number_format($points['balance']) }}</strong> <span class="text-muted">· worth {{ \App\Support\Money::format($points['worth']) }} off</span></p>
+            </div>
+            @if ($points['entries']->isNotEmpty())
+                <ul class="divide-y divide-line text-sm">
+                    @foreach ($points['entries'] as $entry)
+                        <li class="flex items-start justify-between gap-4 px-5 py-3">
+                            <span class="min-w-0">{{ $entry->label() }}@if ($entry->order) · <a href="{{ route('sales.orders.show', $entry->order) }}" class="font-mono font-semibold hover:underline">{{ $entry->order->number }}</a>@endif
+                                <span class="block text-muted">{{ $entry->created_at->format('j M Y') }}@if ($entry->creator) · {{ $entry->creator->name }}@endif @if ($entry->note) · {{ $entry->note }}@endif</span></span>
+                            <span class="shrink-0 font-semibold tabular-nums {{ $entry->points > 0 ? 'text-emerald-700' : '' }}">{{ $entry->points > 0 ? '+' : '−' }}{{ number_format(abs($entry->points)) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @can('pricing.update')
+                <form method="POST" action="{{ route('customers.points.store', $customer) }}" class="grid items-start gap-4 border-t border-line p-5 sm:grid-cols-[9rem_1fr_auto]" data-no-confirm data-loading-text="Saving…" data-error-title="Check the points">
+                    @csrf
+                    <x-field name="points" label="Give points" type="number" step="1" required placeholder="e.g. 50" hint="−50 takes them." />
+                    <x-field name="note" label="Reason" maxlength="190" required placeholder="e.g. Late delivery" hint="Only staff see this." />
+                    <button class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas sm:mt-[26px]">Save</button>
+                </form>
+            @endcan
+        </section>
+    @endif
     <p class="text-xs text-muted">Orders and invoices for this customer appear here from the sales stage.</p>
 </div>
 @endsection

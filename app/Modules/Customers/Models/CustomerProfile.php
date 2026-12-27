@@ -4,11 +4,13 @@ namespace App\Modules\Customers\Models;
 
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\PaymentTerm;
+use App\Modules\Sales\Models\PointEntry;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Support\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['company_id', 'code', 'status', 'notes', 'price_level_id', 'payment_term_id', 'credit_limit', 'credit_policy'])]
 class CustomerProfile extends Model
@@ -50,6 +52,11 @@ class CustomerProfile extends Model
     public function paymentTerm(): BelongsTo
     {
         return $this->belongsTo(PaymentTerm::class);
+    }
+
+    public function pointEntries(): HasMany
+    {
+        return $this->hasMany(PointEntry::class)->latest('id');
     }
 
     public function customer(): BelongsTo

@@ -20,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'code', 'name', 'legal_name', 'logo_path', 'active',
     'abn', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'gst_registered', 'prices_include_gst', 'track_expiry_default',
-    'delivery_fee', 'free_delivery_over', 'pos_max_discount',
+    'delivery_fee', 'free_delivery_over', 'free_delivery_km', 'free_delivery_min_qty', 'free_delivery_match', 'delivery_from_suburb', 'delivery_from_postcode', 'pos_max_discount',
+    'points_signup', 'points_per_dollar', 'points_min_redeem', 'points_max_percent',
 ])]
 class Company extends Model
 {
@@ -49,7 +50,19 @@ class Company extends Model
             'pos_max_discount' => 'decimal:2',
             'po_approval_limit' => 'decimal:2',
             'web_payment_methods' => 'array',
+            'free_delivery_km' => 'integer',
+            'free_delivery_min_qty' => 'integer',
+            'points_signup' => 'integer',
+            'points_per_dollar' => 'integer',
+            'points_min_redeem' => 'integer',
+            'points_max_percent' => 'integer',
         ];
+    }
+
+    /** ANA Food sells to businesses by the carton; the other shops sell single items to the public. */
+    public function isWholesale(): bool
+    {
+        return $this->code === config('store.company');
     }
 
     public function taxCodes(): HasMany

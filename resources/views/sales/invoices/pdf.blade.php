@@ -40,7 +40,7 @@
     <tbody>
     @foreach ($invoice->lines as $line)
         <tr>
-            <td>{{ $line->description }}<br><span class="muted">{{ $line->sku }}</span></td>
+            <td>{{ $line->description }}<br><span class="muted">{{ $line->sku }}</span>@if ((float) $line->points_discount > 0)<br><span class="muted">−{{ Money::format($line->points_discount) }} with points</span>@endif</td>
             <td class="r">{{ StockLedger::qty($line->quantity) }}</td>
             <td>{{ $line->unit_name }}@if ($line->unit_factor > 1) <span class="muted">× {{ $line->unit_factor }}</span>@endif</td>
             <td class="r">{{ Money::format($line->unit_price) }}</td>

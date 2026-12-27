@@ -96,7 +96,7 @@ export function DeliveryCard({ shop, className = '' }) {
           <Truck className="size-3.5" aria-hidden="true" /> Delivery
         </span>
         <p className="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">{shop?.freeDeliveryOver ? <>Free delivery over <span className="text-brand-400">{money(shop.freeDeliveryOver)}</span></> : <>Delivered to <span className="text-brand-400">your door</span></>}</p>
-        <p className="mt-3 text-[15px] text-night-200">{shop?.deliveryFee ? `Delivery is ${money(shop.deliveryFee)}${shop.freeDeliveryOver ? ` under ${money(shop.freeDeliveryOver)}` : ''}, or pick up from our store for free.` : 'Choose delivery or pick-up from our store at checkout.'}</p>
+        <p className="mt-3 text-[15px] text-night-200">{shop?.deliveryFee ? `Delivery is ${money(shop.deliveryFee)}${shop.freeDeliveryOver ? ` under ${money(shop.freeDeliveryOver)}` : ''}, or pick up from our store for free.${shop.freeDelivery && !shop.freeDeliveryOver ? ` ${shop.freeDelivery}.` : ''}` : 'Choose delivery or pick-up from our store at checkout.'}</p>
         <a href="#shop" className="mt-6 inline-flex h-12 items-center rounded-xl bg-white px-6 text-[15px] font-semibold text-ink hover:bg-brand-50">Shop now</a>
       </div>
     </div>

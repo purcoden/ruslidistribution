@@ -84,12 +84,17 @@ final class CartLines
                 'discountAmount' => 0,
                 'promoDiscountAmount' => $discount,
                 'taxableBase' => $goods,
+                'pointsAmount' => (float) ($priced['points']['amount'] ?? 0),
                 'ppnAmount' => (float) $priced['gst'],
-                'shippingFee' => (float) ($priced['delivery_fee'] ?? 0),
+                // The fee as the customer pays it, with its GST, which is part of ppnAmount too.
+                'shippingFee' => round((float) ($priced['delivery_fee'] ?? 0) + (float) ($priced['delivery_gst'] ?? 0), 2),
+                'shippingGst' => (float) ($priced['delivery_gst'] ?? 0),
                 'grandTotal' => (float) $priced['total'],
             ],
-            // Goods and delivery fee (before GST) per address.
-            'deliveries' => collect($priced['deliveries'] ?? [])->map(fn ($d, $i) => ['destination' => $i, 'goods' => $d['goods'], 'fee' => $d['fee']])->values()->all(),
+            // Goods and delivery fee (with GST) per address, and why a free one is free.
+            'deliveries' => collect($priced['deliveries'] ?? [])->map(fn ($d, $i) => ['destination' => $i, 'goods' => $d['goods'], 'fee' => round($d['fee'] + $d['gst'], 2), 'reason' => $d['reason']])->values()->all(),
+            // How many points this basket can use, and what it uses now.
+            'points' => $priced['points'] ?? null,
             'promo' => isset($priced['promo']) && $priced['promo'] ? collect($priced['promo'])->except('model')->all() + ['discountAmount' => $discount] : null,
         ];
     }

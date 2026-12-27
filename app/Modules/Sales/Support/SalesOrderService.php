@@ -45,8 +45,9 @@ final class SalesOrderService
     public function preview(Company $company, Customer $customer, array $lines, ?int $exceptOrderId = null, array $options = []): array
     {
         $profile = $this->profile($company, $customer);
-        $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, $options);
-        $payment = $options['payment_method'] ?? ($exceptOrderId ? SalesOrder::query()->whereKey($exceptOrderId)->value('payment_method') : null);
+        $order = $exceptOrderId ? SalesOrder::query()->where('company_id', $company->id)->find($exceptOrderId) : null;
+        $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, $options + $this->keptOptions($order) + $this->pointOptions($profile, $order));
+        $payment = $options['payment_method'] ?? $order?->payment_method;
         $check = CreditCheck::evaluate($profile, $company, $priced['total'], $exceptOrderId, $this->payFirst($payment, $profile));
 
         return $priced + [
@@ -66,7 +67,7 @@ final class SalesOrderService
      */
     public static function webPaymentChoices(Company $company): array
     {
-        $keys = self::isWholesale($company) ? ['account', 'pay_now', 'prepaid', 'cod'] : ['account', 'bank_transfer', 'payid', 'cod'];
+        $keys = $company->isWholesale() ? ['account', 'pay_now', 'prepaid', 'cod'] : ['account', 'bank_transfer', 'payid', 'cod'];
 
         return array_intersect_key(self::PAYMENT_METHODS, array_flip($keys));
     }
@@ -81,12 +82,7 @@ final class SalesOrderService
     {
         $choices = array_keys(self::webPaymentChoices($company));
 
-        return array_values(array_intersect($choices, $company->web_payment_methods ?? array_diff($choices, self::isWholesale($company) ? ['cod'] : [])));
-    }
-
-    private static function isWholesale(Company $company): bool
-    {
-        return $company->code === config('store.company');
+        return array_values(array_intersect($choices, $company->web_payment_methods ?? array_diff($choices, $company->isWholesale() ? ['cod'] : [])));
     }
 
     /**
@@ -120,7 +116,7 @@ final class SalesOrderService
      * With destinations every line names one by its position in the list ("destination"); an existing order without
      * them in $data keeps its single delivery address.
      *
-     * @param  array{destinations?: list<array<string, ?string>>, customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string, delivery_method?: string, promo_code?: ?string, payment_method?: ?string}  $data
+     * @param  array{points?: int, destinations?: list<array<string, ?string>>, customer: Customer, delivery_date: ?string, address_id: ?int, delivery_instructions: ?string, customer_reference: ?string, notes: ?string, channel?: string, delivery_method?: string, promo_code?: ?string, payment_method?: ?string}  $data
      * @param  list<array<string, mixed>>  $lines
      */
     public function save(Company $company, ?SalesOrder $order, array $data, array $lines, ?User $user): SalesOrder
@@ -136,15 +132,16 @@ final class SalesOrderService
                 }
             }
 
-            $options = [
-                'delivery_method' => $data['delivery_method'] ?? $order?->delivery_method ?? 'delivery',
-                'promo_code' => array_key_exists('promo_code', $data) ? $data['promo_code'] : null,
-                'discount_percent' => $order && ! array_key_exists('promo_code', $data) ? (float) $order->discount_percent : 0,
-                'discount_source' => $order?->promo_code ? 'promo' : 'discount',
-            ];
+            Points::lock($profile);
+            $options = array_intersect_key($data, array_flip(['delivery_method', 'points'])) + $this->pointOptions($profile, $order)
+                + (array_key_exists('promo_code', $data) ? ['promo_code' => $data['promo_code'], 'delivery_method' => $order?->delivery_method] : $this->keptOptions($order))
+                + ['places' => self::places($customer, $data['destinations'] ?? [], $data['address_id'] ?? null)];
             $priced = $this->pricer->price($company, $profile, $lines, $order?->id, $options, lockPromo: true);
             if ($priced['promo'] && ! $priced['promo']['valid']) {
                 throw ValidationException::withMessages(['promo_code' => $priced['promo']['error']]);
+            }
+            if ($priced['points']['used'] < (int) ($data['points'] ?? 0)) {
+                throw ValidationException::withMessages(['points' => 'You can’t use that many points on this order any more. Check your points and try again.']);
             }
             $payment = $data['payment_method'] ?? $order?->payment_method;
             $payFirst = $this->payFirst($payment, $profile);
@@ -182,6 +179,7 @@ final class SalesOrderService
                 'delivery_fee' => $priced['delivery_fee'], 'delivery_gst' => $priced['delivery_gst'],
                 'promo_code' => $priced['promo']['code'] ?? ($priced['discount_percent'] > 0 ? $order?->promo_code : null),
                 'discount_percent' => $priced['discount_percent'],
+                'points_used' => $priced['points']['used'], 'points_discount' => $priced['points']['amount'],
                 'subtotal' => $priced['subtotal'], 'gst' => $priced['gst'], 'total' => $priced['total'],
                 'status' => $needsApproval ? 'pending' : 'confirmed',
                 'approval_reason' => $reasons ? implode('; ', $reasons) : null,
@@ -191,6 +189,10 @@ final class SalesOrderService
             ];
 
             if ($order) {
+                $previous = $order->customer_id !== $customer->id ? $this->profileOf($order) : null;
+                if ($previous) {
+                    Points::settle($order, $previous, 0);
+                }
                 $order->fill($attributes)->save();
                 $order->lines()->delete();
                 $order->destinations()->delete();
@@ -201,9 +203,10 @@ final class SalesOrderService
                 ]);
             }
 
+            Points::settle($order, $profile, (int) $order->points_used);
             $stops = $this->saveDestinations($order, $destinations, $priced['deliveries']);
             foreach ($priced['lines'] as $i => $line) {
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price', 'destination'])->all()
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price', 'destination', 'cartons'])->all()
                     + ['sort' => $i, 'destination_id' => $stops[$line['destination']]->id ?? null]));
             }
 
@@ -260,6 +263,7 @@ final class SalesOrderService
                 throw ValidationException::withMessages(['order' => "{$locked->number} is {$locked->statusLabel()} and can't be cancelled."]);
             }
             $locked->update(['status' => 'cancelled', 'cancelled_at' => now(), 'decided_by' => $user->id, 'decided_at' => now(), 'decision_note' => $note ?: null]);
+            $this->returnPoints($locked);
 
             return $locked;
         });
@@ -278,6 +282,9 @@ final class SalesOrderService
                 throw ValidationException::withMessages(['order' => "{$locked->number} is {$locked->statusLabel()}. Refresh the page."]);
             }
             $locked->update(['status' => $to, 'decided_by' => $user->id, 'decided_at' => now(), 'decision_note' => $note ?: null]);
+            if ($to === 'rejected') {
+                $this->returnPoints($locked);
+            }
 
             return $locked;
         });
@@ -294,6 +301,58 @@ final class SalesOrderService
     {
         return CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $customer->id)->first()
             ?? throw ValidationException::withMessages(['customer_id' => "{$customer->name} isn't a customer of {$company->name}."]);
+    }
+
+    /**
+     * What changing an order leaves as it was: how it is delivered and its discount.
+     *
+     * @return array<string, mixed>
+     */
+    private function keptOptions(?SalesOrder $order): array
+    {
+        return $order ? [
+            'delivery_method' => $order->delivery_method, 'discount_percent' => (float) $order->discount_percent, 'discount_source' => $order->promo_code ? 'promo' : 'discount',
+        ] : [];
+    }
+
+    /**
+     * The points already on an order stay on it, and count as the customer's to use there.
+     *
+     * @return array{points: int, points_balance: int}
+     */
+    private function pointOptions(CustomerProfile $profile, ?SalesOrder $order): array
+    {
+        $onOrder = $order && $order->customer_id === $profile->customer_id ? (int) $order->points_used : 0;
+
+        return ['points' => $onOrder, 'points_balance' => Points::balance($profile) + $onOrder];
+    }
+
+    /**
+     * Where the goods go, by position of the destination: the delivery fee can depend on the distance.
+     *
+     * @param  list<array<string, mixed>>  $destinations
+     * @return array<int, array{suburb: ?string, postcode: ?string}>
+     */
+    public static function places(Customer $customer, array $destinations, ?int $addressId): array
+    {
+        if ($destinations !== []) {
+            return array_map(fn ($to) => ['suburb' => $to['suburb'] ?? null, 'postcode' => $to['postcode'] ?? null], array_values($destinations));
+        }
+        $address = $addressId ? CustomerAddress::query()->where('customer_id', $customer->id)->find($addressId) : null;
+
+        return $address ? [['suburb' => $address->suburb, 'postcode' => $address->postcode]] : [];
+    }
+
+    private function returnPoints(SalesOrder $order): void
+    {
+        if ($order->points_used > 0 && ($profile = $this->profileOf($order))) {
+            Points::settle($order, $profile, 0);
+        }
+    }
+
+    private function profileOf(SalesOrder $order): ?CustomerProfile
+    {
+        return CustomerProfile::query()->where('company_id', $order->company_id)->where('customer_id', $order->customer_id)->first();
     }
 
     /** Whether the goods wait for the money: chosen at checkout, or the customer's own term says so. */
