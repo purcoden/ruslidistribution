@@ -47,6 +47,9 @@
                     @elseif (! (float) $company->delivery_fee)<p class="text-sm text-muted">These rules start to matter once there is a delivery fee.</p>@endif
                 </fieldset>
                 <div class="border-t border-line pt-5 sm:max-w-xs">
+                    <x-select name="order_making" label="Order step before “Ready”" required :options="\App\Modules\Sales\Support\OrderProgress::MAKING" :value="$company->order_making ?? 'packing'" hint="Customers see it, with its animation, while they follow their order." />
+                </div>
+                <div class="border-t border-line pt-5 sm:max-w-xs">
                     <x-field name="pos_max_discount" label="Cashier discount limit (%)" type="number" min="0" max="100" step="0.01" inputmode="decimal" required :value="(float) $company->pos_max_discount" hint="Above this needs order approval rights." />
                 </div>
                 <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save</button></div>

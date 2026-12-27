@@ -11,6 +11,7 @@ import { ContactView } from './components/ContactView';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomeStorefrontView } from './components/HomeStorefrontView';
+import { useOrderUpdates } from '../shared/OrderProgress';
 import { OrdersView } from './components/OrdersView';
 import type { NewPartnerInput } from './components/PartnersView';
 import { ProductDetailView } from './components/ProductDetailView';
@@ -189,6 +190,8 @@ export default function App() {
   useEffect(() => {
     if (activeView === 'orders' || activeView === 'account') loadOrders().catch((e: ApiError) => setToast(e.message));
   }, [activeView, loadOrders]);
+
+  useOrderUpdates(customer && (activeView === 'orders' || activeView === 'account') ? orders : null, loadOrders);
 
   useEffect(() => {
     if (!staff || !STAFF_VIEWS.includes(activeView)) return;

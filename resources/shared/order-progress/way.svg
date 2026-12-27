@@ -1,0 +1,27 @@
+<svg viewBox="0 0 160 96" fill="none" aria-hidden="true" focusable="false">
+  <g class="op-city" fill="var(--op-line)">
+    <path d="M6 82V50l14-11 14 11v32zM52 82V34h20v48zM76 82V46h16v36zM112 82V52l12-10 12 10v30z"/>
+    <path transform="translate(160)" d="M6 82V50l14-11 14 11v32zM52 82V34h20v48zM76 82V46h16v36zM112 82V52l12-10 12 10v30z"/>
+  </g>
+  <g class="op-trees" fill="var(--op-mid)" opacity=".8">
+    <path d="M40 82V70M100 82V72M200 82V70M260 82V72" stroke="var(--op-mid)" stroke-width="3"/>
+    <circle cx="40" cy="64" r="8"/><circle cx="100" cy="66" r="7"/><circle cx="200" cy="64" r="8"/><circle cx="260" cy="66" r="7"/>
+  </g>
+  <path d="M0 83h160" stroke="var(--op-dark)" stroke-width="2.500"/>
+  <path class="op-road" d="M-20 90h200" stroke="var(--op-line)" stroke-width="3" stroke-linecap="round" stroke-dasharray="12 10"/>
+  <g stroke="var(--op-main)" stroke-width="2.500" stroke-linecap="round" opacity=".6">
+    <path class="op-wind" d="M22 48h16"/><path class="op-wind op-d1" d="M14 58h20"/><path class="op-wind op-d2" d="M24 67h12"/>
+  </g>
+  <g class="op-ride">
+    <rect x="42" y="38" width="48" height="37" rx="4" fill="var(--op-main)"/>
+    <path d="M58 57.500l5.500 5.500 11-12" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M92 48h14c2 0 4 1 5 3l7 12v12H92z" fill="var(--op-dark)"/>
+    <path d="M98 53h8l6 10H98z" fill="var(--op-soft)"/>
+    <path d="M115 68h4" stroke="var(--op-accent)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g fill="#fff" stroke="var(--op-dark)" stroke-width="4">
+    <circle cx="57" cy="76" r="6"/><circle cx="104" cy="76" r="6"/>
+  </g>
+  <path class="op-spin" style="transform-origin:57px 76px" d="M54 76h6M57 73v6" stroke="var(--op-dark)" stroke-width="1.600"/>
+  <path class="op-spin" style="transform-origin:104px 76px" d="M101 76h6M104 73v6" stroke="var(--op-dark)" stroke-width="1.600"/>
+</svg>

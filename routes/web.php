@@ -257,6 +257,7 @@ Route::prefix('admin-panel')->group(function () {
             Route::put('/orders/{order}', [SalesOrderController::class, 'update'])->name('orders.update');
             Route::post('/orders/{order}/approve', [SalesOrderController::class, 'approve'])->name('orders.approve');
             Route::post('/orders/{order}/reject', [SalesOrderController::class, 'reject'])->name('orders.reject');
+            Route::post('/orders/{order}/progress', [SalesOrderController::class, 'progress'])->name('orders.progress');
             Route::post('/orders/{order}/cancel', [SalesOrderController::class, 'cancel'])->name('orders.cancel');
             Route::get('/orders/{order}/pdf', [SalesOrderController::class, 'pdf'])->name('orders.pdf');
             Route::get('/orders/{order}/dispatch', [DeliveryController::class, 'create'])->name('orders.dispatch');

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Heart, KeyRound, LogOut, MapPin, Package, Plus, UserRound } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
 import { PageHeader } from '../components/PageHeader';
@@ -10,6 +10,7 @@ import { useShop } from '../lib/shop';
 import { AddressForm } from './CheckoutPage';
 import { OrderDestinations } from '../components/OrderDestinations';
 import { NewsCheckbox } from '../../shared/Deals';
+import { OrderProgress, useOrderUpdates } from '../../shared/OrderProgress';
 import { PointsCard } from '../../shared/Points';
 
 const TABS = [
@@ -101,15 +102,18 @@ function Orders() {
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
 
+  const load = useCallback(() => api('/orders').then((data) => setOrders(data.orders)), []);
   useEffect(() => {
-    api('/orders')
-      .then((data) => setOrders(data.orders))
-      .catch((e) => setError(e.message));
-  }, []);
+    load().catch((e) => setError(e.message));
+  }, [load]);
+  useOrderUpdates(orders, load);
 
   if (error) return <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
   if (!orders) return <Spinner label="Loading orders" />;
   if (!orders.length) return <EmptyState icon={Package} title="No orders yet" message="When you place an order, you can follow it here." action={<Button onClick={() => go('shop')}>Start shopping</Button>} />;
+
+  // Moving pictures for the newest few; the others show their steps.
+  const pictured = orders.filter((o) => o.progress && !o.progress.done).slice(0, 3);
 
   return (
     <section aria-label="My orders" className="space-y-3">
@@ -124,7 +128,7 @@ function Orders() {
                   const found = variants.get(item.productId);
                   return (
                     <div key={`${item.productId}-${item.destinationId}`} className="size-12 overflow-hidden rounded-xl bg-sand ring-2 ring-white max-sm:[&:not(:first-child)]:hidden">
-                      <ProductImage src={found?.product.images[0]} alt="" name={found?.product.name} category={found?.product.category} />
+                      <ProductImage src={found?.variant.images[0]} alt="" name={found?.product.name} category={found?.product.category} />
                     </div>
                   );
                 })}
@@ -137,10 +141,13 @@ function Orders() {
               </div>
               <div className="text-right">
                 <p className="font-bold tabular-nums">{money(order.grandTotal)}</p>
-                <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_TONE[order.status] ?? 'bg-cream'}`}>{order.status}</span>
+                <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_TONE[order.status] ?? 'bg-cream'}`}>{order.progress?.label ?? order.status}</span>
               </div>
               <ChevronDown className={`size-5 shrink-0 text-muted transition ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
+            {order.progress && (expanded || !order.progress.done) ? (
+              <OrderProgress progress={order.progress} picture={expanded || pictured.includes(order)} className="px-4 pb-5 pt-1 md:px-5" />
+            ) : null}
             {expanded ? (
               <div className="border-t border-line bg-cream/60 p-4 text-sm md:p-5">
                 {order.destinations.length > 1 ? (

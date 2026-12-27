@@ -20,6 +20,7 @@ export function groupVariants(products: Product[]): Product[] {
     return {
       ...shown,
       name: shown.productName,
+      image: shown.cover ?? shown.image,
       netWeight: `${variants.length} options`,
       stockCartons: variants.reduce((sum, v) => sum + v.stockCartons, 0),
       stockPacks: variants.reduce((sum, v) => sum + v.stockPacks, 0),

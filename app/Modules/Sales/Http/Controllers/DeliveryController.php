@@ -53,8 +53,11 @@ class DeliveryController extends Controller
         $lines = $destination ? $order->lines->where('destination_id', $destination->id)->values() : $order->lines;
 
         $locations = Location::query()->forCompany($this->context->id())->get();
-        $location = $locations->firstWhere('id', $request->integer('location')) ?? $locations->first();
-        $stock = $location ? StockLevel::query()->where('location_id', $location->id)->whereIn('variant_id', $order->lines->pluck('variant_id'))->pluck('quantity', 'variant_id') : collect();
+        $levels = StockLevel::query()->whereIn('location_id', $locations->modelKeys())->whereIn('variant_id', $lines->pluck('variant_id'))->get()->groupBy('location_id');
+        // Start where most of the goods are.
+        $here = fn (Location $l) => $lines->sum(fn ($line) => max(0, min($line->remainingBase(), (float) $levels->get($l->id)?->firstWhere('variant_id', $line->variant_id)?->quantity)));
+        $location = $locations->firstWhere('id', $request->integer('location')) ?? $locations->sortByDesc($here)->first();
+        $stock = $location ? $levels->get($location->id, collect())->pluck('quantity', 'variant_id') : collect();
 
         return view('sales.deliveries.dispatch', [
             'order' => $order, 'lines' => $lines, 'destination' => $destination, 'waiting' => $waiting,
@@ -99,7 +102,8 @@ class DeliveryController extends Controller
         $data = $request->validate(['received_by' => ['nullable', 'string', 'max:80']]);
         $this->service->markDelivered($note, $data['received_by'] ?? null, $request->user());
 
-        return to_route('sales.deliveries.show', $note)->with('status', "{$note->number} marked as delivered.");
+        return ($request->boolean('from_order') ? to_route('sales.orders.show', $note->sales_order_id) : to_route('sales.deliveries.show', $note))
+            ->with('status', "{$note->number} marked as delivered.");
     }
 
     public function pdf(Request $request, DeliveryNote $note)

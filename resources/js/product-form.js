@@ -11,6 +11,7 @@ const blankVariant = (from = {}) => ({
     id: null,
     sku: '',
     options: {},
+    photo: '',
     price: from.price ?? '',
     initial_cost: from.initial_cost ?? '',
     content_quantity: from.content_quantity ?? '',
@@ -35,6 +36,8 @@ export default (initial = {}) => ({
     newPhotos: [],
     maxPhotos: initial.maxPhotos ?? 8,
     open: {},
+    // The variant whose photo is being chosen.
+    picking: null,
     newSupplier: false,
     hadSupplier: Boolean(initial.supplierId),
     // Variants whose option value was taken out, so putting it back brings back the same SKU.
@@ -62,6 +65,39 @@ export default (initial = {}) => ({
 
     get photoCount() {
         return this.existingPhotos.length - this.removePhotos.length + this.newPhotos.length;
+    },
+
+    /** Photos that stay on the product. "ref" is what a variant remembers: the id, or the key of a photo not saved yet. */
+    get keptPhotos() {
+        return [
+            ...this.existingPhotos.filter((p) => !this.removePhotos.includes(p.id)).map((p) => ({ ref: String(p.id), url: p.url })),
+            ...this.newPhotos.map((p) => ({ ref: p.key, url: p.url })),
+        ];
+    },
+
+    photoOf(variant) {
+        return variant.photo ? this.keptPhotos.find((p) => p.ref === variant.photo) : undefined;
+    },
+
+    /** What the server gets: a saved photo's id, "new:0" for the first upload, or nothing. */
+    photoField(variant) {
+        if (!this.photoOf(variant)) return '';
+        const upload = this.newPhotos.findIndex((p) => p.key === variant.photo);
+        return upload === -1 ? variant.photo : `new:${upload}`;
+    },
+
+    choosePhoto(variant, ref) {
+        variant.photo = variant.photo === ref ? '' : ref;
+    },
+
+    /** Options that other variants have in common with this one, such as the same colour in another size. */
+    sharedOptions(variant) {
+        const names = Object.keys(variant.options);
+        return names.length < 2 ? [] : names.filter((name) => this.variants.some((v) => v.key !== variant.key && v.options[name] === variant.options[name]));
+    },
+
+    copyPhoto(variant, name) {
+        this.variants.filter((v) => v.options[name] === variant.options[name]).forEach((v) => (v.photo = variant.photo));
     },
 
     addUnit() {
@@ -215,7 +251,7 @@ export default (initial = {}) => ({
         this.variants.forEach((v) => (v.price = variant.price));
     },
 
-    async addPhotos(event) {
+    async addPhotos(event, variant = null) {
         const files = [...event.target.files];
         event.target.value = '';
         const room = this.maxPhotos - this.photoCount;
@@ -225,6 +261,7 @@ export default (initial = {}) => ({
         for (const file of files.slice(0, Math.max(0, room))) {
             const shrunk = await shrinkImage(file, MAX_SIDE);
             this.newPhotos.push({ key: key('p'), file: shrunk, url: URL.createObjectURL(shrunk) });
+            if (variant) variant.photo = this.newPhotos.at(-1).key;
         }
         this.syncFiles();
     },

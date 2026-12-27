@@ -6,6 +6,7 @@ use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductCategory;
+use App\Modules\Catalog\Models\ProductPhoto;
 use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Labels\Models\LabelReprint;
@@ -90,8 +91,9 @@ final class ProductSaver
                 $product->save();
 
                 $units = $this->syncUnits($product, $data['units'], $changes);
-                $this->syncVariants($company, $product, $data, $units, $isService, $canSeeCosts, $changes);
-                $paths = $this->syncPhotos($product, $data, $uploads, $changes);
+                $variants = $this->syncVariants($company, $product, $data, $units, $isService, $canSeeCosts, $changes);
+                $added = $this->syncPhotos($product, $data, $uploads, $changes, $paths);
+                $this->syncVariantPhotos($product, $data, $variants, $added, $changes);
 
                 $product->load('variants');
                 $skus = $product->variants->pluck('sku')->implode(', ');
@@ -159,13 +161,15 @@ final class ProductSaver
      * @param  array<string, mixed>  $data
      * @param  array<string, ProductUnit>  $units
      * @param  list<string>  $changes
+     * @return list<ProductVariant> in the order of the submitted rows
      */
-    private function syncVariants(Company $company, Product $product, array $data, array $units, bool $isService, bool $canSeeCosts, array &$changes): void
+    private function syncVariants(Company $company, Product $product, array $data, array $units, bool $isService, bool $canSeeCosts, array &$changes): array
     {
         $existing = $product->variants()->with('barcodes')->get()->keyBy('id');
         $hasVariants = (bool) ($data['has_variants'] ?? false);
         $baseUnit = collect($units)->first(fn (ProductUnit $u) => $u->factor === 1);
         $pendingSkus = [];
+        $variants = [];
 
         foreach (array_values($data['variants']) as $sort => $row) {
             $variant = isset($row['id']) && $existing->has($row['id']) ? $existing->pull($row['id']) : new ProductVariant;
@@ -221,6 +225,7 @@ final class ProductSaver
             }
 
             $this->syncBarcodes($company, $variant, $row['barcodes'] ?? [], $units, $baseUnit, $isService, $changes, ! $product->wasRecentlyCreated);
+            $variants[] = $variant;
         }
 
         foreach ($pendingSkus as $i => $variant) {
@@ -238,6 +243,8 @@ final class ProductSaver
             $changes[] = "removed SKU {$removed->sku}";
             $removed->delete();
         }
+
+        return $variants;
     }
 
     private function freeSku(Company $company, string $sku): string
@@ -301,9 +308,10 @@ final class ProductSaver
      * @param  array<string, mixed>  $data
      * @param  list<UploadedFile>  $uploads
      * @param  list<string>  $changes
-     * @return list<string> stored paths, for clean-up if the transaction fails
+     * @param  list<string>  $paths  stored files, for clean-up if the transaction fails
+     * @return list<ProductPhoto> the new photos, in the order of the uploads
      */
-    private function syncPhotos(Product $product, array $data, array $uploads, array &$changes): array
+    private function syncPhotos(Product $product, array $data, array $uploads, array &$changes, array &$paths): array
     {
         $remove = array_map('intval', $data['remove_photos'] ?? []);
 
@@ -313,12 +321,12 @@ final class ProductSaver
         }
 
         $sort = (int) $product->photos()->max('sort');
-        $paths = [];
+        $added = [];
 
         foreach ($uploads as $file) {
             $path = $file->store("products/{$product->company_id}", 'public');
             $paths[] = $path;
-            $product->photos()->create(['path' => $path, 'sort' => ++$sort]);
+            $added[] = $product->photos()->create(['path' => $path, 'sort' => ++$sort]);
         }
 
         if ($uploads !== [] && ! $product->wasRecentlyCreated) {
@@ -330,6 +338,41 @@ final class ProductSaver
             $ordered->each(fn ($photo, $i) => $photo->update(['sort' => $i]));
         }
 
-        return $paths;
+        return $added;
+    }
+
+    /**
+     * Each row names one of the product's photos: "12" is a saved photo, "new:0" the first upload. Rows without the
+     * field (imports) keep what they have.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<ProductVariant>  $variants
+     * @param  list<ProductPhoto>  $added
+     * @param  list<string>  $changes
+     */
+    private function syncVariantPhotos(Product $product, array $data, array $variants, array $added, array &$changes): void
+    {
+        $photos = $product->photos()->pluck('id')->all();
+
+        foreach (array_values($data['variants']) as $i => $row) {
+            if (! array_key_exists('photo', $row)) {
+                continue;
+            }
+            $photo = (string) $row['photo'];
+            $id = match (true) {
+                ! $product->has_variants || $photo === '' => null,
+                str_starts_with($photo, 'new:') => ($added[(int) substr($photo, 4)] ?? null)?->getKey(),
+                default => in_array((int) $photo, $photos, true) ? (int) $photo : null,
+            };
+            // Removing a photo has already taken it off its variants, but not off the models here.
+            $variant = $variants[$i]->refresh();
+            if ($variant->photo_id === $id) {
+                continue;
+            }
+            $variant->photo()->associate($id)->save();
+            if (! $product->wasRecentlyCreated) {
+                $changes[] = "{$variant->sku}: ".($id ? 'photo changed' : 'photo taken off');
+            }
+        }
     }
 }

@@ -49,7 +49,7 @@ export function CartPage() {
                 return (
                   <li key={line.variantId} className="flex gap-4 py-4 md:py-5">
                     <a href={link} className="size-[88px] shrink-0 overflow-hidden rounded-xl bg-sand md:size-28">
-                      <ProductImage src={line.product.images[0]} alt="" name={line.product.name} category={line.product.category} />
+                      <ProductImage src={line.variant.images[0]} alt="" name={line.product.name} category={line.product.category} />
                     </a>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-2">

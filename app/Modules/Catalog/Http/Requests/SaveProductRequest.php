@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
  */
 class SaveProductRequest extends FormRequest
 {
-    public const MAX_PHOTOS = 8;
+    public const MAX_PHOTOS = 16;
 
     public function product(): ?Product
     {
@@ -96,6 +96,9 @@ class SaveProductRequest extends FormRequest
             'variants.*.height_cm' => $decimal(1, 99_999),
             'variants.*.barcodes' => ['nullable', 'array'],
             'variants.*.barcodes.*' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],
+
+            // A saved photo's id, or "new:0" for the first upload.
+            'variants.*.photo' => ['nullable', 'string', 'regex:/^(new:)?\d{1,18}$/'],
 
             'photos' => ['nullable', 'array', 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],

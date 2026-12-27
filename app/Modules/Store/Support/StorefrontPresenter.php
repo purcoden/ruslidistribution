@@ -19,6 +19,7 @@ use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\CreditCheck;
+use App\Modules\Sales\Support\OrderProgress;
 use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceResolver;
 use App\Modules\Sales\Support\Receivables;
@@ -40,6 +41,9 @@ final class StorefrontPresenter
     /** @var Collection<int, Promotion>|null */
     private ?Collection $promotions = null;
 
+    /** @var array<int, int> photos that show one variant */
+    private array $variantPhotos = [];
+
     /** The shop shows three tiers; price levels map onto them by their order. */
     public const TIERS = ['retail', 'agen', 'grosir'];
 
@@ -57,7 +61,7 @@ final class StorefrontPresenter
     {
         $variants = ProductVariant::query()->where('company_id', $company->id)
             ->whereHas('product', fn ($q) => $q->where('active', true)->where('web_visible', true)->where('type', 'stock'))
-            ->with(['product.units', 'product.category', 'product.brand', 'product.mainPhoto', 'product.photos', 'barcodes'])
+            ->with(['product.units', 'product.category', 'product.brand', 'product.mainPhoto', 'product.photos', 'photo', 'barcodes'])
             ->orderBy('sort')->orderBy('sku')->get()
             ->sortBy(fn ($v) => [$v->product->featured ? 0 : 1, $v->product->name, $v->sort])->values();
 
@@ -73,6 +77,7 @@ final class StorefrontPresenter
             ->mapWithKeys(fn ($r) => [$r->product_id => ['average' => $r->average !== null ? round((float) $r->average, 1) : null, 'count' => (int) $r->total]])->all();
 
         $this->promotions = Promotion::current($company->id);
+        $this->variantPhotos = $variants->whereNotNull('photo_id')->pluck('photo_id', 'photo_id')->all();
 
         return $variants->map(fn (ProductVariant $v) => $this->product($v, $profile, $withPrices, $stock[$v->id]['available'], $categories, $company))->all();
     }
@@ -107,6 +112,7 @@ final class StorefrontPresenter
         }
 
         $content = $variant->contentLabel();
+        $images = $this->images($variant);
 
         return [
             'id' => (string) $variant->id,
@@ -132,7 +138,9 @@ final class StorefrontPresenter
             'packagingStyle' => $style,
             'accentColor' => $accent,
             'secondaryColor' => $second,
-            'image' => $product->photoUrl(),
+            'image' => $images[0] ?? null,
+            // The product's main photo, for a card that stands for all its variants.
+            'cover' => $product->photoUrl(),
             // "$4.80 per kg" from the net content, for groceries.
             'unitPrice' => $packQuote ? UnitPrice::label($variant, (float) $packQuote->price) : null,
             'size' => $content && ! ($variant->content_unit === 'ea' && (float) $variant->content_quantity === 1.0) ? $content : null,
@@ -146,7 +154,7 @@ final class StorefrontPresenter
             'productId' => (string) $product->id,
             'productName' => $product->name,
             'options' => (object) ($variant->options ?? []),
-            'images' => $product->photos->map(fn ($photo) => $photo->url())->values()->all(),
+            'images' => $images,
             'dimensions' => ['width' => self::cm($variant->width_cm), 'height' => self::cm($variant->height_cm), 'depth' => self::cm($variant->length_cm)],
             'weightKg' => $variant->weight_kg !== null ? (float) $variant->weight_kg : null,
             'addedAt' => $product->created_at?->toDateString(),
@@ -154,6 +162,20 @@ final class StorefrontPresenter
             'rating' => $this->ratings[$product->id] ?? null,
             'sale' => ($percent = $product->salePercentOn()) !== null ? ['percent' => $percent, 'endsOn' => $product->sale_ends_on?->toDateString()] : null,
         ];
+    }
+
+    /**
+     * The photos to show for a variant: its own first, then the ones that belong to no variant in particular.
+     *
+     * @return list<string>
+     */
+    private function images(ProductVariant $variant): array
+    {
+        $photos = $variant->product->photos;
+        $shared = $photos->reject(fn ($photo) => isset($this->variantPhotos[$photo->id]));
+        $shown = $variant->photo ? $shared->prepend($variant->photo) : ($shared->isEmpty() ? $photos : $shared);
+
+        return $shown->map(fn ($photo) => $photo->url())->values()->all();
     }
 
     private static function cm(mixed $value): ?float
@@ -364,6 +386,8 @@ final class StorefrontPresenter
             'invoiceNumber' => $invoice?->number ?? $order->number,
             'source' => $order->channel === 'pos' ? 'pos' : 'online',
             'status' => self::status($order),
+            // The steps the customer follows; null for counter sales and cancelled orders.
+            'progress' => OrderProgress::of($order, app(CompanyContext::class)->current()),
             'paymentStatus' => $paidAhead ? 'paid' : ($invoices->isEmpty() ? ($upfront ? 'awaiting' : 'not_invoiced') : ($billed - $paid <= 0.004 ? 'paid' : ($invoices->contains(fn ($i) => $i->isOverdue()) ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid')))),
             'payment' => $toPay > 0.004 ? [
                 'amount' => $toPay, 'first' => (bool) $order->pay_first,

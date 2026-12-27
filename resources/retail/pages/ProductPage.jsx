@@ -32,6 +32,11 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
 
   useEffect(() => setQuantity((q) => Math.max(1, Math.min(q, room || 1))), [room]);
 
+  // The other options' photos load ahead, so they show at once when picked.
+  useEffect(() => {
+    for (const src of new Set(product.variants.map((v) => v.images[0]))) if (src) new Image().src = src;
+  }, [product]);
+
   const add = () => {
     if (addToCart(variant.id, quantity)) setQuantity(1);
   };
@@ -43,7 +48,8 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
     <div className="pb-8 md:pb-12">
       <div className="mx-auto max-w-7xl md:grid md:grid-cols-2 md:gap-12 md:px-6 md:pt-10 lg:gap-16">
         <Gallery
-          images={product.images}
+          key={variant.images.join()}
+          images={variant.images}
           product={product}
           overlay={
             <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">

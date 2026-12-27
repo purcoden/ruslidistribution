@@ -204,7 +204,7 @@
         </div>
 
         <div x-show="hasVariants" class="grid gap-3 rounded-lg bg-canvas/60 p-3">
-            <p class="text-[13px] text-muted">Every combination of the options becomes a variant with its own SKU, price and stock. Remove the ones you don't sell.</p>
+            <p class="text-[13px] text-muted">Every combination becomes a variant with its own photo, price, SKU and stock. Remove the ones you don't sell.</p>
             <template x-for="(attribute, index) in attributes" :key="attribute.key">
                 <div class="grid grid-cols-[8rem_1fr_2.75rem] items-end gap-2 max-sm:grid-cols-[1fr_2.75rem]">
                     <input type="hidden" :disabled="!hasVariants" :name="`attributes[${index}][name]`" :value="attribute.name.trim()">
@@ -235,6 +235,12 @@
                     <template x-for="(value, name) in variant.options"><input type="hidden" :name="`variants[${index}][options][${name}]`" :value="value"></template>
 
                     <div x-show="hasVariants" class="flex items-center gap-2 px-3 py-2">
+                        <input type="hidden" :disabled="!hasVariants" :name="`variants[${index}][photo]`" :value="photoField(variant)">
+                        <button type="button" @click="picking = picking === variant.key ? null : variant.key" :aria-expanded="picking === variant.key" :aria-label="`${photoOf(variant) ? 'Change' : 'Add'} photo of ${optionLabel(variant)}`"
+                                class="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white text-muted hover:border-brand-600" :class="picking === variant.key ? 'border-brand-600 ring-1 ring-brand-600' : (photoOf(variant) ? 'border-line' : 'border-dashed border-line')">
+                            <template x-if="photoOf(variant)"><img :src="photoOf(variant).url" alt="" class="size-full object-cover"></template>
+                            <svg x-show="!photoOf(variant)" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                        </button>
                         <button type="button" @click="open[variant.key] = !open[variant.key]" class="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left" :aria-expanded="!!open[variant.key]">
                             <svg class="size-4 shrink-0 text-muted transition-transform" :class="open[variant.key] && 'rotate-90'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
                             <span class="truncate font-semibold" x-text="optionLabel(variant)"></span>
@@ -249,6 +255,32 @@
                         <button type="button" x-show="variants.length > 1" @click="removeVariant(index)" class="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-red-700" :aria-label="`Remove ${optionLabel(variant)}`">
                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                         </button>
+                    </div>
+
+                    <div x-show="hasVariants && picking === variant.key" class="grid gap-2 border-t border-line bg-canvas/60 p-3">
+                        <p class="text-sm font-medium" x-text="`Photo of ${optionLabel(variant)}`"></p>
+                        <ul class="flex flex-wrap gap-2">
+                            <template x-for="photo in keptPhotos" :key="photo.ref">
+                                <li>
+                                    <button type="button" @click="choosePhoto(variant, photo.ref)" :aria-pressed="variant.photo === photo.ref" aria-label="Use this photo" class="block size-16 overflow-hidden rounded-lg border-2 bg-white" :class="variant.photo === photo.ref ? 'border-brand-600' : 'border-transparent'">
+                                        <img :src="photo.url" alt="" class="size-full object-cover">
+                                    </button>
+                                </li>
+                            </template>
+                            <li x-show="photoCount < maxPhotos">
+                                <label class="flex size-16 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-line bg-white text-xs font-medium text-muted hover:border-brand-600">
+                                    <span class="text-lg leading-none" aria-hidden="true">+</span> Upload
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="addPhotos($event, variant)">
+                                </label>
+                            </li>
+                        </ul>
+                        <div class="flex flex-wrap gap-x-4">
+                            <template x-for="same in sharedOptions(variant)" :key="same">
+                                <button type="button" x-show="photoOf(variant)" @click="copyPhoto(variant, same)" class="min-h-10 text-sm font-semibold text-brand-700" x-text="`Use for every ${variant.options[same]}`"></button>
+                            </template>
+                            <button type="button" x-show="photoOf(variant)" @click="variant.photo = ''" class="min-h-10 text-sm font-semibold text-muted">No own photo</button>
+                            <button type="button" @click="picking = null" class="ml-auto min-h-10 text-sm font-semibold text-brand-700">Done</button>
+                        </div>
                     </div>
 
                     <button type="button" x-show="hasVariants && index === 0 && variants.some((v) => v.price !== variant.price) && variant.price !== ''" @click="copyPriceToAll(variant)" class="min-h-10 px-3 pb-1 text-sm font-semibold text-brand-700" x-text="`Use $${variant.price} for all variants`"></button>

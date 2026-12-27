@@ -198,7 +198,8 @@ final class SalesOrderService
                 if ($previous) {
                     Points::settle($order, $previous, 0);
                 }
-                $order->fill($attributes)->save();
+                // Changed goods have to be packed again.
+                $order->fill($attributes + ['making_at' => null, 'ready_at' => null])->save();
                 $order->lines()->delete();
                 $order->destinations()->delete();
             } else {
@@ -279,6 +280,33 @@ final class SalesOrderService
 
         $this->logger->log(ActivityEvent::SalesOrderCancelled, "Cancelled sales order {$order->number}".($note ? ": {$note}" : '').'. Its stock is free again.');
         $this->tell($order, $user, 'Order cancelled', "{$user->name} cancelled {$order->number}.");
+
+        return $order;
+    }
+
+    /** Moves an order between preparing, packing (or cooking) and ready, for the customer to follow. */
+    public function progress(SalesOrder $order, string $step): SalesOrder
+    {
+        $company = $order->company()->firstOrFail();
+        $order = DB::transaction(function () use ($order, $step) {
+            $locked = SalesOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail()->load('lines');
+            if (! OrderProgress::movable($locked)) {
+                throw ValidationException::withMessages(['order' => "{$locked->number} is {$locked->statusLabel()} or already on its way. Refresh the page."]);
+            }
+            $locked->update([
+                'making_at' => match ($step) {
+                    'preparing' => null,
+                    'making' => $locked->making_at ?? now(),
+                    default => $locked->making_at,
+                },
+                'ready_at' => $step === 'ready' ? ($locked->ready_at ?? now()) : null,
+            ]);
+
+            return $locked;
+        });
+
+        $label = OrderProgress::of($order, $company)['label'];
+        $this->logger->log(ActivityEvent::SalesOrderUpdated, "Moved {$order->number} to “{$label}”.");
 
         return $order;
     }

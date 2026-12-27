@@ -306,6 +306,60 @@ class ProductTest extends TestCase
         Storage::disk('public')->assertMissing($first->path);
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $variants
+     * @return array<string, mixed>
+     */
+    private function colours(array $variants, array $over = []): array
+    {
+        return $this->payload(['name' => 'Velvet chair', 'has_variants' => '1', 'web_visible' => '1', 'attributes' => [['name' => 'Colour', 'values' => ['Oak', 'Walnut', 'Black']]], 'variants' => $variants] + $over);
+    }
+
+    public function test_each_variant_has_its_own_photo_and_price_in_the_shop(): void
+    {
+        $this->admin();
+        $photo = fn (string $name) => UploadedFile::fake()->image($name, 600, 600);
+        $this->post(route('products.store'), $this->colours([
+            ['options' => ['Colour' => 'Oak'], 'price' => '10', 'photo' => 'new:1'],
+            ['options' => ['Colour' => 'Walnut'], 'price' => '12.50', 'photo' => 'new:2'],
+            ['options' => ['Colour' => 'Black'], 'price' => '15', 'photo' => ''],
+        ], ['photos' => [$photo('main.jpg'), $photo('oak.jpg'), $photo('walnut.jpg')]]))->assertSessionHasNoErrors();
+
+        $product = Product::query()->with(['photos', 'variants', 'units'])->sole();
+        [$main, $oak, $walnut] = $product->photos->all();
+        $this->assertSame([$oak->id, $walnut->id, null], $product->variants->pluck('photo_id')->all());
+
+        // Its own photo first, never another colour's. Without one, the photos of the product itself.
+        $items = collect($this->getJson(route('grocery.api.catalog'))->assertOk()->json('products'))->keyBy(fn ($i) => $i['options']['Colour']);
+        $this->assertSame([$oak->url(), $main->url()], $items['Oak']['images']);
+        $this->assertSame([$walnut->url(), $main->url()], $items['Walnut']['images']);
+        $this->assertSame([$main->url()], $items['Black']['images']);
+        $this->assertSame([$oak->url(), $walnut->url(), $main->url()], [$items['Oak']['image'], $items['Walnut']['image'], $items['Black']['image']]);
+        $this->assertSame([$main->url()], $items->pluck('cover')->unique()->values()->all());
+        $this->assertEquals([10, 12.5, 15], $items->pluck('pricePerPack')->values()->all());
+
+        $this->get(route('products.show', $product))->assertOk()->assertSee($oak->url());
+        $this->get(route('products.edit', $product))->assertOk();
+
+        // Two colours can share a photo; removing a photo takes it off its variants.
+        $units = ['units' => $product->units->map(fn ($u) => ['key' => 'u'.$u->id, 'id' => $u->id, 'name' => $u->name, 'factor' => $u->factor])->all()];
+        $row = fn (int $i, string $photo) => ['id' => $product->variants[$i]->id, 'sku' => $product->variants[$i]->sku, 'options' => $product->variants[$i]->options, 'price' => (string) $product->variants[$i]->price, 'photo' => $photo];
+        $this->put(route('products.update', $product), $this->colours([$row(0, (string) $walnut->id), $row(1, (string) $walnut->id), $row(2, (string) $oak->id)], $units + ['remove_photos' => [$oak->id]]))->assertSessionHasNoErrors();
+        $this->assertSame([$walnut->id, $walnut->id, null], $product->variants()->pluck('photo_id')->all());
+        $this->assertStringContainsString('photo changed', ActivityLog::query()->where('event', ActivityEvent::ProductUpdated)->latest('id')->value('description'));
+    }
+
+    public function test_a_variant_cannot_take_a_photo_of_another_product(): void
+    {
+        $this->admin();
+        $this->post(route('products.store'), $this->payload(['photos' => [UploadedFile::fake()->image('a.jpg', 400, 400)]]))->assertSessionHasNoErrors();
+        $other = Product::query()->sole()->photos()->value('id');
+
+        $this->post(route('products.store'), $this->colours([['options' => ['Colour' => 'Oak'], 'price' => '10', 'photo' => (string) $other], ['options' => ['Colour' => 'Walnut'], 'price' => '12', 'photo' => 'new:7']]))->assertSessionHasNoErrors();
+        $this->assertSame([null, null], Product::query()->where('name', 'Velvet chair')->sole()->variants()->pluck('photo_id')->all());
+        $this->post(route('products.store'), $this->colours([['options' => ['Colour' => 'Oak'], 'price' => '10', 'photo' => '../x']]))->assertSessionHasErrors('variants.0.photo');
+    }
+
     public function test_list_filters_and_barcode_search(): void
     {
         $this->admin();

@@ -36,6 +36,7 @@ import {
 import { useShop } from '../lib/shop';
 import { NewsCheckbox } from '../../shared/Deals';
 import { PointsCard, WelcomePoints } from '../../shared/Points';
+import { ActiveOrders } from './ActiveOrders';
 import { TierCard } from './TierCard';
 import { PageHeader } from './PageHeader';
 
@@ -632,6 +633,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                   </p>
                 </div>
 
+                <ActiveOrders orders={memberOrders} limit={2} onInspectOrder={onInspectOrder} />
+
                 {/* Member Account Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
                   <div className="rounded-2xl bg-[#FAF8F3] border border-[#EFECE4] p-4">
@@ -711,6 +714,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                   </button>
                 </div>
 
+                <ActiveOrders orders={memberOrders} onInspectOrder={onInspectOrder} />
+
                 {memberOrders.length === 0 ? (
                   <div className="rounded-2xl bg-[#FAF8F3] border border-[#EFECE4] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <p className="text-sm text-[#4F6356]">
@@ -765,7 +770,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                                     : 'text-[#D97706]'
                                 }
                               >
-                                {order.status}
+                                {order.progress?.label ?? order.status}
                               </span>
                             </td>
                             <td className="py-3 px-4 text-right font-semibold text-[#102A1C] tabular-nums whitespace-nowrap">

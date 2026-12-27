@@ -34,7 +34,7 @@ class SalesOrder extends Model
     protected function casts(): array
     {
         return [
-            'order_date' => 'date', 'delivery_date' => 'date', 'decided_at' => 'datetime', 'cancelled_at' => 'datetime',
+            'order_date' => 'date', 'delivery_date' => 'date', 'decided_at' => 'datetime', 'cancelled_at' => 'datetime', 'making_at' => 'datetime', 'ready_at' => 'datetime',
             'pay_first' => 'boolean', 'subtotal' => 'decimal:2', 'gst' => 'decimal:2', 'total' => 'decimal:2',
         ];
     }
