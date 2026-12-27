@@ -47,6 +47,12 @@ class ProductVariant extends Model
         return $this->hasMany(ProductBarcode::class, 'variant_id');
     }
 
+    /** The photo of this colour, flavour or size: one of the product's own. */
+    public function photo(): BelongsTo
+    {
+        return $this->belongsTo(ProductPhoto::class, 'photo_id');
+    }
+
     /**
      * "Colour: Grey · Size: L", or null for a product without variants.
      */

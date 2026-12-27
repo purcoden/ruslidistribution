@@ -41,7 +41,7 @@ function Options({ product, onClose }) {
     >
       <div className="flex items-center gap-3">
         <span className="size-16 shrink-0 overflow-hidden rounded-2xl bg-sand">
-          <ProductImage src={product.images[0]} name={product.name} category={product.category} alt="" />
+          <ProductImage src={variant.images[0]} name={product.name} category={product.category} alt="" />
         </span>
         <div className="min-w-0">
           <p className="text-[15px] font-semibold leading-snug">{product.name}</p>

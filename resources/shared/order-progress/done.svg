@@ -1,0 +1,19 @@
+<svg viewBox="0 0 160 96" fill="none" aria-hidden="true" focusable="false">
+  <path class="op-ground" d="M16 82h128"/>
+  <path d="M46 82V46l31-25 31 25v36z" fill="#fff" stroke="var(--op-line)" stroke-width="2.500" stroke-linejoin="round"/>
+  <path d="M39 50l38-31 38 31" stroke="var(--op-main)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M56 82V56a3 3 0 013-3h15a3 3 0 013 3v26z" fill="var(--op-mid)"/>
+  <circle cx="72" cy="69" r="1.800" fill="var(--op-dark)"/>
+  <g class="op-jump">
+    <rect x="84" y="62" width="26" height="20" rx="3" fill="var(--op-card)"/>
+    <path d="M94 62h6v8l-3-2-3 2z" fill="var(--op-card-dark)"/>
+  </g>
+  <path class="op-beat" d="M121 44c-6-5-9-8-9-12a5 5 0 019-3 5 5 0 019 3c0 4-3 7-9 12z" fill="var(--op-heart)"/>
+  <g stroke-width="3.500" stroke-linecap="round">
+    <path class="op-confetti" d="M30 30l3 4" stroke="var(--op-accent)"/>
+    <path class="op-confetti op-d1" d="M50 16l-3 3" stroke="var(--op-main)"/>
+    <path class="op-confetti op-d2" d="M104 14l3 3" stroke="var(--op-accent)"/>
+    <path class="op-confetti op-d3" d="M138 24l-3 4" stroke="var(--op-mid)"/>
+    <path class="op-confetti op-d2" d="M22 48l4-1" stroke="var(--op-mid)"/>
+  </g>
+</svg>

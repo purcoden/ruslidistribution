@@ -1,3 +1,4 @@
+import type { OrderProgressData } from '../../shared/OrderProgress';
 import type { Deal, DealHintInfo } from '../../shared/Deals';
 import type { PointsAccount, PointsRules, QuotedPoints } from '../../shared/Points';
 import type { RecentAddress, SavedAddress } from '../../shared/useShipTo';
@@ -174,6 +175,8 @@ export interface Product {
   accentColor: string;
   secondaryColor: string;
   image?: string | null;
+  /** The product's main photo, for a card that stands for all its variants. */
+  cover?: string | null;
   /** All photos, the main one first. */
   images?: string[];
   origin?: string | null;
@@ -262,6 +265,8 @@ export interface Order {
   customerReference?: string | null;
   source: OrderSource;
   status: OrderStatus;
+  /** The steps to follow; null for counter sales and cancelled orders. */
+  progress?: OrderProgressData | null;
   partnerId: string;
   storeName: string;
   customerPhone: string;

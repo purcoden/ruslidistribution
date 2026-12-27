@@ -108,7 +108,7 @@ class ProductController extends Controller
     public function show(Request $request, Product $product): View
     {
         abort_unless($request->user()->can('products.view'), 403);
-        $product->abortUnlessInCurrentCompany()->load(['photos', 'units', 'variants.barcodes', 'brand', 'supplier', 'category.parent', 'taxCode']);
+        $product->abortUnlessInCurrentCompany()->load(['photos', 'units', 'variants.barcodes', 'variants.photo', 'brand', 'supplier', 'category.parent', 'taxCode']);
 
         return view('products.show', [
             'product' => $product,
@@ -273,6 +273,7 @@ class ProductController extends Controller
                 'id' => $duplicate ? null : $v->id,
                 'sku' => $duplicate ? '' : $v->sku,
                 'options' => (object) ($v->options ?? []),
+                'photo' => $duplicate ? '' : (string) $v->photo_id,
                 'price' => $this->plain($v->price),
                 'initial_cost' => $this->plain($v->initial_cost),
                 'content_quantity' => $this->plain($v->content_quantity),
@@ -293,7 +294,7 @@ class ProductController extends Controller
     private function blankVariant(): array
     {
         return [
-            'key' => 'v'.Str::lower(Str::random(6)), 'id' => null, 'sku' => '', 'options' => (object) [], 'price' => '', 'initial_cost' => '',
+            'key' => 'v'.Str::lower(Str::random(6)), 'id' => null, 'sku' => '', 'options' => (object) [], 'photo' => '', 'price' => '', 'initial_cost' => '',
             'content_quantity' => '', 'content_unit' => '', 'weight_kg' => '', 'length_cm' => '', 'width_cm' => '', 'height_cm' => '',
             'barcodes' => (object) [], 'internal' => null,
         ];

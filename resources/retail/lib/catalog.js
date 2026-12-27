@@ -40,7 +40,8 @@ export function groupProducts(items) {
         category: item.category,
         brand: item.brand,
         description: item.description,
-        images: item.images?.length ? item.images : item.image ? [item.image] : [],
+        // The main photo, for cards. On the product page each option has its own set.
+        images: [item.cover ?? item.image].filter(Boolean),
         featured: Boolean(item.bestSeller),
         addedAt: item.addedAt ?? null,
         origin: item.origin ?? null,
@@ -56,6 +57,7 @@ export function groupProducts(items) {
       id: String(item.id),
       sku: item.sku,
       options: item.options && !Array.isArray(item.options) ? item.options : {},
+      images: item.images?.length ? item.images : item.image ? [item.image] : [],
       price: Number(item.pricePerPack) || 0,
       listPrice: Number(item.listPricePerPack) || 0,
       stock: Number(item.stockPacks) || 0,

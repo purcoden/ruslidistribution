@@ -159,7 +159,7 @@ export function ShopProvider({ children }) {
           kind: 'success',
           title: 'Added to cart',
           message: `${quantity} × ${product.name}${label ? ` · ${label}` : ''}`,
-          image: product.images[0],
+          image: variant.images[0],
           fallbackImage: standInImage(product.name, product.category),
           action: { label: 'View cart', run: () => go('cart') },
         });

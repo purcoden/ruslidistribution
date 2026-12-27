@@ -1,6 +1,7 @@
 @import "tailwindcss" source("./");
 @source "../shared";
 @import "@fontsource-variable/plus-jakarta-sans";
+@import "../shared/order-progress/order-progress.css";
 
 /* Warm walnut browns to match the shop design, with the logo's orange kept for small accents. */
 @theme {

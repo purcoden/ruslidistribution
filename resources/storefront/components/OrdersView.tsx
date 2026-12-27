@@ -7,6 +7,7 @@ import {
   OrderStatus,
 } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
+import { ActiveOrders } from './ActiveOrders';
 import { PageHeader } from './PageHeader';
 
 interface OrdersViewProps {
@@ -153,6 +154,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </div>
         </div>
       )}
+
+      {!isStaffCashier && <ActiveOrders orders={scopedOrders} onInspectOrder={onInspectOrder} />}
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
@@ -306,7 +309,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         {order.paymentMethod}
                       </td>
                       <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
-                        <span className={statusTone(order)}>{order.status}</span>
+                        <span className={statusTone(order)}>{order.progress?.label ?? order.status}</span>
                         {paymentNote(order) && (
                           <span className="block font-normal text-[#73847A]">{paymentNote(order)}</span>
                         )}
@@ -365,7 +368,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       </p>
                     </div>
                     <span className={`text-xs font-semibold text-right ${statusTone(order)}`}>
-                      {order.status}
+                      {order.progress?.label ?? order.status}
                       {paymentNote(order) && <span className="block font-normal text-[#73847A]">{paymentNote(order)}</span>}
                     </span>
                   </div>

@@ -63,7 +63,7 @@ export const VariantSheet: React.FC<VariantSheetProps> = ({ product, variants, o
       }
     >
       <div className="flex items-center gap-3">
-        <SnackArtwork style={product.packagingStyle} accentColor={product.accentColor} secondaryColor={product.secondaryColor} brand={product.brand} weightLabel="" imageSrc={product.image} altText="" className="size-16 shrink-0 rounded-2xl" />
+        <SnackArtwork style={product.packagingStyle} accentColor={product.accentColor} secondaryColor={product.secondaryColor} brand={product.brand} weightLabel="" imageSrc={chosen.image} altText="" className="size-16 shrink-0 rounded-2xl" />
         <div className="min-w-0">
           <p className="font-semibold leading-snug">{product.productName}</p>
           <p className="mt-0.5 text-sm">

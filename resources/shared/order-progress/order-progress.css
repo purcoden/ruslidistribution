@@ -1,0 +1,278 @@
+/* Following an order: the moving picture and the step bar. Used by the three shops and the back office. */
+.op {
+  --op-main: var(--color-brand-600);
+  --op-dark: var(--color-brand-900);
+  --op-soft: var(--color-brand-50);
+  --op-mid: color-mix(in srgb, var(--color-brand-500) 45%, white);
+  --op-line: color-mix(in srgb, var(--color-brand-900) 16%, white);
+  --op-accent: #f2a93b;
+  --op-flame: #f07c22;
+  --op-heart: #e5484d;
+  --op-card: #d9a566;
+  --op-card-light: #e8bf8a;
+  --op-card-dark: #b98246;
+  display: grid;
+  gap: 1rem;
+}
+
+.op-top {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.op-scene {
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--op-soft);
+}
+
+.op-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.op-title {
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.op-text {
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+@media (min-width: 640px) {
+  .op-top {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .op-title {
+    font-size: 1.25rem;
+  }
+}
+
+/* Steps: dots joined by a line; the line after the current step keeps running towards the next one. */
+.op-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.op-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 0.6875rem;
+  left: calc(50% + 0.9375rem);
+  right: calc(-50% + 0.9375rem);
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: var(--op-line);
+}
+
+.op-step[data-state='done']:not(:last-child)::after {
+  background: var(--op-main);
+}
+
+.op-step[data-state='current']:not(:last-child)::after {
+  background: linear-gradient(90deg, transparent, var(--op-main), transparent) -60% 0 / 60% 100% no-repeat var(--op-line);
+  animation: op-run 1.6s linear infinite;
+}
+
+.op-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: 0 auto;
+  border-radius: 999px;
+  border: 2px solid var(--op-line);
+  background: #fff;
+  color: #fff;
+  transition: background-color 0.4s, border-color 0.4s;
+}
+
+.op-dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.op-step[data-state='done'] .op-dot {
+  border-color: var(--op-main);
+  background: var(--op-main);
+}
+
+.op-step[data-state='current'] .op-dot {
+  border-color: var(--op-main);
+}
+
+.op-step[data-state='current'] .op-dot::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--op-main);
+}
+
+.op-step[data-state='current'] .op-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  background: var(--op-main);
+  z-index: -1;
+  animation: op-ring 1.8s ease-out infinite;
+}
+
+.op-name {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--color-muted);
+}
+
+.op-step[data-state='current'] .op-name {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.op-time {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Six names don't fit next to each other on a phone: the title already says where the order is. */
+@media (max-width: 639px) {
+  .op-name,
+  .op-time {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Small bar for lists. */
+.op-mini {
+  --op-main: var(--color-brand-600);
+  --op-line: color-mix(in srgb, var(--color-brand-900) 16%, white);
+  display: flex;
+  gap: 3px;
+  width: 7.5rem;
+}
+
+.op-mini i {
+  height: 4px;
+  flex: 1;
+  border-radius: 1rem;
+  background: var(--op-line);
+}
+
+.op-mini i[data-state='done'] {
+  background: var(--op-main);
+}
+
+.op-mini i[data-state='current'] {
+  background: linear-gradient(90deg, transparent, var(--op-main), transparent) -60% 0 / 60% 100% no-repeat color-mix(in srgb, var(--op-main) 35%, white);
+  animation: op-run 1.6s linear infinite;
+}
+
+/* The pictures. */
+.op-scene svg * {
+  transform-box: fill-box;
+}
+
+.op-ground {
+  stroke: var(--op-line);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.op-print { transform-origin: 50% 0; animation: op-print 3.6s ease-out infinite; }
+.op-write { stroke-dasharray: 34; animation: op-write 3.6s ease-out infinite; }
+.op-pop { transform-origin: center; animation: op-pop 3.6s ease-out infinite; }
+.op-shelves { animation: op-shelves 5s linear infinite; }
+.op-ride { animation: op-ride 0.5s ease-in-out infinite alternate; }
+.op-hop { animation: op-hop 1s ease-in-out infinite; }
+.op-scene svg .op-spin { transform-box: view-box; animation: op-spin 0.7s linear infinite; }
+.op-drop { animation: op-drop 3.6s ease-in infinite both; }
+.op-squash { transform-origin: 50% 100%; animation: op-squash 1.2s ease-out infinite; }
+.op-steam { animation: op-steam 2.2s ease-out infinite; }
+.op-toss { transform-origin: center; animation: op-toss 1.4s cubic-bezier(0.3, 0.7, 0.6, 1) infinite; }
+.op-wok { transform-origin: 30% 100%; animation: op-wok 1.4s ease-in-out infinite; }
+.op-flame { transform-origin: 50% 100%; animation: op-flame 0.45s ease-in-out infinite alternate; }
+.op-twinkle { transform-origin: center; animation: op-twinkle 1.8s ease-in-out infinite; }
+.op-jump { transform-origin: 50% 100%; animation: op-jump 2.4s ease-in-out infinite; }
+.op-city { animation: op-scroll 9s linear infinite; }
+.op-trees { animation: op-scroll 3.6s linear infinite; }
+.op-road { animation: op-road 0.5s linear infinite; }
+.op-wind { animation: op-wind 0.9s linear infinite; }
+.op-beat { transform-origin: center; animation: op-beat 1.6s ease-in-out infinite; }
+.op-confetti { animation: op-confetti 2.6s ease-in infinite; }
+
+.op-d1 { animation-delay: 0.25s; }
+.op-d2 { animation-delay: 0.5s; }
+.op-d3 { animation-delay: 0.75s; }
+.op-t2 { animation-delay: 1.2s; }
+.op-t3 { animation-delay: 2.4s; }
+
+@keyframes op-run { to { background-position: 200% 0, 0 0; } }
+@keyframes op-ring { from { opacity: 0.35; transform: scale(1); } 70%, to { opacity: 0; transform: scale(1.9); } }
+@keyframes op-print { 0% { transform: scaleY(0.2); opacity: 0; } 14%, 92% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
+@keyframes op-write { 0%, 14% { stroke-dashoffset: 34; } 32%, to { stroke-dashoffset: 0; } }
+@keyframes op-pop { 0%, 42% { transform: scale(0); } 52% { transform: scale(1.2); } 60%, 92% { transform: scale(1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@keyframes op-shelves { to { transform: translateX(-80px); } }
+@keyframes op-ride { to { transform: translateY(-1.5px); } }
+@keyframes op-hop { 0%, 60%, to { transform: none; } 30% { transform: translateY(-5px); } }
+@keyframes op-spin { to { transform: rotate(360deg); } }
+@keyframes op-drop { 0% { transform: translateY(-46px); opacity: 0; } 8% { opacity: 1; } 28% { transform: translateY(22px); opacity: 1; } 30%, to { transform: translateY(26px); opacity: 0; } }
+@keyframes op-squash { 0%, 70% { transform: none; } 84% { transform: scale(1.04, 0.95); } to { transform: none; } }
+@keyframes op-steam { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-6px); opacity: 0; } }
+@keyframes op-toss { 0%, to { transform: translateY(4px); } 45% { transform: translateY(-20px) rotate(170deg); } }
+@keyframes op-wok { 0%, to { transform: none; } 15% { transform: rotate(-5deg); } 45% { transform: rotate(2deg); } }
+@keyframes op-flame { from { transform: scaleY(0.8); } to { transform: scaleY(1.15); } }
+@keyframes op-twinkle { 0%, to { transform: scale(0.4); opacity: 0.2; } 50% { transform: none; opacity: 1; } }
+@keyframes op-jump { 0%, 60%, to { transform: none; } 68% { transform: scale(1.05, 0.93); } 80% { transform: translateY(-9px); } 92% { transform: scale(1.03, 0.97); } }
+@keyframes op-scroll { to { transform: translateX(-160px); } }
+@keyframes op-road { to { transform: translateX(-22px); } }
+@keyframes op-wind { 0% { transform: translateX(14px); opacity: 0; } 40% { opacity: 1; } to { transform: translateX(-16px); opacity: 0; } }
+@keyframes op-beat { 0%, 40%, to { transform: none; } 20% { transform: scale(1.18); } }
+@keyframes op-confetti { 0% { transform: translateY(-14px); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(26px) rotate(120deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .op *,
+  .op *::before,
+  .op *::after,
+  .op-mini i {
+    animation: none !important;
+  }
+
+  .op-t2,
+  .op-t3 {
+    display: none;
+  }
+}

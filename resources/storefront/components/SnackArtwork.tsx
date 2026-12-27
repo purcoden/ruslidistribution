@@ -27,11 +27,12 @@ export const SnackArtwork: React.FC<SnackArtworkProps> = ({
   deal,
   className = 'w-full h-44',
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+  // Which picture didn't load, so another one gets its chance.
+  const [failed, setFailed] = useState<string | null>(null);
   const ribbon = deal ? <span className="absolute inset-x-0 bottom-0 z-20 truncate bg-[#0B3E1D] px-2.5 py-1.5 text-left text-[11px] sm:text-xs font-semibold text-white">{deal}</span> : null;
   const shortWeight = weightLabel.split('×')[0]?.trim() || weightLabel;
 
-  if (imageSrc && !imgFailed) {
+  if (imageSrc && failed !== imageSrc) {
     return (
       <div
         className={`relative flex items-center justify-center rounded-xl overflow-hidden select-none ${
@@ -42,7 +43,7 @@ export const SnackArtwork: React.FC<SnackArtworkProps> = ({
           src={imageSrc}
           alt={altText ?? `${brand} ${shortWeight}`}
           referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
+          onError={() => setFailed(imageSrc)}
           className="w-full h-full object-cover"
         />
         {ribbon}

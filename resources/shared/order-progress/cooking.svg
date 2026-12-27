@@ -1,0 +1,24 @@
+<svg viewBox="0 0 160 96" fill="none" aria-hidden="true" focusable="false">
+  <path class="op-ground" d="M22 86h116"/>
+  <g stroke="var(--op-line)" stroke-width="3" stroke-linecap="round">
+    <path class="op-steam" d="M62 30c-5-5 5-8 0-14"/>
+    <path class="op-steam op-d2" d="M80 26c-5-5 5-8 0-14"/>
+    <path class="op-steam op-d1" d="M98 30c-5-5 5-8 0-14"/>
+  </g>
+  <g>
+    <path class="op-toss" d="M62 46l9-4 2 7-9 2z" fill="var(--op-accent)"/>
+    <circle class="op-toss op-d1" cx="80" cy="45" r="4.500" fill="var(--op-main)"/>
+    <path class="op-toss op-d2" d="M88 42h10v6H88z" fill="var(--op-card)"/>
+  </g>
+  <g class="op-wok">
+    <path d="M46 50h68c0 15-14 23-34 23S46 65 46 50z" fill="var(--op-dark)"/>
+    <path d="M44 50h72" stroke="var(--op-dark)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M116 50l22-7" stroke="var(--op-dark)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M55 57c2 5 6 8 11 10" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g fill="var(--op-flame)">
+    <path class="op-flame" d="M64 86c-4-4-1-8 1-11 2 3 6 7 2 11z"/>
+    <path class="op-flame op-d1" d="M78 86c-5-5-1-9 2-12 3 3 7 7 2 12z"/>
+    <path class="op-flame op-d2" d="M93 86c-4-4-1-8 1-11 2 3 6 7 2 11z"/>
+  </g>
+</svg>

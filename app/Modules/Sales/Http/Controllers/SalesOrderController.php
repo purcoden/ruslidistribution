@@ -11,6 +11,7 @@ use App\Modules\Sales\Models\DeliveryNote;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
 use App\Modules\Sales\Support\CreditCheck;
+use App\Modules\Sales\Support\OrderProgress;
 use App\Modules\Sales\Support\PriceLines;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Support\CompanyContext;
@@ -41,10 +42,11 @@ class SalesOrderController extends Controller
             ->when($term !== '', fn (Builder $q) => $q->where(fn ($q) => $q->where('number', 'like', '%'.addcslashes($term, '%_\\').'%')
                 ->orWhere('customer_reference', 'like', '%'.addcslashes($term, '%_\\').'%')
                 ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', '%'.addcslashes($term, '%_\\').'%'))))
-            ->with('customer:id,name')->latest('id')->paginate(25)->withQueryString();
+            ->with(['customer:id,name', 'lines', 'deliveryNotes', 'payments.allocations', 'invoices'])->latest('id')->paginate(25)->withQueryString();
 
         return view('sales.orders.index', [
             'orders' => $orders,
+            'progress' => $orders->getCollection()->mapWithKeys(fn ($o) => [$o->id => OrderProgress::of($o, $this->context->current())]),
             'companies' => collect([$this->context->current()]),
             'filters' => $filters + ['status' => null, 'q' => null, 'company' => null],
             'waiting' => SalesOrder::query()->forCurrentCompany()->where('status', 'pending')->count(),
@@ -72,11 +74,12 @@ class SalesOrderController extends Controller
     public function show(Request $request, SalesOrder $order): View
     {
         abort_unless($request->user()->can('orders.view'), 403);
-        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name', 'payments.allocations', 'invoices']);
+        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name', 'payments.allocations', 'invoices', 'deliveryNotes']);
         $user = $request->user();
 
         return view('sales.orders.show', [
             'order' => $order,
+            'progress' => OrderProgress::of($order, $this->context->current()),
             'notes' => DeliveryNote::query()->where('sales_order_id', $order->id)->with('invoice:id,delivery_note_id,number,total')->orderBy('id')->get(),
             'profile' => CustomerProfile::query()->where('company_id', $order->company_id)->where('customer_id', $order->customer_id)->first(),
             'can' => [
@@ -84,6 +87,8 @@ class SalesOrderController extends Controller
                 'edit' => $order->isEditable() && $user->can('orders.update'),
                 'decide' => $order->status === 'pending' && $user->can('orders.approve'),
                 'dispatch' => $order->status === 'confirmed' && $user->can('deliveries.create'),
+                'move' => OrderProgress::movable($order) && $user->can('deliveries.create'),
+                'deliver' => $user->can('deliveries.create'),
                 'cancel' => $order->isOpen() && $order->lines->sum('shipped_base') == 0 && $user->can('orders.delete'),
             ],
         ]);
@@ -211,6 +216,16 @@ class SalesOrderController extends Controller
         $order = $this->service->cancel($order, $request->user(), $this->note($request));
 
         return to_route('sales.orders.show', $order)->with('status', "{$order->number} cancelled.");
+    }
+
+    public function progress(Request $request, SalesOrder $order): RedirectResponse
+    {
+        abort_unless($request->user()->can('deliveries.create'), 403);
+        $order->abortUnlessInCurrentCompany();
+        $step = $request->validate(['step' => ['required', Rule::in(OrderProgress::BY_HAND)]])['step'];
+        $order = $this->service->progress($order, $step);
+
+        return to_route('sales.orders.show', $order)->with('status', $order->number.': '.mb_strtolower(OrderProgress::of($order, $this->context->current())['label']).'.');
     }
 
     public function pdf(Request $request, SalesOrder $order)

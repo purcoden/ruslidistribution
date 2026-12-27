@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\DeliveryRules;
 use App\Modules\Sales\Support\Distance;
+use App\Modules\Sales\Support\OrderProgress;
 use App\Modules\Sales\Support\PriceRule;
 use App\Modules\Store\Support\Shop;
 use App\Support\ChangeSummary;
@@ -56,6 +57,7 @@ class StoreSettingsController extends Controller
                 }
             }],
             'pos_max_discount' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
+            'order_making' => ['sometimes', 'required', Rule::in(array_keys(OrderProgress::MAKING))],
         ], [], [
             'free_delivery_km' => 'distance', 'free_delivery_min_qty' => 'quantity', 'free_delivery_over' => 'order amount', 'pos_max_discount' => 'cashier discount limit',
             'delivery_from_suburb' => 'suburb', 'delivery_from_postcode' => 'postcode',
@@ -65,7 +67,8 @@ class StoreSettingsController extends Controller
         $this->saveSettings($data, [
             'delivery_fee' => 'delivery fee', 'free_delivery_km' => 'free delivery within (km)', 'free_delivery_min_qty' => 'free delivery quantity', 'free_delivery_over' => 'free delivery from',
             'free_delivery_match' => 'free delivery needs', 'delivery_from_suburb' => 'deliveries start in', 'delivery_from_postcode' => 'starting postcode', 'pos_max_discount' => 'cashier discount limit',
-        ], ['delivery_fee' => $money, 'free_delivery_over' => $money, 'pos_max_discount' => fn ($v) => ((float) $v).'%', 'free_delivery_match' => fn ($v) => mb_strtolower(DeliveryRules::MATCH[$v] ?? '—')]);
+            'order_making' => 'order step',
+        ], ['delivery_fee' => $money, 'free_delivery_over' => $money, 'pos_max_discount' => fn ($v) => ((float) $v).'%', 'order_making' => fn ($v) => mb_strtolower(OrderProgress::MAKING[$v] ?? '—'), 'free_delivery_match' => fn ($v) => mb_strtolower(DeliveryRules::MATCH[$v] ?? '—')]);
 
         return to_route('settings.store')->with('status', 'Web store settings saved.');
     }

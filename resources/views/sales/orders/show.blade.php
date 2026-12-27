@@ -12,7 +12,7 @@
     <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
             <a href="{{ route('sales.orders.index') }}" class="text-sm text-muted underline">← Sales orders</a>
-            <h1 class="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight"><span class="font-mono">{{ $order->number }}</span> <x-status :tone="$order->statusTone()">{{ $order->statusLabel() }}</x-status></h1>
+            <h1 class="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight"><span class="font-mono">{{ $order->number }}</span> <x-status :tone="$progress && $order->status === 'completed' && ! $progress['done'] ? 'info' : $order->statusTone()">{{ $progress && $order->status !== 'pending' ? $progress['label'] : $order->statusLabel() }}</x-status></h1>
             <p class="text-muted">
                 @if ($order->customer)<a href="{{ route('customers.show', $order->customer) }}" class="font-medium text-ink underline">{{ $order->customer->name }}</a>@else Walk-in customer @endif
                 · {{ $order->order_date->format('d/m/Y') }} · {{ \App\Modules\Sales\Models\SalesOrder::CHANNELS[$order->channel] }}
@@ -20,7 +20,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('sales.orders.pdf', $order) }}" target="_blank" rel="noopener" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Confirmation PDF</a>
-            @if ($can['dispatch'])<a href="{{ route('sales.orders.dispatch', $order) }}" @class(['flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold', 'border border-line bg-white hover:bg-canvas' => $order->awaitsPayment(), 'bg-brand-600 text-white hover:bg-brand-700' => ! $order->awaitsPayment()])>Dispatch</a>@endif
+            @if ($can['dispatch'] && ! ($can['move'] && $progress['current'] === 'ready'))<a href="{{ route('sales.orders.dispatch', $order) }}" @class(['flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold', 'border border-line bg-white hover:bg-canvas' => $order->awaitsPayment() || $can['move'], 'bg-brand-600 text-white hover:bg-brand-700' => ! $order->awaitsPayment() && ! $can['move']])>Dispatch</a>@endif
             @if ($can['pay'] && ! $order->awaitsPayment())<a href="{{ route('sales.payments.create', ['order' => $order->id]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Record payment</a>@endif
             @if ($can['edit'])<a href="{{ route('sales.orders.edit', $order) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Change</a>@endif
             @if ($can['cancel'])
@@ -38,6 +38,47 @@
         <p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="status"><strong>Rejected</strong> by {{ $order->decider?->name }}{{ $order->decision_note ? ': '.$order->decision_note : '.' }}</p>
     @elseif ($order->approval_reason)
         <p class="rounded-lg border border-line bg-white px-4 py-3 text-sm text-muted" role="status">Was held for: {{ $order->approval_reason }}. Approved by {{ $order->decider?->name }}.</p>
+    @endif
+
+    @if ($progress)
+        @php
+            $step = $progress['current'];
+            $making = collect($progress['steps'])->firstWhere('key', 'making')['label'];
+            $onTheWay = $notes->where('status', 'dispatched');
+            $button = 'inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold';
+        @endphp
+        <section class="rounded-xl border border-line bg-white p-4 sm:p-5" aria-label="Order progress">
+            <x-order-progress :progress="$progress">
+                @if (($can['move'] || ($can['deliver'] && $onTheWay->isNotEmpty())) && ! $progress['done'])
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @if ($can['move'])
+                            @if ($step === 'ready')
+                                <a href="{{ route('sales.orders.dispatch', $order) }}" class="{{ $button }} bg-brand-600 text-white hover:bg-brand-700">Dispatch</a>
+                            @else
+                                <form method="POST" action="{{ route('sales.orders.progress', $order) }}" data-no-confirm data-loading-text="Saving…">
+                                    @csrf
+                                    <button name="step" value="{{ $step === 'making' ? 'ready' : 'making' }}" class="{{ $button }} bg-brand-600 text-white hover:bg-brand-700">{{ $step === 'making' ? 'Mark as ready' : 'Start '.mb_strtolower($making) }}</button>
+                                </form>
+                            @endif
+                            @if (in_array($step, ['making', 'ready'], true))
+                                <form method="POST" action="{{ route('sales.orders.progress', $order) }}" data-no-confirm data-loading-text="Saving…">
+                                    @csrf
+                                    <button name="step" value="{{ $step === 'ready' ? 'making' : 'preparing' }}" class="{{ $button }} border border-line bg-white hover:bg-canvas">Back a step</button>
+                                </form>
+                            @endif
+                        @elseif ($onTheWay->count() === 1)
+                            <form method="POST" action="{{ route('sales.deliveries.delivered', $onTheWay->first()) }}" data-confirm-title="{{ $order->delivery_method === 'pickup' ? 'Collected by the customer?' : 'Delivered?' }}" data-confirm-message="{{ $onTheWay->first()->number }} is closed." data-confirm-ok="Yes">
+                                @csrf
+                                <input type="hidden" name="from_order" value="1">
+                                <button class="{{ $button }} bg-brand-600 text-white hover:bg-brand-700">{{ $order->delivery_method === 'pickup' ? 'Mark as collected' : 'Mark as delivered' }}</button>
+                            </form>
+                        @else
+                            <a href="#dn-title" class="{{ $button }} border border-line bg-white hover:bg-canvas">{{ $onTheWay->count() }} deliveries on the way</a>
+                        @endif
+                    </div>
+                @endif
+            </x-order-progress>
+        </section>
     @endif
 
     @if ($order->awaitsPayment())

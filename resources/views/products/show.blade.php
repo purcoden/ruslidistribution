@@ -94,7 +94,8 @@
                     @foreach ($product->variants as $variant)
                         <li class="px-4 py-3.5">
                             <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0">
+                                @if ($variant->photo)<img src="{{ $variant->photo->url() }}" alt="" loading="lazy" class="size-12 shrink-0 rounded-lg border border-line object-cover">@endif
+                                <div class="min-w-0 flex-1">
                                     @if ($product->has_variants)<p class="font-semibold">{{ $variant->optionLabel() }}</p>@endif
                                     <p class="font-mono text-[13px] text-muted">{{ $variant->sku }}</p>
                                 </div>

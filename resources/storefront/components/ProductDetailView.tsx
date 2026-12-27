@@ -102,6 +102,11 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
   useEffect(() => setAddedSuccess(false), [product.id]);
 
+  // The other options' photos load ahead, so they show at once when picked.
+  useEffect(() => {
+    for (const src of new Set(variants.map((v) => v.image))) if (src) new Image().src = src;
+  }, [variants]);
+
   const options = useMemo(() => asOptions(variants), [variants]);
   const optionPicker =
     variants.length > 1 ? (
@@ -176,7 +181,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           </button>
         </header>
 
-        <ProductGallery key={product.productId} product={product} />
+        <ProductGallery key={product.images?.join() || product.productId} product={product} />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-0.5">
@@ -510,7 +515,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               <span className="font-mono text-[#3D7B1B]">{product.sku}</span>
             </div>
 
-            <ProductGallery key={product.productId} product={product} className="aspect-square" />
+            <ProductGallery key={product.images?.join() || product.productId} product={product} className="aspect-square" />
 
             <div className="border-t border-[#CBE0B3]/80 pt-3.5 grid grid-cols-2 gap-3 text-xs text-[#234730]">
               <div>

@@ -1,0 +1,18 @@
+<svg viewBox="0 0 160 96" fill="none" aria-hidden="true" focusable="false">
+  <path class="op-ground" d="M22 82h116"/>
+  <g stroke="var(--op-accent)" stroke-width="3" stroke-linecap="round">
+    <path class="op-twinkle" d="M38 34v8M34 38h8"/>
+    <path class="op-twinkle op-d2" d="M126 48v8M122 52h8"/>
+    <path class="op-twinkle op-d1" d="M46 58v5M43.500 60.500h5"/>
+  </g>
+  <g class="op-jump">
+    <rect x="54" y="38" width="52" height="44" rx="4" fill="var(--op-card)"/>
+    <path d="M54 42a4 4 0 014-4h44a4 4 0 014 4v8H54z" fill="var(--op-card-light)"/>
+    <path d="M74 38h12v18l-6-4-6 4z" fill="var(--op-card-dark)"/>
+    <path d="M61 74h11M61 69h7" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="op-pop">
+    <circle cx="106" cy="34" r="13" fill="var(--op-main)" stroke="#fff" stroke-width="3"/>
+    <path d="M100 34.500l4.500 4.500 8-9" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

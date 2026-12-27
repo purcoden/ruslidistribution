@@ -21,12 +21,14 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   GST-free to start; codes are deactivated, never deleted).
 - Products per company: categories (two levels), brands, units with pack sizes (Carton = 24 Pcs), variants
   generated from options (Size, Colour…), one SKU each with price, starting cost, content (for unit pricing),
-  weight and size, barcodes per unit (an internal `29…` EAN-13 when there is no factory barcode), up to 8 photos
+  weight and size, barcodes per unit (an internal `29…` EAN-13 when there is no factory barcode), up to 16 photos
   (resized in the browser), archive/restore and duplicate. Scanning a barcode into the search box opens the
   product. Costs are only shown with the `products.costs` permission.
 - A product is simple or variable (options such as Size or Colour); all three shops show the variants as options of one
   product. New stock items need a supplier, picked from the list or added by name in the product form. The supplier shows
   only to staff with `suppliers.view`, and is used for reorder suggestions until the item has been ordered.
+  Each variant has its own price and can have its own photo, picked from the product's photos or uploaded in its row ("Use for every
+  Oak" copies it to the other sizes). The shops change the photo and price with the chosen option.
 - Suppliers per company (local with ABN, or overseas with country and currency; payment terms) and customers
   shared by the group: one record per person or business, with a profile (code, status, notes) and delivery
   addresses per company. The form warns when the email, phone or ABN already exists and offers to add that
@@ -89,6 +91,10 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
   the server, stock held for open orders, approval when over the credit limit, on hold or priced below cost, and a
   confirmation PDF. Roles Sales, Finance and Cashier are included.
+- Order progress: Received → Preparing → Packing (or Cooking) → Ready to send → On the way → Delivered, with an animated picture per
+  step, on the order in the admin panel and under My Account in all three shops. Pick-up ends with Ready to collect → Collected.
+  Staff press Start packing and Mark as ready; Dispatch and Mark as delivered do the rest. Settings → Web store picks Packing or
+  Cooking per company. The customer's page checks for news every 20 seconds while it is open. Till sales have no steps.
 - Prices & credit (B2B): price levels (3 to start, up to 10) with a % off and fixed or % prices per item and unit,
   special prices per customer with an end date, payment terms (days, end of month, COD) with a default, and a credit
   limit plus over-limit rule (warn, needs approval, not allowed) per company and per customer.
