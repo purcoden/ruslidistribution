@@ -64,6 +64,7 @@ class SaveProductRequest extends FormRequest
                 ->where(fn ($q) => $q->where('active', true)->orWhere('id', $currentTax))],
             'track_expiry' => ['boolean'],
             'web_visible' => ['boolean'],
+            'refundable' => ['boolean'],
             'featured' => ['boolean'],
             'origin' => ['nullable', 'string', 'max:80'],
             'allergens' => ['nullable', 'string', 'max:160'],

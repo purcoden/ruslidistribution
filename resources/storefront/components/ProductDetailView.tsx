@@ -24,6 +24,7 @@ import {
   stockLabel,
 } from '../utils/wholesale';
 import { OptionPicker } from '../../shared/OptionPicker';
+import { RefundNote } from '../../shared/Refunds';
 import { asOptions } from '../utils/variants';
 import { CardCartButton } from './CardCartButton';
 import { ProductGallery } from './ProductGallery';
@@ -89,6 +90,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onGoToCart,
   onGoToAccount,
 }) => {
+  const shop = useShop();
   const canSeePrices = canViewWholesalePricing(currentUser);
   const [unit, setUnit] = useState<WholesaleUnit>('carton');
   const [qty, setQty] = useState<number>(1);
@@ -416,6 +418,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 {stockLabel(product)} · SKU {product.sku}
               </span>
             </div>
+            {shop?.refunds && <RefundNote policy={shop.refunds} refundable={Boolean(product.refundable)} className="text-xs" />}
           </div>
         </section>
 
@@ -630,6 +633,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     {soldOut ? 'Out of stock' : `${stockLabel(product)} and ready to ship`}
                   </span>
                 </div>
+                {shop?.refunds && <RefundNote policy={shop.refunds} refundable={Boolean(product.refundable)} className="text-xs" />}
               </div>
 
               <div className="bg-[#FAF8F3] rounded-2xl p-4 border border-[#EFECE4] space-y-2">

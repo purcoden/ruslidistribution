@@ -74,7 +74,7 @@ class SalesOrderController extends Controller
     public function show(Request $request, SalesOrder $order): View
     {
         abort_unless($request->user()->can('orders.view'), 403);
-        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id,photo_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name', 'payments.allocations', 'invoices', 'deliveryNotes']);
+        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id,photo_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name', 'payments.allocations', 'invoices', 'deliveryNotes', 'refunds']);
         $user = $request->user();
 
         return view('sales.orders.show', [
@@ -85,6 +85,7 @@ class SalesOrderController extends Controller
             'profile' => CustomerProfile::query()->where('company_id', $order->company_id)->where('customer_id', $order->customer_id)->first(),
             'can' => [
                 'pay' => $order->isOpen() && $order->customer_id && $order->outstanding() > 0 && $user->can('invoices.create'),
+                'refund' => $order->invoices->isNotEmpty() && $user->can('invoices.create'),
                 'edit' => $order->isEditable() && $user->can('orders.update'),
                 'decide' => $order->status === 'pending' && $user->can('orders.approve'),
                 'dispatch' => $order->status === 'confirmed' && $user->can('deliveries.create'),

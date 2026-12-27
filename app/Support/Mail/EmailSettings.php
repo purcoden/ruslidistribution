@@ -14,6 +14,7 @@ final class EmailSettings
     public const KINDS = [
         'order' => ['Order received', 'To the customer, straight after an order in the web store, with how to pay.'],
         'invoice' => ['Invoice', 'To the customer when goods are sent, with the invoice as a PDF.'],
+        'refund' => ['Refund', 'To the customer, when we receive their refund request, answer it or pay it.'],
         'reminder' => ['Payment reminder', 'To the customer, for invoices that are due soon or overdue.'],
         'tier' => ['Moved up a tier', 'To the customer, when they reach a higher price level or staff give them one.'],
         'products' => ['New products', 'To web store customers who agreed to news, once a day when there are new products.'],

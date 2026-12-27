@@ -4,11 +4,13 @@ import { OrderDestinations } from '../components/OrderDestinations';
 import { PageHeader } from '../components/PageHeader';
 import { ProductImage } from '../components/ProductImage';
 import { Button, EmptyState, Spinner } from '../components/ui';
+import { api } from '../lib/api';
 import { money, shortDate } from '../lib/format';
 import { OrderStatus, useOrders } from '../lib/orders';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { OrderProgress } from '../../shared/OrderProgress';
+import { OrderRefunds } from '../../shared/Refunds';
 
 const CARD = 'rounded-[24px] bg-white p-5 ring-1 ring-line/70 md:p-6';
 
@@ -42,7 +44,7 @@ function Order({ id }) {
 }
 
 function Details({ order }) {
-  const { variants } = useShop();
+  const { variants, shop } = useShop();
   const several = order.destinations.length > 1;
   const totals = [
     ['Items', money(order.subtotal)],
@@ -59,6 +61,7 @@ function Details({ order }) {
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_300px] md:items-start">
+        <div className="space-y-4">
         <section aria-labelledby="order-items" className={CARD}>
           <h2 id="order-items" className="text-lg font-bold">Items</h2>
           {several ? (
@@ -83,6 +86,8 @@ function Details({ order }) {
             </ul>
           )}
         </section>
+        <OrderRefunds orderId={order.id} progress={order.status} policy={shop?.refunds} api={api} money={money} className={CARD} />
+        </div>
 
         <section aria-labelledby="order-summary" className={`${CARD} text-sm`}>
           <h2 id="order-summary" className="text-lg font-bold">Summary</h2>

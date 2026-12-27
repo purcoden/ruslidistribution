@@ -9,9 +9,11 @@ use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Mail\InvoiceMail;
 use App\Modules\Sales\Mail\OrderReceivedMail;
 use App\Modules\Sales\Mail\PaymentReminderMail;
+use App\Modules\Sales\Mail\RefundMail;
 use App\Modules\Sales\Mail\TierUpMail;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\PriceLevel;
+use App\Modules\Sales\Models\RefundRequest;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Support\Mail\EmailSettings;
 use Illuminate\Support\Facades\Mail;
@@ -42,6 +44,16 @@ final class CustomerMail
         rescue(function () use ($company, $invoice) {
             if (EmailSettings::for($company)->on('invoice') && ($to = self::address($invoice->loadMissing('customer')->customer, $company->id))) {
                 self::invoice($invoice, $to);
+            }
+        });
+    }
+
+    /** Their refund request arrived, was answered or was paid. */
+    public static function refund(Company $company, RefundRequest $request): void
+    {
+        rescue(function () use ($company, $request) {
+            if (EmailSettings::for($company)->on('refund') && ($to = self::address($request->loadMissing('customer')->customer, $company->id))) {
+                Mail::to($to)->send(new RefundMail($request->withoutRelations(), $request->status));
             }
         });
     }

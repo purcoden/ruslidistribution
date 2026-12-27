@@ -24,6 +24,7 @@ final class DocumentNumber
         'DN' => 'Delivery notes',
         'INV' => 'Tax invoices',
         'CN' => 'Credit notes',
+        'RF' => 'Refunds',
         'RC' => 'Payments received',
         'POS' => 'POS sales',
     ];

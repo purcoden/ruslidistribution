@@ -111,6 +111,14 @@
         </label>
         <label class="flex items-center justify-between gap-4 rounded-lg border border-line px-3 py-2.5">
             <span>
+                <span class="block text-sm font-medium">Refundable</span>
+                <span class="block text-[13px] text-muted">{{ $activeCompany->refund_days > 0 ? "Customers can send it back within {$activeCompany->refund_days} days if they change their mind." : 'Customers can send it back if they change their mind. Off for every product now: set the days in Settings → Web store.' }} Damaged or wrong goods can always be refunded.</span>
+            </span>
+            <input type="hidden" name="refundable" value="0">
+            <input type="checkbox" name="refundable" value="1" class="switch" @checked(old('refundable', $source?->refundable ?? true))>
+        </label>
+        <label class="flex items-center justify-between gap-4 rounded-lg border border-line px-3 py-2.5">
+            <span>
                 <span class="block text-sm font-medium">Best seller</span>
                 <span class="block text-[13px] text-muted">Listed first and featured on the shop's home page.</span>
             </span>

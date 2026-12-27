@@ -6,6 +6,7 @@ use App\Modules\Store\Http\Controllers\Api\CartController;
 use App\Modules\Store\Http\Controllers\Api\ContentController;
 use App\Modules\Store\Http\Controllers\Api\EnquiryController;
 use App\Modules\Store\Http\Controllers\Api\ReferralController;
+use App\Modules\Store\Http\Controllers\Api\RefundController;
 use App\Modules\Store\Http\Controllers\Api\SessionController;
 use App\Modules\Store\Http\Controllers\RetailStoreController;
 use App\Modules\Store\Support\Shop;
@@ -43,6 +44,9 @@ foreach (Shop::RETAIL as $shop => $name) {
                 Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10,account-addresses-')->name('account.addresses');
                 Route::put('/account/addresses/{address}/default', [AccountController::class, 'defaultAddress'])->middleware('throttle:30,10,account-addresses-default-')->whereNumber('address')->name('account.addresses.default');
                 Route::get('/account/referrals', ReferralController::class)->name('account.referrals');
+                Route::get('/orders/{order}/refunds', [RefundController::class, 'index'])->whereNumber('order')->name('refunds');
+                Route::post('/orders/{order}/refunds', [RefundController::class, 'store'])->middleware('throttle:10,10,refunds-store-')->whereNumber('order')->name('refunds.store');
+                Route::delete('/orders/{order}/refunds/{refund}', [RefundController::class, 'destroy'])->middleware('throttle:10,10,refunds-destroy-')->whereNumber(['order', 'refund'])->name('refunds.destroy');
                 Route::get('/favorites', [AccountController::class, 'favorites'])->name('favorites');
                 Route::post('/testimonials', [ContentController::class, 'submitTestimonial'])->middleware('throttle:20,60,testimonials-store-')->name('testimonials.store');
                 Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1,favorites-toggle-')->name('favorites.toggle');

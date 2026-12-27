@@ -2,6 +2,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import { assets } from '../lib/api';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
+import { RefundPolicyLink } from '../../shared/Refunds';
 import { Logo } from './Header';
 
 export function Footer() {
@@ -31,6 +32,7 @@ export function Footer() {
             <li><a href="#account/orders" className="hover:text-white">Orders</a></li>
             <li><a href="#articles" className="hover:text-white">Articles</a></li>
             <li><a href="#about" className="hover:text-white">About us</a></li>
+            {shop?.refunds ? <li><RefundPolicyLink policy={shop.refunds} className="hover:text-white" /></li> : null}
             <li><a href="#contact" className="hover:text-white">Contact</a></li>
           </ul>
         </div>

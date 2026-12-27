@@ -25,6 +25,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Company extends Model
 {
+    /** Refund rules a new company starts with; see Refunds. */
+    protected $attributes = [
+        'refunds_on' => true, 'refund_days' => 14, 'refund_photo' => true,
+        'refund_conditions' => "Unused, unopened and in the original packaging\nSent back with the invoice or order number\nYou pay the cost of sending it back",
+    ];
+
     /** What happens when an order goes over a customer's credit limit or the customer has overdue invoices. */
     public const CREDIT_POLICIES = ['warn' => 'Warn only', 'approve' => 'Needs approval', 'block' => 'Not allowed'];
 
@@ -63,6 +69,9 @@ class Company extends Model
             'points_max_percent' => 'integer',
             'referrals_on' => 'boolean',
             'referral_levels' => 'array',
+            'refunds_on' => 'boolean',
+            'refund_days' => 'integer',
+            'refund_photo' => 'boolean',
         ];
     }
 
