@@ -28,8 +28,12 @@ class RefundRequest extends Model
 
     public const CHANGED_MIND = 'changed_mind';
 
+    /** Explained in the customer's own words. */
+    public const OTHER = 'other';
+
     public const REASONS = [
         'damaged' => 'Damaged or faulty', 'wrong' => 'Wrong item sent', 'not_as_described' => 'Not as described', 'missing' => 'Missing from the delivery', self::CHANGED_MIND => 'Changed my mind',
+        self::OTHER => 'Other',
     ];
 
     /** Reasons a photo helps to judge. */

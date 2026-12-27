@@ -78,8 +78,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   lets staff change the referrer. Referral rewards and multi-level plans are regulated in Australia: get legal advice before turning this on.
   To try it: `php artisan demo:referrals you@example.com` puts five demo friends under your web store account and lets them buy (local only; it turns
   referrals on in that shop).
-- **Refunds** (Settings → Web store → Refunds, on with 14 days by default): customers ask on their order page with a reason, the items and
-  photos; staff approve, decline or pay under Sales → Refunds, and can enter one from any invoiced order (phone, POS, guests). The "Refundable"
+- **Refunds** (Settings → Web store → Refunds, on with 14 days by default): customers ask on their order page with a reason (or their own
+  words under "Other"), the items and up to 3 photos of 5 MB; staff approve, decline or pay under Sales → Refunds, and can enter one from any invoiced order (phone, POS, guests). The "Refundable"
   switch on a product, the days and the conditions are about changing one's mind and are fixed on the order the day it is sold. Damaged, wrong or
   not-as-described goods can always be claimed, as Australian consumer law requires. Paying a refund issues credit notes, records the money out as
   a negative payment (or keeps it as credit), can put the goods back in stock and settles points. It doesn't move money: pay the customer yourself.

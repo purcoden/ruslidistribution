@@ -32,6 +32,7 @@ interface RefundState {
     status: 'requested' | 'approved' | 'refunded' | 'declined' | 'cancelled';
     label: string;
     reason: string;
+    details: string | null;
     date: string;
     note: string | null;
     credited: number;
@@ -47,10 +48,12 @@ const REASONS = [
   { id: 'not_as_described', label: 'It’s not as described', photo: true },
   { id: 'missing', label: 'Something is missing', photo: false },
   { id: 'changed_mind', label: 'I changed my mind', photo: false },
+  { id: 'other', label: 'Other', photo: false },
 ] as const;
 
 const TONES = { requested: 'bg-amber-50 text-amber-800', approved: 'bg-sky-50 text-sky-800', refunded: 'bg-emerald-50 text-emerald-800', declined: 'bg-red-50 text-red-700', cancelled: 'bg-ink/5 text-muted' };
 const MAX_PHOTOS = 3;
+const MAX_MB = 5;
 
 const day = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -157,6 +160,7 @@ export function OrderRefunds({ orderId, progress, policy, api, money, className,
                 <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${TONES[r.status]}`}>{r.label}</span>
               </p>
               <p className="mt-0.5 text-[13px] text-muted">{r.number} · {day(r.date)}</p>
+              {r.details ? <p className="mt-1.5 whitespace-pre-line break-words">{r.details}</p> : null}
               <ul className="mt-1.5">{r.items.map((i) => <li key={i.id}>{i.quantity} × {i.name}</li>)}</ul>
               {r.status === 'approved' ? <p className="mt-1.5 text-muted">We’ll pay the refund once the goods are back with us.</p> : null}
               {r.note ? <p className="mt-1.5 border-l-2 border-line pl-3">{r.note}</p> : null}
@@ -208,11 +212,17 @@ function RequestSheet({ items, policy, money, send, onClose, onSent }: { items: 
   const picked = items.filter((i) => chosen[i.id] && open(i));
   const total = picked.reduce((sum, i) => sum + i.each * chosen[i.id], 0);
 
-  const choose = (item: Item, quantity: number) => setChosen((c) => ({ ...c, [item.id]: Math.max(0, Math.min(item.left, quantity)) }));
+  // A message goes away once its field is changed.
+  const clear = (key: string) => setErrors((e) => (e[key] ? { ...e, [key]: '' } : e));
+  const choose = (item: Item, quantity: number) => {
+    clear('quantities');
+    setChosen((c) => ({ ...c, [item.id]: Math.max(0, Math.min(item.left, quantity)) }));
+  };
 
   const addPhotos = async (files: FileList | null) => {
-    const wanted = [...(files ?? [])].slice(0, MAX_PHOTOS - photos.length);
-    setErrors((e) => ({ ...e, photos: '' }));
+    const all = [...(files ?? [])];
+    const wanted = all.filter((f) => f.size <= MAX_MB * 1024 * 1024).slice(0, MAX_PHOTOS - photos.length);
+    setErrors((e) => ({ ...e, photos: all.some((f) => f.size > MAX_MB * 1024 * 1024) ? `Each photo can be up to ${MAX_MB} MB.` : '' }));
     try {
       const small = await Promise.all(wanted.map(shrink));
       setPhotos((p) => [...p, ...small.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS));
@@ -226,7 +236,7 @@ function RequestSheet({ items, policy, money, send, onClose, onSent }: { items: 
     if (!reason) found.reason = 'Choose a reason.';
     else {
       if (!picked.length) found.quantities = 'Choose at least one item.';
-      if (!changedMind && !details.trim()) found.details = 'Tell us what is wrong.';
+      if (!changedMind && !details.trim()) found.details = reason.id === 'other' ? 'Tell us your reason.' : 'Tell us what is wrong.';
       if (reason.photo && policy.photo && !photos.length) found.photos = 'Add a photo of the item.';
       if (changedMind && policy.conditions.length && !agree) found.agree = 'Please confirm the conditions.';
     }
@@ -237,7 +247,7 @@ function RequestSheet({ items, policy, money, send, onClose, onSent }: { items: 
     form.append('reason', reason.id);
     form.append('details', details.trim());
     picked.forEach((i) => form.append(`quantities[${i.id}]`, String(chosen[i.id])));
-    if (reason.photo) photos.forEach((p) => form.append('photos[]', p.file));
+    photos.forEach((p) => form.append('photos[]', p.file));
     if (changedMind && agree) form.append('agree', '1');
     setBusy(true);
     try {
@@ -317,15 +327,15 @@ function RequestSheet({ items, policy, money, send, onClose, onSent }: { items: 
             </fieldset>
 
             <div>
-              <label htmlFor={`${id}-details`} className={heading}>{changedMind ? 'Anything to add?' : 'What’s wrong?'} {changedMind ? <span className="font-normal text-muted">(optional)</span> : null}</label>
-              <textarea id={`${id}-details`} rows={3} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} aria-invalid={Boolean(errors.details)} className={`mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[16px] focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${errors.details ? 'border-red-400' : 'border-line'}`} />
+              <label htmlFor={`${id}-details`} className={heading}>{changedMind ? 'Anything to add?' : reason.id === 'other' ? 'Tell us your reason' : 'What’s wrong?'} {changedMind ? <span className="font-normal text-muted">(optional)</span> : null}</label>
+              <textarea id={`${id}-details`} rows={3} maxLength={1000} value={details} onChange={(e) => { setDetails(e.target.value); clear('details'); }} aria-invalid={Boolean(errors.details)} className={`mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[16px] focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${errors.details ? 'border-red-400' : 'border-line'}`} />
               {problem('details')}
             </div>
 
-            {reason.photo ? (
               <div>
-                <p className={heading}>Photos {policy.photo ? null : <span className="font-normal text-muted">(optional)</span>}</p>
-                <div className="mt-2 flex flex-wrap gap-3">
+                <p className={heading}>Photos {reason.photo && policy.photo ? null : <span className="font-normal text-muted">(optional)</span>}</p>
+                <p id={`${id}-photos`} className="mt-0.5 text-[13px] text-muted">Up to {MAX_PHOTOS} photos. JPG, PNG or WebP, {MAX_MB} MB each.</p>
+                <div className="mt-3 flex flex-wrap gap-3">
                   {photos.map((p, i) => (
                     <span key={p.url} className="relative">
                       <img src={p.url} alt={`Your photo ${i + 1}`} className="size-20 rounded-xl object-cover ring-1 ring-line" />
@@ -336,13 +346,12 @@ function RequestSheet({ items, policy, money, send, onClose, onSent }: { items: 
                     <label className="grid size-20 cursor-pointer place-items-center rounded-xl border border-dashed border-line text-brand-700 focus-within:ring-4 focus-within:ring-brand-100 hover:border-brand-300">
                       <Camera className="size-6" aria-hidden="true" />
                       <span className="sr-only">Add photos</span>
-                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
+                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby={`${id}-photos`} className="sr-only" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
                     </label>
                   ) : null}
                 </div>
                 {problem('photos')}
               </div>
-            ) : null}
 
             {changedMind && policy.conditions.length ? (
               <div className="rounded-2xl bg-brand-50 p-4 text-sm">
@@ -350,7 +359,7 @@ function RequestSheet({ items, policy, money, send, onClose, onSent }: { items: 
                   {policy.conditions.map((c) => <li key={c} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" />{c}</li>)}
                 </ul>
                 <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 border-t border-brand-100 pt-3 font-semibold">
-                  <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="size-5 accent-brand-700" /> My items meet these conditions
+                  <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); clear('agree'); }} className="size-5 accent-brand-700" /> My items meet these conditions
                 </label>
                 {problem('agree')}
               </div>
