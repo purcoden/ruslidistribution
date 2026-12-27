@@ -16,11 +16,12 @@ import { DeliverTo } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
 import { EarnPoints } from '../../shared/Deals';
 import { UsePoints } from '../../shared/Points';
+import { PAY_HINTS, PayOptions, goAndPay } from '../../shared/PayOptions';
 
 export function CheckoutPage() {
   const { customer, cart, booted, shop } = useShop();
   const guests = shop?.guestPaymentMethods?.length > 0;
-  const [placed, setPlaced] = useState(null);
+  const [placed, setPlaced] = useState(() => window.history.state?.placed ?? null);
 
   useEffect(() => {
     if (booted && !customer && !guests && !placed) go('login', null, { next: 'checkout' });
@@ -145,8 +146,12 @@ function CheckoutForm({ onPlaced }) {
       });
       orderPlaced();
       if (!guest) refreshCustomer().catch(() => undefined);
-      onPlaced({ order, contact: guest ? contact : null, earns: quote?.points?.earns ?? 0 });
+      const done = { order, contact: guest ? contact : null, earns: quote?.points?.earns ?? 0 };
+      onPlaced(done);
+      // Back from the payment page returns here, to the order that still has to be paid.
+      window.history.replaceState({ placed: done }, '');
       window.scrollTo({ top: 0 });
+      goAndPay(order, payment);
     } catch (error) {
       const { deliveryDate, ...rest } = error.errors ?? {};
       setErrors({ ...rest, date: deliveryDate });
@@ -212,7 +217,7 @@ function CheckoutForm({ onPlaced }) {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[13px] text-muted">{payment === 'cod' && delivering && ship.several ? 'Whoever is at each address pays the driver for the items delivered there.' : 'No card is charged online. We’ll confirm payment details with your order.'}</p>
+              <p className="mt-3 text-[13px] text-muted">{payment === 'cod' && delivering && ship.several ? 'Whoever is at each address pays the driver for the items delivered there.' : PAY_HINTS[payment] ?? 'You pay nothing now. We’ll confirm payment details with your order.'}</p>
             </Card>
 
             <Card id="extras">
@@ -418,7 +423,7 @@ function OrderPlaced({ order, contact, earns }) {
       </div>
       <h1 className="mt-6 text-[28px] font-bold tracking-tight">Thank you for your order!</h1>
       <p className="mt-2 text-muted">
-        Order <strong className="text-ink">{order.orderNumber}</strong> is {order.status === 'Awaiting Approval' ? 'waiting for our team to confirm it' : 'being prepared'}. We’ll be in touch about payment and {order.deliveryMethod === 'Store pick-up' ? 'pick-up' : 'delivery'}{contact ? <> at <span className="break-words">{contact.email}</span></> : null}.
+        Order <strong className="text-ink">{order.orderNumber}</strong> is {order.status === 'Awaiting Approval' ? 'waiting for our team to confirm it' : order.payment?.options?.length ? 'saved. We’ll get it ready once you’ve paid' : 'being prepared'}. We’ll be in touch about {order.payment?.options?.length ? '' : 'payment and '}{order.deliveryMethod === 'Store pick-up' ? 'pick-up' : 'delivery'}{contact ? <> at <span className="break-words">{contact.email}</span></> : null}.
       </p>
       <dl className="mt-8 divide-y divide-line rounded-3xl bg-white text-left ring-1 ring-line">
         {[
@@ -433,6 +438,7 @@ function OrderPlaced({ order, contact, earns }) {
         ))}
       </dl>
       {order.destinations.length > 1 ? <div className="mt-4"><OrderDestinations order={order} money={money} /></div> : null}
+      {order.payment ? <PayOptions order={order} className="mt-6" /> : null}
       {customer ? null : <KeepOrder contact={contact} earns={earns} />}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
         {customer ? <Button onClick={() => go('order', order.id)}>Follow your order</Button> : null}

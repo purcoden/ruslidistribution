@@ -13,6 +13,7 @@ import { DeliverTo, type ShipItem } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
 import { EarnPoints } from '../../shared/Deals';
 import { UsePoints } from '../../shared/Points';
+import { PAY_HINTS } from '../../shared/PayOptions';
 import { ApiError } from '../lib/api';
 import { PageHeader } from './PageHeader';
 
@@ -46,6 +47,7 @@ const PAYMENT_HINTS: Record<string, string> = {
   bank_transfer: 'EFT to our business account; details on the invoice',
   payid: 'Instant transfer with PayID; details on the invoice',
   cod: 'Pay when the stock arrives',
+  ...PAY_HINTS,
 };
 
 export const CheckoutView: React.FC<CheckoutViewProps> = ({

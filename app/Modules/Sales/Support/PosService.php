@@ -13,6 +13,7 @@ use App\Modules\Inventory\Support\StockEntry;
 use App\Modules\Inventory\Support\StockLedger;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\Invoice;
+use App\Modules\Sales\Models\OnlinePayment;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Models\PaymentAllocation;
 use App\Modules\Sales\Models\PaymentTerm;
@@ -37,7 +38,7 @@ final class PosService
 
     /**
      * @param  list<array<string, mixed>>  $lines  variant_id, unit_id, quantity (prices are always the quoted ones)
-     * @param  list<array{method: string, amount: float|string}>  $tenders  method "account" (alone) charges a customer's account on its payment terms
+     * @param  list<array{method: string, amount?: float|string, online_payment?: ?string}>  $tenders  method "account" (alone) charges a customer's account on its payment terms; "square" names a card payment that has come in (online_payment)
      * @return array{order: SalesOrder, invoice: Invoice, change: float}
      */
     public function sell(Company $company, Location $location, array $lines, array $tenders, ?Customer $customer, User $user, float $discountPercent = 0, ?string $notes = null): array
@@ -60,6 +61,7 @@ final class PosService
         $lines = array_map(fn ($l) => collect($l)->only(['variant_id', 'unit_id', 'quantity'])->all(), $lines);
 
         $result = DB::transaction(function () use ($company, $location, $lines, $tenders, $customer, $profile, $user, $discountPercent, $onAccount, $notes) {
+            $tenders = $this->withCardPayments($company, $tenders);
             $priced = $this->pricer->price($company, $profile, $lines, null, true, $discountPercent, 'discount');
             $total = $priced['total'];
             $term = null;
@@ -127,8 +129,9 @@ final class PosService
                 }
                 $payment = Payment::query()->create([
                     'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'RC'), 'customer_id' => $customer?->id, 'paid_on' => today(),
-                    'method' => $t['method'], 'amount' => $take, 'reference' => $number, 'created_by' => $user->id,
+                    'method' => $t['method'], 'amount' => $take, 'reference' => $number, 'notes' => $t['card']->detail ?? null, 'created_by' => $user->id,
                 ]);
+                ($t['card'] ?? null)?->update(['payment_id' => $payment->id, 'sales_order_id' => $order->id]);
                 PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $invoice->id, 'amount' => $take]);
                 $invoice->increment('amount_paid', $take);
                 $left = round($left - $take, 2);
@@ -143,5 +146,29 @@ final class PosService
         $this->logger->log(ActivityEvent::PosSale, "POS sale {$order->number} at {$location->name}: ".Money::format($order->total)." ({$invoice->number}).");
 
         return ['order' => $order, 'invoice' => $invoice, 'change' => $change];
+    }
+
+    /**
+     * Puts the amount Square really took on its tenders, and makes sure each payment is used for one sale only.
+     *
+     * @param  list<array<string, mixed>>  $tenders
+     * @return list<array<string, mixed>>
+     */
+    private function withCardPayments(Company $company, array $tenders): array
+    {
+        $used = [];
+        foreach ($tenders as $i => $tender) {
+            if ($tender['method'] !== 'square') {
+                continue;
+            }
+            $card = OnlinePayment::query()->where('company_id', $company->id)->where('token', (string) ($tender['online_payment'] ?? ''))->whereIn('kind', ['scan', 'terminal'])->lockForUpdate()->first();
+            if (! $card || $card->status !== 'paid' || $card->sales_order_id || (float) $card->refunded > 0 || in_array($card->id, $used, true)) {
+                throw ValidationException::withMessages(['tenders' => 'That card payment hasn’t come in, or was used for another sale.']);
+            }
+            $used[] = $card->id;
+            $tenders[$i] = ['method' => 'square', 'amount' => (float) $card->amount, 'card' => $card];
+        }
+
+        return $tenders;
     }
 }

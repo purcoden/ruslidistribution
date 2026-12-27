@@ -38,7 +38,7 @@
     <section class="rounded-xl border border-line bg-white" aria-labelledby="web-pay-title">
         <div class="border-b border-line px-5 py-4">
             <h2 id="web-pay-title" class="font-semibold">Paying in the web store</h2>
-            <p class="text-sm text-muted">What customers can choose at checkout, and where they send the money.</p>
+            <p class="text-sm text-muted">What customers can choose at checkout, and where they send the money. Cards, PayPal and Wise are under <a href="{{ route('settings.gateways.index') }}" class="underline">Card & online payments</a>.</p>
         </div>
         @if ($company->bankDetails() === [])
             <p class="mx-5 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900" role="status">Add your bank account or PayID. Until then customers don’t see where to pay.</p>

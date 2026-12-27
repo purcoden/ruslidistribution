@@ -78,11 +78,22 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   lets staff change the referrer. Referral rewards and multi-level plans are regulated in Australia: get legal advice before turning this on.
   To try it: `php artisan demo:referrals you@example.com` puts five demo friends under your web store account and lets them buy (local only; it turns
   referrals on in that shop).
+- **Card and online payments** (Settings → Card & online payments, separately for each company, nothing is offered until it is set up):
+  - *Square* for Visa, Mastercard, Apple Pay and Google Pay: online on Square's payment page, at the counter as **Scan to pay** (a QR code the
+    customer scans with their phone) or on a paired Square Terminal. Needs the access token of an application in the Square Developer Console.
+  - *PayPal*: customers pay on paypal.com. Needs the client ID and secret of a REST app.
+  - *Wise*: customers get your Wise payment link with the order number as reference. Wise has no public API for this, so staff record the payment.
+
+  Card numbers never reach this app, and keys are stored encrypted with `APP_KEY`. An order counts as paid only after Square or PayPal says so:
+  when the customer returns, and every minute by `payments:sync` (needs the scheduler). Goods wait until then; an unpaid order keeps its stock
+  reserved until staff cancel it. Refunds of Square and PayPal payments go back through them. Money that came in without a sale (say, for a
+  cancelled order) is listed on Sales → Payments with "Send back". Start in **Test** mode with sandbox keys; test mode is not offered when
+  `APP_ENV=production`.
 - **Refunds** (Settings → Web store → Refunds, on with 14 days by default): customers ask on their order page with a reason (or their own
   words under "Other"), the items and up to 3 photos of 5 MB; staff approve, decline or pay under Sales → Refunds, and can enter one from any invoiced order (phone, POS, guests). The "Refundable"
   switch on a product, the days and the conditions are about changing one's mind and are fixed on the order the day it is sold. Damaged, wrong or
   not-as-described goods can always be claimed, as Australian consumer law requires. Paying a refund issues credit notes, records the money out as
-  a negative payment (or keeps it as credit), can put the goods back in stock and settles points. It doesn't move money: pay the customer yourself.
+  a negative payment (or keeps it as credit), can put the goods back in stock and settles points. Square and PayPal payments go back by themselves; for other ways to pay, pay the customer yourself.
 - Promotions (Settings → Promotions): buy some and get some free or cheaper, a percentage off, or a fixed price for a number (3 for $10),
   for chosen products, categories or everything, with dates and a limit per order. They apply by themselves in the three web stores, on sales
   orders and at the counter. An item gets one promotion, the best for the customer, and a promo code then skips it. Customers put the free

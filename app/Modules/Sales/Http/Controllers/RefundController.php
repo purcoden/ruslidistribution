@@ -77,7 +77,8 @@ class RefundController extends Controller
                 ->filter(fn (array $l) => $l['left'] > 0)->sortBy(fn (array $l) => $l['asked'] > 0 ? 0 : 1)->values(),
             'canManage' => $request->user()->can('invoices.create'),
             'locations' => Location::query()->forCompany($this->context->id())->get(),
-            'methods' => Payment::METHODS + ($refund->customer_id && ! $refund->customer->isGuest() ? ['credit' => 'Keep as credit on their account'] : []),
+            'methods' => Refunds::methods($refund->order) + ($refund->customer_id && ! $refund->customer->isGuest() ? ['credit' => 'Keep as credit on their account'] : []),
+            'online' => Refunds::methods($refund->order) !== Payment::MANUAL,
             'paidWith' => Payment::query()->where('amount', '>', 0)->whereHas('allocations', fn ($q) => $q->whereIn('invoice_id', $invoices->modelKeys()))->latest('id')->value('method'),
         ]);
     }
@@ -114,7 +115,7 @@ class RefundController extends Controller
         $this->manage($request, $refund);
         $data = $request->validate([
             'quantities' => ['required', 'array'], 'quantities.*' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:999999'],
-            'method' => ['required', Rule::in([...array_keys(Payment::METHODS), ...($refund->customer_id && ! $refund->customer->isGuest() ? ['credit'] : [])])],
+            'method' => ['required', Rule::in([...array_keys(Refunds::methods($refund->order()->firstOrFail())), ...($refund->customer_id && ! $refund->customer->isGuest() ? ['credit'] : [])])],
             'restock' => ['nullable', 'boolean'], 'location_id' => ['nullable', 'required_if:restock,1', 'integer'], 'note' => ['nullable', 'string', 'max:500'],
         ], ['location_id.required_if' => 'Choose where the goods go back to.']);
         $location = ! empty($data['restock']) ? Location::query()->findOrFail($data['location_id']) : null;

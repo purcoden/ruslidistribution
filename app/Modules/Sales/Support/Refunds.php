@@ -17,6 +17,7 @@ use App\Modules\Sales\Models\PaymentAllocation;
 use App\Modules\Sales\Models\RefundRequest;
 use App\Modules\Sales\Models\RefundRequestLine;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Support\Gateways\GatewayException;
 use App\Support\Enums\ActivityEvent;
 use App\Support\Money;
 use Carbon\CarbonInterface;
@@ -31,7 +32,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class Refunds
 {
-    public function __construct(private readonly InvoiceService $invoices, private readonly ActivityLogger $logger, private readonly Notifier $notifier) {}
+    public function __construct(private readonly InvoiceService $invoices, private readonly ActivityLogger $logger, private readonly Notifier $notifier, private readonly OnlinePayments $online) {}
 
     /**
      * The shop's rules, as customers read them. Null: refunds aren't asked for online.
@@ -209,6 +210,23 @@ final class Refunds
         return $skipped;
     }
 
+    /**
+     * How a refund on this order can be paid, key => label. What came in through Square or PayPal can go back the same way.
+     *
+     * @return array<string, string>
+     */
+    public static function methods(SalesOrder $order): array
+    {
+        $back = [];
+        foreach (Payment::THROUGH_API as $provider => $label) {
+            if (($left = OnlinePayments::refundableFor($order, $provider)) > 0) {
+                $back[$provider] = "{$label}: sent back automatically, up to ".Money::format($left);
+            }
+        }
+
+        return $back + Payment::MANUAL;
+    }
+
     /** Money out is a payment below zero, so what the customer paid and what an invoice received stay right everywhere. */
     private function payOut(Company $company, RefundRequest $request, SalesOrder $order, Invoice $invoice, float $amount, string $method, User $user): void
     {
@@ -218,6 +236,14 @@ final class Refunds
         ]);
         PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $invoice->id, 'amount' => -$amount]);
         $invoice->decrement('amount_paid', $amount);
+        // Last, so that a refund the provider turns down leaves nothing behind here.
+        if (isset(Payment::THROUGH_API[$method])) {
+            try {
+                $this->online->refundOrder($order, $method, $amount, $request->number);
+            } catch (GatewayException $e) {
+                throw ValidationException::withMessages(['method' => $e->getMessage()]);
+            }
+        }
     }
 
     /** Points spent on goods that came back go back too. */

@@ -16,7 +16,13 @@ class Payment extends Model
 {
     use BelongsToCompany;
 
-    public const METHODS = ['bank_transfer' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque', 'card' => 'Card', 'payid' => 'PayID'];
+    /** What staff record themselves. */
+    public const MANUAL = ['bank_transfer' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque', 'card' => 'Card', 'payid' => 'PayID', 'wise' => 'Wise'];
+
+    /** Taken through a provider's API, which is also how they are refunded. */
+    public const THROUGH_API = ['square' => 'Card (Square)', 'paypal' => 'PayPal'];
+
+    public const METHODS = self::MANUAL + self::THROUGH_API;
 
     protected $guarded = [];
 

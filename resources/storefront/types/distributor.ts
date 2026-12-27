@@ -1,5 +1,6 @@
 import type { RefundPolicy } from '../../shared/Refunds';
 import type { OrderProgressData } from '../../shared/OrderProgress';
+import type { PayOption } from '../../shared/PayOptions';
 import type { Deal, DealHintInfo } from '../../shared/Deals';
 import type { PointsAccount, PointsRules, QuotedPoints } from '../../shared/Points';
 import type { RecentAddress, SavedAddress } from '../../shared/useShipTo';
@@ -64,6 +65,8 @@ export interface AuthUser {
   canManagePartners?: boolean;
   canSeeOrders?: boolean;
   maxDiscount?: number;
+  /** Card payments through Square at the counter. */
+  cardAtCounter?: { scan: boolean; terminal: boolean };
   canOverrideDiscount?: boolean;
   panelUrl?: string;
 }
@@ -129,7 +132,7 @@ export type PaymentMethod = string;
 /** Server keys: delivery, pickup. */
 export type DeliveryMethod = string;
 
-export type PosTender = 'cash' | 'card' | 'payid' | 'bank_transfer' | 'account';
+export type PosTender = 'cash' | 'card' | 'payid' | 'bank_transfer' | 'account' | 'scan' | 'terminal';
 
 export interface PriceTier {
   minQty: number;
@@ -266,7 +269,7 @@ export interface Order {
   invoiceNumber: string;
   paymentStatus: PaymentStatus;
   /** Still to be paid up front, and where to send it. "first" means the goods wait for it. */
-  payment?: { amount: number; first: boolean; details: { label: string; value: string }[] } | null;
+  payment?: { amount: number; first: boolean; details: { label: string; value: string }[]; options?: PayOption[] } | null;
   invoices: OrderInvoice[];
   receiptUrl?: string | null;
   adminUrl?: string | null;

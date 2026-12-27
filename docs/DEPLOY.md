@@ -104,6 +104,8 @@ Cron for the `www-data` user:
 
 Scheduled tasks live in `routes/console.php`.
 
+Card and PayPal payments (`payments:sync`, every minute) depend on the scheduler too: without it, a customer who closes the tab after paying leaves an order that looks unpaid. The server must reach `connect.squareup.com` and `api-m.paypal.com` over HTTPS. Keep `APP_KEY` when you move the site, or the saved payment keys have to be entered again.
+
 ## 6. Email
 
 - SMTP: fill in `MAIL_*` and test with `php artisan crm:mail-test you@example.com`. Add SPF and DKIM records to the sending domain's DNS so mail doesn't land in spam.

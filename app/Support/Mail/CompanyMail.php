@@ -24,7 +24,7 @@ abstract class CompanyMail extends Mailable
     public int $backoff = 120;
 
     /** Heading colour and logo per shop. */
-    private const LOOKS = [
+    public const LOOKS = [
         Shop::FOOD => ['colour' => '#3d7b1b', 'logo' => 'ana-food.png', 'width' => 126],
         Shop::FURNITURE => ['colour' => '#8a5530', 'logo' => 'ana-furniture.png', 'width' => 142],
         Shop::GROCERY => ['colour' => '#1a50b0', 'logo' => 'ana-shop.png', 'width' => 118],

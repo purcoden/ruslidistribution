@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Sales\Http\Controllers\CounterPaymentController;
 use App\Modules\Store\Http\Controllers\Api\AccountController;
 use App\Modules\Store\Http\Controllers\Api\AuthController;
 use App\Modules\Store\Http\Controllers\Api\CartController;
@@ -58,6 +59,9 @@ Route::prefix($path)->name('store.')->middleware(['web', 'store.company'])->grou
             Route::post('/quote', [StaffController::class, 'quote'])->middleware('throttle:240,1,staff-quote-')->name('quote');
             Route::post('/sell', [StaffController::class, 'sell'])->middleware('throttle:60,1,staff-sell-')->name('sell');
             Route::get('/orders', [StaffController::class, 'orders'])->name('orders');
+            Route::post('/card', [CounterPaymentController::class, 'store'])->middleware('throttle:60,1,staff-card-store-')->name('card.store');
+            Route::get('/card/{token}', [CounterPaymentController::class, 'show'])->middleware('throttle:240,1,staff-card-show-')->name('card.show');
+            Route::delete('/card/{token}', [CounterPaymentController::class, 'destroy'])->middleware('throttle:60,1,staff-card-destroy-')->name('card.destroy');
         });
     });
 });

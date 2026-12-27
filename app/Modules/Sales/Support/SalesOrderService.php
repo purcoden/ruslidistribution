@@ -10,6 +10,7 @@ use App\Modules\Customers\Models\CustomerAddress;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Inventory\Support\DocumentNumber;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Sales\Models\PaymentGateway;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderDestination;
@@ -27,6 +28,7 @@ final class SalesOrderService
     /** How a customer pays for a web order. "account" uses the customer's payment terms. */
     public const PAYMENT_METHODS = [
         'account' => 'On account', 'pay_now' => 'Pay now (0 days)', 'prepaid' => 'Pay before delivery',
+        'square' => 'Card (Visa, Mastercard)', 'paypal' => 'PayPal', 'wise' => 'Wise',
         'bank_transfer' => 'Bank transfer', 'payid' => 'PayID', 'cod' => 'Cash on delivery',
     ];
 
@@ -79,7 +81,7 @@ final class SalesOrderService
 
     /**
      * The ones staff switched on in Settings → Payment terms. Until they choose: everything, but no cash on delivery
-     * for wholesale.
+     * for wholesale. Card, PayPal and Wise join in when they are set up (Settings → Card & online payments).
      *
      * @return list<string>
      */
@@ -87,7 +89,7 @@ final class SalesOrderService
     {
         $choices = array_keys(self::webPaymentChoices($company));
 
-        return array_values(array_intersect($choices, $company->web_payment_methods ?? array_diff($choices, $company->isWholesale() ? ['cod'] : [])));
+        return [...array_intersect($choices, $company->web_payment_methods ?? array_diff($choices, $company->isWholesale() ? ['cod'] : [])), ...PaymentGateway::online($company)];
     }
 
     /**
@@ -102,7 +104,7 @@ final class SalesOrderService
         $term = $this->term($this->profile($company, $customer));
         $methods = array_intersect_key(self::PAYMENT_METHODS, array_flip(self::webPaymentMethods($company)));
         if ($term?->type === 'prepaid' && isset($methods['prepaid'])) {
-            return ['prepaid' => $methods['prepaid']];
+            return array_intersect_key($methods, ['prepaid' => true] + PaymentGateway::PROVIDERS);
         }
 
         $sameAsPayNow = isset($methods['pay_now']) && $term?->type === 'days' && $term->days === 0;
@@ -403,7 +405,7 @@ final class SalesOrderService
     /** Whether the goods wait for the money: chosen at checkout, or the customer's own term says so. */
     private function payFirst(?string $payment, CustomerProfile $profile): bool
     {
-        return $payment === 'prepaid' || (in_array($payment, [null, 'account'], true) && $this->term($profile)?->type === 'prepaid');
+        return $payment === 'prepaid' || isset(PaymentGateway::PROVIDERS[$payment]) || (in_array($payment, [null, 'account'], true) && $this->term($profile)?->type === 'prepaid');
     }
 
     private function term(CustomerProfile $profile): ?PaymentTerm

@@ -29,7 +29,7 @@
             <section class="grid gap-4 rounded-xl border border-line bg-white p-4 sm:grid-cols-2">
                 <x-field name="amount" label="Amount received ($)" type="number" min="0" step="0.01" inputmode="decimal" required x-model="amount" />
                 <x-field name="paid_on" label="Date received" type="date" required :value="today()->toDateString()" max="{{ today()->toDateString() }}" />
-                <x-select name="method" label="Method" :options="Payment::METHODS" value="bank_transfer" required />
+                <x-select name="method" label="Method" :options="Payment::MANUAL" value="bank_transfer" required />
                 <x-field name="reference" label="Reference" :value="$order?->number" maxlength="80" hint="Bank reference or cheque number." />
             </section>
 

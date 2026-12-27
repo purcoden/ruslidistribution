@@ -181,7 +181,7 @@ final class InvoiceService
      * @param  array{paid_on: string, method: string, amount: float|string, reference: ?string, notes: ?string}  $data
      * @param  array<int, float|string>|null  $allocations  invoice id => amount
      */
-    public function recordPayment(Company $company, Customer $customer, array $data, ?array $allocations, User $user, ?SalesOrder $order = null): Payment
+    public function recordPayment(Company $company, Customer $customer, array $data, ?array $allocations, ?User $user, ?SalesOrder $order = null): Payment
     {
         return DB::transaction(function () use ($company, $customer, $data, $allocations, $user, $order) {
             if ($order) {
@@ -219,7 +219,7 @@ final class InvoiceService
 
             $payment = Payment::query()->create([
                 'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'RC'), 'customer_id' => $customer->id, 'sales_order_id' => $order?->id, 'paid_on' => $data['paid_on'],
-                'method' => $data['method'], 'amount' => $amount, 'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'created_by' => $user->id,
+                'method' => $data['method'], 'amount' => $amount, 'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'created_by' => $user?->id,
             ]);
             foreach ($allocations as $invoiceId => $value) {
                 PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $invoiceId, 'amount' => $value]);
