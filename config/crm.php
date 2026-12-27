@@ -16,6 +16,9 @@ return [
         'password' => env('SEED_ADMIN_PASSWORD'),
     ],
 
+    // Password of the demo customers of OrderProgressSeeder (local only). Empty: a random one, shown after seeding.
+    'demo_password' => env('SEED_DEMO_PASSWORD'),
+
     /*
     |--------------------------------------------------------------------------
     | Activity log and notifications

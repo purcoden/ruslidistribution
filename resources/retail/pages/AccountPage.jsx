@@ -10,7 +10,7 @@ import { useShop } from '../lib/shop';
 import { AddressForm } from './CheckoutPage';
 import { OrderDestinations } from '../components/OrderDestinations';
 import { NewsCheckbox } from '../../shared/Deals';
-import { OrderProgress, useOrderUpdates } from '../../shared/OrderProgress';
+import { OrderProgress, isFollowed, useOrderUpdates } from '../../shared/OrderProgress';
 import { PointsCard } from '../../shared/Points';
 
 const TABS = [
@@ -112,9 +112,6 @@ function Orders() {
   if (!orders) return <Spinner label="Loading orders" />;
   if (!orders.length) return <EmptyState icon={Package} title="No orders yet" message="When you place an order, you can follow it here." action={<Button onClick={() => go('shop')}>Start shopping</Button>} />;
 
-  // Moving pictures for the newest few; the others show their steps.
-  const pictured = orders.filter((o) => o.progress && !o.progress.done).slice(0, 3);
-
   return (
     <section aria-label="My orders" className="space-y-3">
       <h2 className="hidden text-xl font-bold md:block">My orders</h2>
@@ -145,8 +142,8 @@ function Orders() {
               </div>
               <ChevronDown className={`size-5 shrink-0 text-muted transition ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
-            {order.progress && (expanded || !order.progress.done) ? (
-              <OrderProgress progress={order.progress} picture={expanded || pictured.includes(order)} className="px-4 pb-5 pt-1 md:px-5" />
+            {order.progress && (expanded || isFollowed(order.progress)) ? (
+              <OrderProgress progress={order.progress} className="px-4 pb-5 pt-1 md:px-5" />
             ) : null}
             {expanded ? (
               <div className="border-t border-line bg-cream/60 p-4 text-sm md:p-5">
