@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Heart, Search, UserRound } from 'lucide-react';
-import { HeaderLogo } from '../../shared/HeaderLogo';
+import { ShopLogo } from '../../shared/ShopLogo';
 import { assets } from '../lib/api';
 import { firstName } from '../lib/format';
 import { go } from '../lib/route';
@@ -17,7 +17,7 @@ const LINKS = [
 ];
 
 /** The shop's own logo, or the one set for the company with the name next to it. */
-export function Logo({ onClick }) {
+export function Logo({ onClick, light = false }) {
   const { shop } = useShop();
   const name = shop?.name ?? brand.name;
   return (
@@ -28,7 +28,7 @@ export function Logo({ onClick }) {
           <span className="truncate text-lg font-extrabold tracking-tight">{name}</span>
         </>
       ) : (
-        <HeaderLogo shop={SHOP_KEY} />
+        <ShopLogo shop={SHOP_KEY} light={light} />
       )}
     </a>
   );
