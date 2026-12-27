@@ -30,14 +30,14 @@ type BuyerTrack = 'retail' | 'wholesaler';
 
 const TRUST_METRICS = [
   {
-    value: '100% Own',
-    label: 'ANA Foods Signature Range',
-    detail: 'Every fish cracker, peppercorn, and shallot pouch carries our own brand & quality seal',
+    value: 'Open Shop',
+    label: 'Browse without an account',
+    detail: 'See every product, ingredient list and pack size before you sign in',
   },
   {
-    value: 'Bangka Craft',
-    label: 'Mackerel Getes & White Pepper',
-    detail: 'Made with 25% mackerel paste & pure Muntok-region white peppercorns',
+    value: 'Mix & Match',
+    label: 'From one carton',
+    detail: 'Put any products from any category together in one order',
   },
   {
     value: 'Trade Prices',
@@ -54,20 +54,20 @@ const TRUST_METRICS = [
 const RETAIL_SOLUTIONS = [
   {
     id: 'mixed-orders',
-    title: 'Mix & Match Our Signature Lines',
+    title: 'Mix & Match the Whole Range',
     description:
-      'Combine Bangka fish crackers (getes), white peppercorns, fried shallots, and dried shrimp chips in one online cart.',
-    metric: 'From 1 Carton · All 4 Categories',
+      'Combine products from every category in one online cart, and order as little as a single carton.',
+    metric: 'From 1 Carton · Every Category',
     ctaLabel: 'Browse Product Shop',
     action: 'catalogue' as const,
     icon: PackageCheck,
   },
   {
     id: 'fast-movers',
-    title: 'Customer Favourites',
+    title: 'An Easy First Order',
     description:
-      'Stock 120g & 250g Long & Fish Ball Getes pouches alongside everyday 200g Bawang Goreng & Keripik Kentang Ebi.',
-    metric: 'Retail-Ready Stand-Up Pouches',
+      'Start with a few featured products, then add new lines as your customers ask for them.',
+    metric: 'Featured Products',
     ctaLabel: 'Explore Categories',
     action: 'categories' as const,
     icon: TrendingUp,
@@ -109,7 +109,7 @@ const WHOLESALER_SOLUTIONS = [
     id: 'fleet-dispatch',
     title: 'Scheduled Delivery',
     description:
-      'Order white pepper master boxes and assorted cracker cartons online for scheduled delivery to your store.',
+      'Order full or mixed cartons online for scheduled delivery to your store.',
     metric: 'Delivery or Pick-Up',
     ctaLabel: 'Create Wholesaler Account',
     action: 'account' as const,
@@ -127,10 +127,10 @@ const WHOLESALER_SOLUTIONS = [
   },
   {
     id: 'bulk-allocation',
-    title: 'Foodservice & Bulk Pepper Support',
+    title: 'Foodservice & Bulk Supply',
     description:
-      'Supplying a restaurant, spice house, or regional grocery chain? Request recurring carton supply directly from Rusli Distributions.',
-    metric: 'Direct Importer Team',
+      'Supplying a restaurant, café, or grocery chain? Request recurring carton supply directly from Rusli Distributions.',
+    metric: 'Direct From Our Team',
     ctaLabel: 'Request Bulk Quote',
     action: 'enquiry' as const,
     icon: ClipboardCheck,
@@ -145,9 +145,9 @@ const LOGISTICS_PILLARS = [
     icon: Laptop,
   },
   {
-    title: 'Authentic Taste From Nature',
+    title: 'Clear Product Information',
     description:
-      'Prepared from genuine Bangka mackerel, single-origin white pepper, and crisp shallots with moisture-sealed packaging and clear allergen labelling.',
+      'Ingredients, allergens, origin and pack size are shown on each product page wherever we have them.',
     icon: ShieldCheck,
   },
   {
@@ -225,7 +225,7 @@ export const DistributorShowcaseSections: React.FC<
 
   return (
     <div className="space-y-8 sm:space-y-12 pt-4">
-      {/* 1. Own-Brand Craft & Supply Assurance */}
+      {/* 1. How the shop works */}
       <section
         aria-label="ANA Foods quality highlights"
         className="bg-white rounded-[24px] p-5 sm:p-8 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] space-y-6"
@@ -233,10 +233,10 @@ export const DistributorShowcaseSections: React.FC<
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#EFECE4] pb-5">
           <div className="space-y-1.5 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#3D7B1B]">
-              Authentic Taste From Nature
+              Good Food for Every Kitchen
             </p>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B3E1D] leading-snug">
-              Own-Brand Indonesian &amp; Bangka Specialties Direct to You
+              A Growing Range of Food, Direct to You
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#5D7064] max-w-md">
@@ -365,10 +365,10 @@ export const DistributorShowcaseSections: React.FC<
             Why Choose ANA Foods
           </p>
           <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B3E1D]">
-            Direct Brand Quality, Honest Ingredients &amp; Local NSW Dispatch
+            Clear Information, Your Own Prices &amp; Local NSW Dispatch
           </h2>
           <p className="text-xs sm:text-sm text-[#5D7064]">
-            Imported and distributed exclusively by Rusli Distributions Pty Ltd
+            Distributed by Rusli Distributions Pty Ltd
             with clear reseller and wholesale rates once signed in.
           </p>
         </div>
@@ -523,7 +523,7 @@ export const DistributorShowcaseSections: React.FC<
                         fullName: e.target.value,
                       }))
                     }
-                    placeholder="e.g. Daniel Hartono"
+                    placeholder="e.g. Alex Taylor"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E2DFD5] text-sm text-[#102A1C] placeholder:text-[#8A9990] focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                   />
                   {errors.fullName && (
@@ -550,7 +550,7 @@ export const DistributorShowcaseSections: React.FC<
                         businessName: e.target.value,
                       }))
                     }
-                    placeholder="e.g. Hornsby Asian Pantry"
+                    placeholder="e.g. Hornsby Pantry"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E2DFD5] text-sm text-[#102A1C] placeholder:text-[#8A9990] focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                   />
                   {errors.businessName && (
@@ -629,7 +629,7 @@ export const DistributorShowcaseSections: React.FC<
                   onChange={(e) =>
                     setFormState((prev) => ({ ...prev, notes: e.target.value }))
                   }
-                  placeholder="Tell us which ANA Foods lines you need (e.g. Fish Crackers, White Peppercorns, Fried Shallots) and your suburb..."
+                  placeholder="Tell us which ANA Foods lines you need and your suburb..."
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E2DFD5] text-sm text-[#102A1C] placeholder:text-[#8A9990] focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                 />
                 {errors.notes && (

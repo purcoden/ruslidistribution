@@ -495,14 +495,16 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   {product.netWeight}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] uppercase tracking-wider text-[#587846] font-semibold">
-                  Origin
-                </p>
-                <p className="font-semibold text-[#0B3E1D] mt-0.5">
-                  {product.origin ?? 'Indonesia'}
-                </p>
-              </div>
+              {product.origin && (
+                <div className="text-right">
+                  <p className="text-[10px] uppercase tracking-wider text-[#587846] font-semibold">
+                    Origin
+                  </p>
+                  <p className="font-semibold text-[#0B3E1D] mt-0.5">
+                    {product.origin}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 

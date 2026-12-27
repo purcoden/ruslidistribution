@@ -64,7 +64,7 @@ final class Tiers
         }
         $level = self::target($levels, $profile, self::reached($company, $customerId)[$customerId] ?? 0.0);
         if ($level) {
-            self::move($profile, $level);
+            self::move($company, $profile, $level);
             app(Notifier::class)->withPermission($company->id, 'pricing.update', 'Customer moved up a tier', "{$profile->customer->name} is now on {$level->name}.", 'user', route('customers.show', $profile->customer_id));
         }
     }
@@ -92,11 +92,30 @@ final class Tiers
             })->filter()->values();
     }
 
-    public static function move(CustomerProfile $profile, PriceLevel $level): void
+    public static function move(Company $company, CustomerProfile $profile, PriceLevel $level): void
     {
+        $before = $profile->price_level_id;
         $from = $profile->price_level_id ? PriceLevel::query()->whereKey($profile->price_level_id)->value('name') : 'base prices';
         $profile->forceFill(['price_level_id' => $level->id])->save();
         app(ActivityLogger::class)->log(ActivityEvent::CustomerPricingUpdated, "Moved {$profile->customer->name} ({$profile->code}) up from {$from} to {$level->name}.", [], null, null, $profile->company_id);
+        self::announce($company, $profile, $before);
+    }
+
+    /**
+     * Emails a customer whose level just changed, when it is a higher one. Coming from no level, the starting one is nothing to announce:
+     * every new customer has it.
+     */
+    public static function announce(Company $company, CustomerProfile $profile, ?int $before): void
+    {
+        if (! self::enabled($company) || ! $profile->price_level_id) {
+            return;
+        }
+        $levels = self::levels($company);
+        $level = $levels->firstWhere('id', $profile->price_level_id);
+        $from = $before ? self::rank($levels, $before) : self::rank($levels, $company->starting_level_id);
+        if ($level?->active && self::rank($levels, $level->id) > $from) {
+            CustomerMail::movedUp($company, $profile, $level);
+        }
     }
 
     /**

@@ -82,7 +82,7 @@
                         <strong class="block">{{ $waiting->count() }} {{ Str::plural('customer', $waiting->count()) }} can move up now</strong>
                         <span class="text-muted">{{ $waiting->take(3)->map(fn ($w) => $w['profile']->customer->name.' to '.$w['level']->name)->join(', ') }}{{ $waiting->count() > 3 ? ' and '.($waiting->count() - 3).' more' : '' }}.</span>
                     </p>
-                    <form method="POST" action="{{ route('settings.price-levels.move-up') }}" data-confirm-title="Move {{ $waiting->count() }} {{ Str::plural('customer', $waiting->count()) }} up?" data-confirm-message="Their new prices apply to their next orders." data-confirm-ok="Move up" data-loading-text="Moving…">
+                    <form method="POST" action="{{ route('settings.price-levels.move-up') }}" data-confirm-title="Move {{ $waiting->count() }} {{ Str::plural('customer', $waiting->count()) }} up?" data-confirm-message="Their new prices apply to their next orders.{{ \App\Support\Mail\EmailSettings::for($company)->on('tier') ? ' Customers who reached a higher level get an email.' : '' }}" data-confirm-ok="Move up" data-loading-text="Moving…">
                         @csrf
                         <button class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Move them up</button>
                     </form>

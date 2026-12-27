@@ -200,7 +200,7 @@ class CustomerEmailsTest extends TestCase
     {
         $this->asStaff();
         $this->get(route('settings.emails'))->assertOk()->assertSee('No mail server is set up yet')->assertSee(auth()->user()->email);
-        foreach (array_keys(EmailSettings::KINDS) as $kind) {
+        foreach (array_keys(EmailSettings::kinds($this->shop)) as $kind) {
             $this->get(route('settings.emails.preview', $kind))->assertOk()->assertSee('data:image/png', false)->assertSee($this->shop->name);
         }
         $this->get(route('settings.emails.preview', 'x'))->assertNotFound();

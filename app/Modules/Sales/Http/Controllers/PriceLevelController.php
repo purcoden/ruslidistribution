@@ -168,7 +168,7 @@ class PriceLevelController extends Controller
         abort_unless(Tiers::enabled($company), 404);
 
         $waiting = Tiers::waiting($company);
-        DB::transaction(fn () => $waiting->each(fn (array $row) => Tiers::move($row['profile'], $row['level'])));
+        DB::transaction(fn () => $waiting->each(fn (array $row) => Tiers::move($company, $row['profile'], $row['level'])));
 
         return to_route('settings.price-levels.index')->with('status', $waiting->count().' '.Str::plural('customer', $waiting->count()).' moved up.');
     }

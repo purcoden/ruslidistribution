@@ -15,6 +15,7 @@ final class EmailSettings
         'order' => ['Order received', 'To the customer, straight after an order in the web store, with how to pay.'],
         'invoice' => ['Invoice', 'To the customer when goods are sent, with the invoice as a PDF.'],
         'reminder' => ['Payment reminder', 'To the customer, for invoices that are due soon or overdue.'],
+        'tier' => ['Moved up a tier', 'To the customer, when they reach a higher price level or staff give them one.'],
         'products' => ['New products', 'To web store customers who agreed to news, once a day when there are new products.'],
         'stock' => ['Stock warning', 'To staff, when an item runs out, drops below its minimum or goes over its maximum.'],
     ];
@@ -31,6 +32,16 @@ final class EmailSettings
     public static function for(Company $company): self
     {
         return new self($company, ($company->email_settings ?? []) + self::DEFAULTS);
+    }
+
+    /**
+     * The emails this company can send. Only trade customers have tiers.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function kinds(Company $company): array
+    {
+        return $company->isWholesale() ? self::KINDS : array_diff_key(self::KINDS, ['tier' => true]);
     }
 
     public function on(string $kind): bool

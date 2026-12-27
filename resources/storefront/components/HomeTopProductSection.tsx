@@ -57,7 +57,7 @@ export const HomeTopProductSection: React.FC<HomeTopProductSectionProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 font-semibold text-white">
               <Star className="w-3.5 h-3.5 fill-[#A8D946] text-[#A8D946]" aria-hidden="true" />
-              {product.origin ?? product.category}
+              {product.origin ?? 'Top pick'}
             </span>
           </div>
 
@@ -78,7 +78,7 @@ export const HomeTopProductSection: React.FC<HomeTopProductSectionProps> = ({
           </button>
 
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-[#DCEAD2] px-4 py-3 bg-[#0E391D]/90 border-t border-white/10 tabular-nums">
-            <span>{product.origin ?? 'Bangka, Indonesia'}</span>
+            <span>{product.category}</span>
             <span className="font-mono text-[#A8D946]">SKU {product.sku}</span>
           </div>
         </div>
@@ -99,28 +99,18 @@ export const HomeTopProductSection: React.FC<HomeTopProductSectionProps> = ({
             </h2>
 
             <p className="text-sm sm:text-base text-[#DCEAD2] leading-relaxed max-w-2xl">
-              {product.description} Packed fresh in moisture-sealed pouches so
-              every elongated fish cracker keeps its light, crispy Bangka crunch
-              from our Hornsby depot straight to your shelves.
+              {product.description}
             </p>
           </div>
 
           {/* Highlight Metrics Strip */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 border-y border-white/15 py-4">
-            <div>
-              <p className="font-display text-lg sm:text-2xl font-bold text-[#A8D946] tabular-nums">
-                25% Fish
-              </p>
-              <p className="text-[11px] sm:text-xs text-[#DCEAD2]">
-                Real mackerel paste
-              </p>
-            </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 border-y border-white/15 py-4">
             <div>
               <p className="font-display text-lg sm:text-2xl font-bold text-white tabular-nums">
                 {product.packsPerCarton} Packs
               </p>
               <p className="text-[11px] sm:text-xs text-[#DCEAD2]">
-                120g sealed pouches / ctn
+                Per carton
               </p>
             </div>
             <div>

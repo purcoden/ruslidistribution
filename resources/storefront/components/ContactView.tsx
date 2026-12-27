@@ -77,7 +77,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
       width="max-w-5xl px-4 sm:px-6"
       eyebrow="Customer care & account support"
       title="Contact ANA Foods"
-      subtitle="Questions about ANA Foods fish crackers, Bangka white peppercorns, reseller pricing, or bulk carton availability? Reach Rusli Distributions Pty Ltd directly or send us an enquiry below."
+      subtitle="Questions about our products, reseller pricing, or bulk carton availability? Reach Rusli Distributions Pty Ltd directly or send us an enquiry below."
       onBack={onBackHome} backLabel="Back to home"
     />
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
@@ -196,7 +196,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                     onChange={(e) =>
                       setFormState((p) => ({ ...p, fullName: e.target.value }))
                     }
-                    placeholder="e.g. Daniel Hartono"
+                    placeholder="e.g. Alex Taylor"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E2DFD5] text-sm focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                   />
                   {errors.fullName && (
@@ -223,7 +223,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                         businessName: e.target.value,
                       }))
                     }
-                    placeholder="e.g. Berkah Mini Mart"
+                    placeholder="e.g. Corner Mini Mart"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E2DFD5] text-sm focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                   />
                   {errors.businessName && (
@@ -296,7 +296,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                   onChange={(e) =>
                     setFormState((p) => ({ ...p, notes: e.target.value }))
                   }
-                  placeholder="Tell us how we can help, your snack interests, or your delivery suburb..."
+                  placeholder="Tell us how we can help, the products you’re after, or your delivery suburb..."
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E2DFD5] text-sm focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                 />
                 {errors.notes && (

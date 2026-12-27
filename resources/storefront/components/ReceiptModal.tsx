@@ -95,7 +95,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <div className="flex items-center gap-3">
               <ShopLogo shop="food" size="h-14" />
               <div>
-                <p className="text-xs font-semibold text-[#0B3E1D]">Authentic Taste From Nature</p>
+                <p className="text-xs font-semibold text-[#0B3E1D]">Good Food for Every Kitchen</p>
                 <p className="text-xs text-[#5D7064]">
                   {[shop?.legalName, shop?.abn ? `ABN ${shop.abn}` : null].filter(Boolean).join(' · ')}
                 </p>
