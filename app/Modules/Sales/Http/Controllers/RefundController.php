@@ -53,9 +53,9 @@ class RefundController extends Controller
         abort_unless($request->user()->can('invoices.create'), 403);
         $order->abortUnlessInCurrentCompany();
         $data = $request->validate([
-            'reason' => ['required', Rule::in(array_keys(RefundRequest::REASONS))], 'details' => ['nullable', 'string', 'max:1000'],
+            'reason' => ['required', Rule::in(array_keys(RefundRequest::REASONS))], 'details' => ['nullable', 'required_if:reason,'.RefundRequest::OTHER, 'string', 'max:1000'],
             'quantities' => ['required', 'array'], 'quantities.*' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:999999'],
-        ]);
+        ], ['details.required_if' => 'Write down the reason.']);
         $refund = $this->refunds->ask($this->context->current(), $order, $data['quantities'], $data['reason'], $data['details'] ?? null, staff: $request->user());
 
         return to_route('sales.refunds.show', $refund)->with('status', "{$refund->number} is saved. Pay it when the goods are back, or straight away.");

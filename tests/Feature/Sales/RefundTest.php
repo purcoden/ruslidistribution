@@ -233,6 +233,23 @@ class RefundTest extends TestCase
         $this->deleteJson(route('grocery.api.refunds.destroy', [$order->id, $refund->id]))->assertJsonValidationErrors('refund');
     }
 
+    public function test_another_reason_is_explained_in_words_and_photos_are_at_most_5_mb(): void
+    {
+        $order = $this->delivered(daysAgo: 60);
+        $eggs = $this->line($order, $this->eggs);
+        $photo = fn (int $kb) => ['photos' => [UploadedFile::fake()->image('box.jpg', 40, 40)->size($kb)]];
+        $this->ask($order, [$eggs => 1], 'other', ['details' => ' '])->assertJsonValidationErrors(['details' => 'Tell us your reason.']);
+        $this->ask($order, [$eggs => 1], 'other', $photo(5121))->assertJsonValidationErrors(['photos.0' => '5 MB']);
+        $this->ask($order, [$eggs => 1], 'other', ['details' => 'Ordered twice'] + $photo(5120))->assertOk()
+            ->assertJsonPath('requests.0.reason', 'Other')->assertJsonPath('requests.0.details', 'Ordered twice');
+        $this->ask($order, [$eggs => 1], 'other', ['details' => 'No photo', 'photos' => []])->assertOk();
+
+        $refund = RefundRequest::query()->whereNotNull('photos')->sole();
+        $this->asStaff();
+        $this->get(route('sales.refunds.show', $refund))->assertOk()->assertSee('Other')->assertSee('Ordered twice');
+        $this->post(route('sales.refunds.store', $order), ['reason' => 'other', 'quantities' => [$this->line($order, $this->rice) => 1]])->assertSessionHasErrors('details');
+    }
+
     public function test_only_the_buyer_and_only_when_the_shop_takes_requests(): void
     {
         $this->getJson(route('grocery.api.refunds', 1))->assertUnauthorized();

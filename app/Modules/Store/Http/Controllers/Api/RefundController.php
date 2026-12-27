@@ -40,12 +40,12 @@ class RefundController extends Controller
             'quantities' => ['required', 'array', 'max:100'], 'quantities.*' => ['numeric', 'decimal:0,3', 'min:0', 'max:999999'],
             'details' => [$changedMind ? 'nullable' : 'required', 'string', 'max:1000'],
             'photos' => [$policy['photo'] && in_array($reason, RefundRequest::WITH_PHOTO, true) ? 'required' : 'nullable', 'array', 'max:3'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'agree' => $changedMind && $policy['conditions'] ? ['accepted'] : ['nullable'],
         ], [
-            'reason.*' => 'Choose a reason.', 'quantities.required' => 'Choose at least one item.', 'details.required' => 'Tell us what is wrong.',
+            'reason.*' => 'Choose a reason.', 'quantities.required' => 'Choose at least one item.', 'details.required' => $reason === RefundRequest::OTHER ? 'Tell us your reason.' : 'Tell us what is wrong.',
             'photos.required' => 'Add a photo of the item.', 'photos.max' => 'Up to 3 photos.', 'photos.*.image' => 'Photos must be JPG, PNG or WebP.', 'photos.*.mimes' => 'Photos must be JPG, PNG or WebP.',
-            'photos.*.max' => 'Each photo can be up to 8 MB.', 'agree.accepted' => 'Please confirm the conditions.',
+            'photos.*.uploaded' => 'Each photo can be up to 5 MB.', 'photos.*.max' => 'Each photo can be up to 5 MB.', 'agree.accepted' => 'Please confirm the conditions.',
         ]);
 
         $paths = array_map(fn ($photo) => $photo->store("refunds/{$this->context->id()}", 'local'), $request->file('photos', []));
@@ -82,7 +82,7 @@ class RefundController extends Controller
             ])->values() : [],
             'requests' => RefundRequest::query()->where('sales_order_id', $order->id)->with('lines.invoiceLine')->latest('id')->get()->map(fn (RefundRequest $r) => [
                 'id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'label' => self::LABELS[$r->status], 'reason' => $r->reasonLabel(), 'date' => $r->created_at->toDateString(),
-                'note' => $r->staff_note, 'credited' => (float) $r->credited, 'paidBack' => (float) $r->paid_back, 'method' => $r->method === 'credit' ? 'credit on your account' : mb_strtolower((string) $r->methodLabel()),
+                'details' => $r->details, 'note' => $r->staff_note, 'credited' => (float) $r->credited, 'paidBack' => (float) $r->paid_back, 'method' => $r->method === 'credit' ? 'credit on your account' : mb_strtolower((string) $r->methodLabel()),
                 'items' => $r->lines->map(fn ($l) => ['id' => $l->id, 'name' => $l->invoiceLine->description, 'quantity' => (float) $l->quantity])->values(),
             ]),
         ]);
