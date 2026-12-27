@@ -64,6 +64,9 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   for chosen products, categories or everything, with dates and a limit per order. They apply by themselves in the three web stores, on sales
   orders and at the counter. An item gets one promotion, the best for the customer, and a promo code then skips it. Customers put the free
   item in the cart too. A promotion may sell below cost: that needs no approval. Orders keep the promotions they were placed with.
+- Promotions, points, delivery rules and emails work the same in ANA Food, ANA Furniture and ANA Shop, each with its own settings (choose the company at
+  the top of the menu). An update starts ANA Furniture and ANA Shop with ANA Food's points and free delivery distance where nothing was set. The
+  delivery fee itself is never filled in: while it is empty, delivery is free.
 - Minimum and maximum stock (Stock → Min & max), per item and location, or for all items without limits at once. Staff get one email when an item runs
   out, drops below its minimum or goes over its maximum, and no second one until it gets worse or recovers. Reorder suggestions fill up to the maximum.
 - Emails in the classic WooCommerce layout, per company in Settings → Emails (switch each one off, preview it, send yourself an example): order
