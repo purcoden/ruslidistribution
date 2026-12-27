@@ -11,7 +11,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-5 pb-10 pt-12 md:grid-cols-12 md:px-6 md:pb-12">
         <div className="col-span-2 md:col-span-4">
           <div className="flex items-center gap-3">
-            <img src={assets.logo} alt="" className="h-14 w-auto rounded-xl" />
+            <img src={assets.logo} alt="" className="h-14 w-auto max-w-40 rounded-xl object-contain" />
             <div>
               <p className="text-lg font-bold text-white">{shop?.name ?? brand.name}</p>
               <p className="text-sm text-night-300">In store and online</p>
