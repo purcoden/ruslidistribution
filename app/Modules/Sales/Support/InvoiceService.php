@@ -47,7 +47,7 @@ final class InvoiceService
                 'invoice_date' => $date, 'due_date' => $term ? $term->dueDate($date)->toDateString() : $date->toDateString(),
                 'payment_term_name' => $order->payment_term_name, 'customer_name' => $order->customer?->name, 'customer_abn' => $order->customer?->abn,
                 'delivery_address' => $note->delivery_address, 'customer_reference' => $order->customer_reference, 'created_by' => $user->id,
-                'points_earn' => Points::enabled($company) ? $company->points_earn : 0,
+                'points_earn' => Points::enabled($company) ? $company->points_earn : 0, 'referral_shares' => Referrals::shares($company, $order->customer_id),
             ]);
 
             // Points and promotions off an order line go with the units: shipped_base already counts the ones on this note.

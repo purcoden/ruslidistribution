@@ -108,7 +108,7 @@ final class PosService
             $invoice = Invoice::query()->create([
                 'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'INV'), 'type' => 'invoice', 'customer_id' => $customer?->id, 'sales_order_id' => $order->id,
                 'channel' => 'pos', 'invoice_date' => today(), 'due_date' => $term ? $term->dueDate(today())->toDateString() : today(), 'payment_term_name' => $term?->name, 'customer_name' => $customer?->name, 'customer_abn' => $customer?->abn, 'created_by' => $user->id,
-                'points_earn' => $customer && Points::enabled($company) ? $company->points_earn : 0,
+                'points_earn' => $customer && Points::enabled($company) ? $company->points_earn : 0, 'referral_shares' => Referrals::shares($company, $customer?->id),
             ]);
             $this->invoices->fill($invoice, $company, $order->lines()->get()->map(fn ($l, $i) => [
                 'variant_id' => $l->variant_id, 'source_line_id' => null, 'sku' => $l->sku, 'description' => $l->description, 'unit_name' => $l->unit_name, 'unit_factor' => $l->unit_factor,

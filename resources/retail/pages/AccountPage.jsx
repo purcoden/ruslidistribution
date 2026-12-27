@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, Gift, Heart, KeyRound, LogOut, MapPin, Package, Plus, UserRound } from 'lucide-react';
+import { ChevronRight, Gift, Heart, KeyRound, LogOut, MapPin, Package, Plus, UserRound, Users } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
 import { PageHeader } from '../components/PageHeader';
 import { Button, EmptyState, Field, Spinner } from '../components/ui';
@@ -12,10 +12,12 @@ import { AddressForm } from './CheckoutPage';
 import { WishlistItems } from './WishlistPage';
 import { NewsCheckbox } from '../../shared/Deals';
 import { PointsPanel } from '../../shared/Points';
+import { ReferralPanel } from '../../shared/Referral';
 
 const TABS = [
   { id: 'orders', label: 'My orders', icon: Package },
   { id: 'points', label: 'My points', icon: Gift },
+  { id: 'referrals', label: 'Refer friends', icon: Users },
   { id: 'wishlist', label: 'Wishlist', icon: Heart },
   { id: 'addresses', label: 'Addresses', icon: MapPin },
   { id: 'details', label: 'Account details', icon: UserRound },
@@ -31,7 +33,7 @@ export function AccountPage({ tab }) {
   if (!customer) return null;
 
   const hasPoints = Boolean(customer.points && shop?.points);
-  const tabs = TABS.filter((t) => t.id !== 'points' || hasPoints);
+  const tabs = TABS.filter((t) => (t.id !== 'points' || hasPoints) && (t.id !== 'referrals' || shop?.referrals));
   const current = tabs.find((t) => t.id === tab);
   const counts = { points: customer.points?.balance, wishlist: wishlist.length };
 
@@ -75,6 +77,7 @@ export function AccountPage({ tab }) {
           <div className={current ? '' : 'hidden md:block'}>
             {(current?.id ?? 'orders') === 'orders' ? <Orders /> : null}
             {current?.id === 'points' ? <div className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6"><PointsPanel account={customer.points} rules={shop.points} money={money} /></div> : null}
+            {current?.id === 'referrals' ? <div className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6"><ReferralPanel load={() => api('/account/referrals')} rules={shop.points} money={money} /></div> : null}
             {current?.id === 'wishlist' ? (
               <section aria-label="Wishlist">
                 <h2 className="mb-3 hidden text-xl font-bold md:block">Wishlist</h2>

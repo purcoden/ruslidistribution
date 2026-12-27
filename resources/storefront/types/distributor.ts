@@ -84,6 +84,8 @@ export interface ShopInfo {
   /** "Free delivery within 25 km of … or with 5 or more cartons". */
   freeDelivery: string | null;
   points: PointsRules | null;
+  /** Points per $1 for each level of people a customer brings in. */
+  referrals: number[] | null;
   deliveryMethods: { id: string; label: string }[];
   promo: FeaturedPromo | null;
   /** Promotions that apply without a code. */

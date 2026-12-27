@@ -18,6 +18,7 @@ import {
   Truck,
   UserCheck,
   UserCog,
+  Users,
 } from 'lucide-react';
 import friedShallotsImg from '../assets/images/fried_shallots.jpg';
 import {
@@ -27,7 +28,7 @@ import {
   Order,
   Product,
 } from '../types/distributor';
-import { ApiError, urls } from '../lib/api';
+import { ApiError, api, urls } from '../lib/api';
 import {
   formatCurrency,
   validateForgotPasswordForm,
@@ -37,6 +38,7 @@ import {
 import { useShop } from '../lib/shop';
 import { NewsCheckbox } from '../../shared/Deals';
 import { PointsPanel, WelcomePoints } from '../../shared/Points';
+import { ReferralField, ReferralPanel, forgetReferral, savedReferral } from '../../shared/Referral';
 import { TierCard } from './TierCard';
 import { PageHeader } from './PageHeader';
 
@@ -44,6 +46,7 @@ type WooAccountTab =
   | 'dashboard'
   | 'orders'
   | 'points'
+  | 'referrals'
   | 'wishlist'
   | 'downloads'
   | 'addresses'
@@ -62,6 +65,7 @@ export interface RegisterInput {
   password: string;
   password_confirmation: string;
   news: boolean;
+  referral: string | null;
 }
 
 export interface AddressInput {
@@ -101,7 +105,7 @@ interface AuthAccountViewProps {
   wishlistPanel: React.ReactNode;
 }
 
-const ACCOUNT_TABS: WooAccountTab[] = ['dashboard', 'orders', 'points', 'wishlist', 'downloads', 'addresses', 'details'];
+const ACCOUNT_TABS: WooAccountTab[] = ['dashboard', 'orders', 'points', 'referrals', 'wishlist', 'downloads', 'addresses', 'details'];
 const toTab = (tab: string | null): WooAccountTab => (ACCOUNT_TABS.includes(tab as WooAccountTab) ? (tab as WooAccountTab) : 'dashboard');
 
 const AU_STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
@@ -139,7 +143,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   wishlistPanel,
 }) => {
   const shop = useShop();
-  const [authMode, setAuthMode] = useState<AuthMode>(resetLink ? 'reset' : 'login');
+  const [authMode, setAuthMode] = useState<AuthMode>(resetLink ? 'reset' : tab === 'register' ? 'register' : 'login');
   const [busy, setBusy] = useState(false);
   const [registeredMessage, setRegisteredMessage] = useState('');
   const [resetPassword, setResetPassword] = useState('');
@@ -199,6 +203,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
   const [regNews, setRegNews] = useState(false);
+  const [regReferral, setRegReferral] = useState(savedReferral);
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
 
   // Forgot password state
@@ -376,7 +381,10 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
         password: regPassword,
         password_confirmation: regConfirm,
         news: regNews,
+        referral: regReferral || null,
       });
+      forgetReferral();
+      setRegReferral('');
       setRegErrors({});
       setRegPassword('');
       setRegConfirm('');
@@ -448,6 +456,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
       ...(currentUser.points && shop?.points
         ? [{ id: 'points' as const, label: 'My points', icon: <Gift className="w-4 h-4" aria-hidden="true" />, count: currentUser.points.balance }]
         : []),
+      ...(shop?.referrals ? [{ id: 'referrals' as const, label: 'Refer friends', icon: <Users className="w-4 h-4" aria-hidden="true" /> }] : []),
       {
         id: 'wishlist',
         label: 'Wishlist',
@@ -699,6 +708,10 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
 
             {accountTab === 'points' && currentUser.points && shop?.points && (
               <PointsPanel account={currentUser.points} rules={shop.points} money={formatCurrency} titleClass="font-display text-lg font-bold text-[#0B3E1D]" />
+            )}
+
+            {accountTab === 'referrals' && shop?.referrals && shop.points && (
+              <ReferralPanel load={() => api('/account/referrals')} rules={shop.points} money={formatCurrency} titleClass="font-display text-lg font-bold text-[#0B3E1D]" />
             )}
 
             {accountTab === 'wishlist' && wishlistPanel}
@@ -1699,6 +1712,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                 </div>
               </div>
 
+              {shop?.referrals && <ReferralField value={regReferral} onChange={setRegReferral} error={regErrors.referral} />}
               <NewsCheckbox checked={regNews} onChange={setRegNews} />
 
               {regErrors.form && <p className="text-xs text-[#DC2626]">{regErrors.form}</p>}

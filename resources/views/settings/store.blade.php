@@ -85,5 +85,56 @@
             <p class="p-5 text-sm">{{ $company->points_per_dollar ? "{$company->points_per_dollar} points take $1 off. New accounts get {$company->points_signup}, and every $1 spent earns ".(float) $company->points_earn.'.' : 'This store has no points.' }}</p>
         @endif
     </section>
+
+    @php
+        $rates = \App\Modules\Sales\Support\Referrals::rates($company);
+        $levels = range(1, \App\Modules\Sales\Support\Referrals::MAX_LEVELS);
+    @endphp
+    <section class="rounded-xl border border-line bg-white" aria-labelledby="referrals-title">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="referrals-title" class="font-semibold">Referrals</h2>
+            <p class="text-sm text-muted">Customers share a code. When someone who joined with it buys and pays, the referrer gets points, every time. With more levels, the person who referred the referrer gets points too, and so on.</p>
+        </div>
+        @if ($canUpdate)
+            <form method="POST" action="{{ route('settings.store.referrals') }}" class="grid gap-5 p-5" data-no-confirm data-loading-text="Saving…" data-error-title="Check the referrals"
+                  x-data="{ rates: @js(array_map(fn ($l) => (string) old('level_'.$l, $rates[$l - 1] ?? ''), $levels)), worth: @js((int) $company->points_per_dollar), own: @js((float) $company->points_earn),
+                            points(i) { return Math.floor((Number(this.rates[i]) || 0) * 100 + 0.0001) }, dollars(n) { return '$' + (n / this.worth).toFixed(2) },
+                            get total() { return this.rates.reduce((sum, r, i) => sum + this.points(i), 0) } }">
+                @csrf @method('PUT')
+                <div>
+                    <label class="flex min-h-11 items-center justify-between gap-4 text-sm font-medium">
+                        Give points for referrals
+                        <input type="checkbox" name="referrals_on" value="1" class="switch" @checked(old('_token') ? old('referrals_on') : $company->referrals_on)>
+                    </label>
+                    @error('referrals_on')<p class="text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+                </div>
+                <fieldset>
+                    <legend class="text-sm font-semibold">Points per $1 spent</legend>
+                    <p class="mt-1 text-sm text-muted">Leave a level empty to stop there. One level is a plain refer-a-friend.</p>
+                    <div class="mt-3 divide-y divide-line border-y border-line">
+                        @foreach ($levels as $i => $level)
+                            <div class="grid grid-cols-[1fr_6rem] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[1fr_7rem_12rem]">
+                                <label for="level_{{ $level }}" class="text-sm"><span class="font-medium">Level {{ $level }}</span> <span class="block text-xs text-muted">{{ ['Referred the buyer', 'Referred level 1', 'Referred level 2', 'Referred level 3', 'Referred level 4'][$i] }}</span></label>
+                                <input id="level_{{ $level }}" name="level_{{ $level }}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" x-model="rates[{{ $i }}]" value="{{ old('level_'.$level, $rates[$i] ?? '') }}" class="h-11 rounded-lg border bg-white px-3 text-right text-base tabular-nums @error('level_'.$level) border-red-500 @else border-line @enderror focus:border-brand-600 focus:ring-0">
+                                @if ($company->points_per_dollar)<p class="col-span-2 text-sm tabular-nums text-muted sm:col-span-1 sm:text-right" x-show="points({{ $i }})" x-text="`$100 order: ${points({{ $i }})} points (${dollars(points({{ $i }}))})`"></p>@endif
+                                @error('level_'.$level)<p class="col-span-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+                            </div>
+                        @endforeach
+                    </div>
+                    @if ($company->points_per_dollar)
+                        <p class="mt-3 text-sm">On a $100 order the referrers get <strong x-text="dollars(total)"></strong> in points together, on top of <span x-text="dollars(own * 100)"></span> for the buyer.</p>
+                    @endif
+                </fieldset>
+                <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
+                    <li>Points arrive when the invoice is paid in full, and go back when goods are returned.</li>
+                    <li>Joining is free and signing people up earns nothing by itself. New rates count for new invoices.</li>
+                    <li>Australian law limits referral rewards and bans pyramid schemes. Have a lawyer check your levels and wording before you turn this on for real customers.</li>
+                </ul>
+                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save referrals</button></div>
+            </form>
+        @else
+            <p class="p-5 text-sm">{{ $company->referrals_on && $rates ? 'On. Points per $1, from level 1: '.implode(' / ', $rates).'.' : 'Off.' }}</p>
+        @endif
+    </section>
 </div>
 @endsection

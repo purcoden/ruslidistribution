@@ -61,6 +61,8 @@ class Company extends Model
             'points_per_dollar' => 'integer',
             'points_min_redeem' => 'integer',
             'points_max_percent' => 'integer',
+            'referrals_on' => 'boolean',
+            'referral_levels' => 'array',
         ];
     }
 

@@ -10,6 +10,7 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\CustomerPrice;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Support\Points;
+use App\Modules\Sales\Support\Referrals;
 use App\Modules\Sales\Support\Tiers;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
@@ -181,6 +182,11 @@ class CustomerController extends Controller
             'points' => $request->user()->can('pricing.view') && (Points::enabled($this->context->current()) || $profile->pointEntries()->exists()) ? [
                 'balance' => Points::balance($profile), 'worth' => Points::worth($this->context->current(), Points::balance($profile)),
                 'entries' => $profile->pointEntries()->with(['order:id,number', 'creator:id,name'])->limit(10)->get(),
+            ] : null,
+            'referrals' => $request->user()->can('pricing.view') && ! $customer->isGuest() && (Referrals::enabled($this->context->current()) || $profile->referred_by_id || $profile->referrals()->exists()) ? [
+                'by' => $profile->referrer()->with('customer')->first(),
+                'levels' => Referrals::network($this->context->current(), $profile),
+                'friends' => Referrals::friends($profile, 20),
             ] : null,
             'pricing' => $request->user()->can('pricing.view') ? [
                 'next' => Tiers::next($this->context->current(), $profile),

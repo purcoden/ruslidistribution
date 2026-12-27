@@ -9,6 +9,7 @@ use App\Modules\Sales\Models\Promotion;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\DeliveryRules;
 use App\Modules\Sales\Support\Points;
+use App\Modules\Sales\Support\Referrals;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Modules\Store\Support\PageHeaders;
 use App\Modules\Store\Support\Shop;
@@ -74,6 +75,8 @@ class SessionController extends Controller
                     'signup' => $company->points_signup, 'perDollar' => $company->points_per_dollar, 'minRedeem' => $company->points_min_redeem, 'maxPercent' => $company->points_max_percent,
                     'signupWorth' => Points::worth($company, $company->points_signup),
                 ] : null,
+                // Points per $1 for each level of people a customer brings in. Null: no referrals here.
+                'referrals' => Referrals::enabled($company) ? Referrals::rates($company) : null,
                 'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $retail && $id === 'pickup' ? 'Pick up from our store' : $label])->values(),
                 'retail' => $retail,
                 // Ways to pay without an account. None: people have to sign in to order.
