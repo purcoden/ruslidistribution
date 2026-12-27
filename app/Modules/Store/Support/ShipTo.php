@@ -4,6 +4,7 @@ namespace App\Modules\Store\Support;
 
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAddress;
+use App\Modules\Sales\Models\SalesOrderDestination;
 use App\Support\Enums\AustralianState;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -93,6 +94,26 @@ final class ShipTo
                 'suburb' => trim($to['suburb']), 'state' => $to['state'], 'postcode' => $to['postcode'], 'instructions' => $to['instructions'] ?? null,
             ];
         }, $destinations);
+    }
+
+    /**
+     * Where this customer's earlier orders went, latest first, without the addresses they have saved.
+     *
+     * @return list<array<string, string>>
+     */
+    public static function recent(Customer $customer, int $companyId, int $limit = 5): array
+    {
+        $key = fn (SalesOrderDestination|CustomerAddress $a) => mb_strtolower(implode('|', [$a->recipient ?: $customer->name, $a->address_line, $a->postcode]));
+        $saved = $customer->addresses->map($key)->all();
+
+        return SalesOrderDestination::query()
+            ->whereHas('order', fn ($order) => $order->where('company_id', $companyId)->where('customer_id', $customer->id))
+            ->orderByDesc('sales_order_id')->orderBy('sort')->limit(50)->get()
+            ->unique($key)->reject(fn ($a) => in_array($key($a), $saved, true))->take($limit)
+            ->map(fn ($a) => [
+                'recipient' => $a->recipient, 'phone' => (string) $a->phone, 'email' => (string) $a->email, 'address' => $a->address_line,
+                'suburb' => $a->suburb, 'state' => $a->state, 'postcode' => $a->postcode, 'instructions' => (string) $a->instructions,
+            ])->values()->all();
     }
 
     /**

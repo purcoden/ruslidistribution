@@ -42,8 +42,8 @@ export function ReviewSheet({ open, onClose, product = null }) {
   };
 
   return (
-    <Sheet id="review-title" title={product ? 'Review this product' : 'Review a product'} subtitle="Our team reads every review before it appears on the shop." onClose={onClose} focus="textarea">
-      <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
+    <Sheet id="review-title" title={product ? 'Review this product' : 'Review a product'} subtitle="Our team reads every review before it appears on the shop." icon={Star} onClose={onClose} focus="textarea" footer={<Button type="submit" form="review-form" loading={busy} className="w-full">Send review</Button>}>
+      <form id="review-form" onSubmit={submit} className="space-y-4" noValidate>
         <fieldset>
           <legend className="mb-1.5 text-sm font-semibold">Your rating</legend>
           <div className="flex items-center gap-3">
@@ -77,7 +77,6 @@ export function ReviewSheet({ open, onClose, product = null }) {
         <Field label="Your review" textarea rows={4} maxLength={600} value={quote} onChange={(e) => setQuote(e.target.value)} error={errors.quote} hint={`${quote.length}/600 · How is it, and how did delivery go?`} placeholder="It arrived on time and…" required />
         <Field label="Suburb or city (optional)" maxLength={80} value={location} onChange={(e) => setLocation(e.target.value)} error={errors.location} placeholder="e.g. Hornsby NSW" />
         <p className="text-xs text-muted">We show your first name and last initial.</p>
-        <Button type="submit" loading={busy} className="w-full">Send review</Button>
       </form>
     </Sheet>
   );

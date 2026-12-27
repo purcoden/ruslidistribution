@@ -206,6 +206,7 @@ final class StorefrontPresenter
             'overdue' => $credit['overdue'],
             'paymentMethods' => collect(self::paymentMethods($orders, $company, $profile))->map(fn ($label, $key) => ['id' => $key, 'label' => $label])->values()->all(),
             'addresses' => $customer->addresses->map(fn ($a) => self::address($a, $customer))->values()->all(),
+            'recentAddresses' => ShipTo::recent($customer, $company->id),
         ];
     }
 

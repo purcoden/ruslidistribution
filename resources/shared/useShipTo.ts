@@ -60,6 +60,8 @@ interface Person {
   phone?: string;
   email?: string;
   addresses?: SavedAddress[];
+  /** Where earlier orders went, when not saved. Latest first. */
+  recentAddresses?: Omit<NewAddress, 'save'>[];
 }
 
 const count = (items: Picks) => Object.values(items).reduce((sum, q) => sum + q, 0);
@@ -133,17 +135,18 @@ export function stateOf(postcode: string): string | null {
 
 export function useShipTo(person: Person, lines: CartLine[]) {
   const saved = person.addresses ?? [];
-  const [typed, setTyped] = useState<Record<string, NewAddress>>({});
+  const recent = person.recentAddresses ?? [];
+  const [typed, setTyped] = useState<Record<string, NewAddress>>(() => Object.fromEntries(recent.map((a, i) => [`used-${i + 1}`, { ...a, save: false }])));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [plan, setPlan] = useState<Delivery[]>(() => {
     const first = saved.find((a) => a.default) ?? saved[0];
-    return [{ place: first ? `saved-${first.id}` : null, items: {} }];
+    return [{ place: first ? `saved-${first.id}` : recent.length ? 'used-1' : null, items: {} }];
   });
 
   const places = useMemo<Place[]>(
     () => [
       ...saved.map((a) => ({ id: `saved-${a.id}`, title: a.recipient, tag: a.label !== a.recipient ? a.label : '', line: a.line, phone: a.phone, email: a.email, typed: null })),
-      ...Object.entries(typed).map(([id, a]) => ({ id, title: a.recipient, tag: '', line: `${a.address}, ${a.suburb} ${a.state} ${a.postcode}`, phone: a.phone, email: a.email, typed: a })),
+      ...Object.entries(typed).map(([id, a]) => ({ id, title: a.recipient, tag: id.startsWith('used-') ? 'Used before' : '', line: `${a.address}, ${a.suburb} ${a.state} ${a.postcode}`, phone: a.phone, email: a.email, typed: a })),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [person.addresses, typed]
