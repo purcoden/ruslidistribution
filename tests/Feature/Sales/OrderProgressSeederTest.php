@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Inventory\Models\StockLevel;
 use App\Modules\Sales\Models\Invoice;
@@ -76,6 +77,21 @@ class OrderProgressSeederTest extends TestCase
         $this->seed(OrderProgressSeeder::class);
         $this->assertSame(31, SalesOrder::query()->count());
         $this->assertNotInstanceOf(MailFake::class, Mail::getFacadeRoot(), 'Mail works again afterwards.');
+    }
+
+    public function test_orders_can_go_to_your_own_account(): void
+    {
+        $shop = $this->company('SHOP');
+        $customer = Customer::query()->create(['type' => 'individual', 'name' => 'Sam', 'email' => 'sam@example.com']);
+        $customer->profiles()->create(['company_id' => $shop->id, 'code' => 'C00001', 'status' => 'active']);
+        $account = CustomerAccount::query()->create(['company_id' => $shop->id, 'customer_id' => $customer->id, 'name' => 'Sam', 'email' => 'sam@example.com', 'password' => 'correct-horse-9', 'status' => 'active'])->fresh();
+
+        $this->artisan('demo:orders', ['email' => ['nobody@example.com', 'sam@example.com']])->expectsOutputToContain('nobody@example.com');
+        $this->assertSame(0, SalesOrder::query()->count());
+
+        $this->artisan('demo:orders', ['email' => ['Sam@example.com']])->assertSuccessful();
+        $this->assertSame([8, 8], [SalesOrder::query()->where('customer_id', $customer->id)->count(), SalesOrder::query()->count()]);
+        $this->assertSame([$account->password, 1], [$account->fresh()->password, CustomerAccount::query()->count()]);
     }
 
     public function test_it_adds_nothing_outside_local_or_without_stock(): void
