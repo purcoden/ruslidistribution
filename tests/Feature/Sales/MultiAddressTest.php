@@ -159,6 +159,29 @@ class MultiAddressTest extends TestCase
         $this->assertFalse($saved[1]['default']);
     }
 
+    public function test_checkout_offers_addresses_of_earlier_orders_that_are_not_saved(): void
+    {
+        $account = $this->open('SHOP');
+        $lee = ['recipient' => 'Lee Ma', 'address' => '4 New St'] + self::KIM;
+        $recent = fn () => $this->getJson(route('grocery.api.session'))->json('customer.recentAddresses');
+        $this->assertSame([], $recent());
+
+        foreach ([[$this->home($account), self::KIM], [self::KIM, $lee], [$this->home($account), self::KIM]] as $to) {
+            $this->postJson(route('grocery.api.checkout'), $this->checkout([$this->item($this->a, 1, 0), $this->item($this->b, 1, 1)], $to))->assertOk();
+        }
+        $this->assertSame(['Kim Ng', 'Lee Ma'], array_column($recent(), 'recipient'), 'Latest first, once each, without the saved address.');
+        $this->assertSame(self::KIM, array_intersect_key($recent()[0], self::KIM));
+
+        $this->postJson(route('grocery.api.checkout'), $this->checkout([$this->item($this->a, 1, 0)], [['save' => true] + self::KIM]))->assertOk();
+        $this->actingAs($account->fresh(), 'customer');
+        $this->assertSame(['Lee Ma'], array_column($recent(), 'recipient'));
+
+        $other = Customer::query()->create(['type' => 'individual', 'name' => 'Ana Roe', 'phone' => '0400 555 555']);
+        $other->profiles()->create(['company_id' => $account->company_id, 'code' => 'C2', 'status' => 'active']);
+        $this->flushSession()->actingAs(CustomerAccount::query()->create(['company_id' => $account->company_id, 'customer_id' => $other->id, 'name' => 'Ana', 'email' => 'ana@example.test', 'password' => 'correct-horse-9', 'status' => 'active'])->fresh(), 'customer');
+        $this->assertSame([], $recent(), 'Nobody sees another customer’s addresses.');
+    }
+
     public function test_staff_dispatch_each_address_on_its_own_with_its_own_invoice(): void
     {
         $account = $this->open('FOOD');

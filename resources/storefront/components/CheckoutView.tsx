@@ -68,7 +68,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       }),
     [items, products]
   );
-  const ship = useShipTo({ name: currentUser.storeName, phone: currentUser.phone, email: currentUser.email, addresses: currentUser.addresses }, lines);
+  const ship = useShipTo({ name: currentUser.storeName, phone: currentUser.phone, email: currentUser.email, addresses: currentUser.addresses, recentAddresses: currentUser.recentAddresses }, lines);
   const [extras, setExtras] = useState<Extras>({ phone: currentUser.phone ?? '', date: '', notes: '', reference: '' });
   const [deliveryMethod, setDeliveryMethod] = useState('delivery');
   const [paymentMethod, setPaymentMethod] = useState(payments[0]?.id ?? 'bank_transfer');

@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Check, ChevronRight, MapPin, Minus, Plus, Split } from 'lucide-react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Check, ChevronRight, House, MapPin, MapPinPlus, Minus, PackageOpen, Plus, Split } from 'lucide-react';
 import { AddressFields } from './AddressFields';
 import { Sheet } from './Sheet';
 import { checkAddress, MAX_ADDRESSES, type AddressErrors, type NewAddress, type Picks, type Place, type ShipTo } from './useShipTo';
@@ -163,14 +163,23 @@ function AddressSheet({ ship, items, open, setOpen, freeOver }: AddressSheetProp
       close();
     };
     return (
-      <Sheet id="ship-sheet" step="items" title={adding ? 'Which items?' : 'Change items'} subtitle={adding ? `Choose what goes to another address. The rest stays with ${main?.title}.` : `Choose what goes to ${ship.placeOf(ship.deliveries[open.delivery!].place)?.title}.`} onClose={close}>
-        <ul className="mt-4 divide-y divide-line">
+      <Sheet
+        id="ship-sheet"
+        step="items"
+        icon={PackageOpen}
+        title={adding ? 'Which items?' : 'Change items'}
+        subtitle={adding ? `Step 1 of 2 · The rest stays with ${main?.title}` : `Going to ${ship.placeOf(ship.deliveries[open.delivery!].place)?.title}`}
+        onClose={close}
+        footer={
+          <>
+            {adding ? <p className="mb-3 text-[13px] text-muted">Each address has its own delivery fee and invoice.{freeOver ? ` Delivery is free for an address with ${freeOver} or more.` : ''}</p> : null}
+            <button type="button" disabled={!chosen} onClick={next} className={PRIMARY}>{!chosen ? 'Choose an item' : adding ? `Next: address for ${plural(chosen, 'item')}` : 'Save'}</button>
+          </>
+        }
+      >
+        <ul className="-my-3 divide-y divide-line">
           {items.map((item) => <PickRow key={item.key} ship={ship} item={item} delivery={open.delivery} value={picks[item.key] ?? 0} onChange={(q) => setPicks((prev) => ({ ...prev, [item.key]: q }))} />)}
         </ul>
-        <div className="sticky bottom-0 -mx-5 mt-2 bg-white px-5 pt-3 md:-mx-7 md:px-7">
-          {adding ? <p className="mb-3 text-[13px] text-muted">Each address has its own delivery fee and invoice.{freeOver ? ` Delivery is free for an address with ${freeOver} or more.` : ''}</p> : null}
-          <button type="button" disabled={!chosen} onClick={next} className={PRIMARY}>{!chosen ? 'Choose an item' : adding ? `Next: address for ${plural(chosen, 'item')}` : 'Save'}</button>
-        </div>
       </Sheet>
     );
   }
@@ -181,8 +190,8 @@ function AddressSheet({ ship, items, open, setOpen, freeOver }: AddressSheetProp
     const current = open.delivery === null ? null : ship.deliveries[open.delivery].place;
     const options = ship.places.filter((p) => open.delivery !== null || p.id !== main?.id);
     return (
-      <Sheet id="ship-sheet" step="address" title="Deliver to" subtitle={open.delivery === null ? `Where should ${total(open.picks) === 1 ? 'this item' : `these ${total(open.picks)} items`} go?` : undefined} onClose={close} onBack={back}>
-        <ul className="mt-4 space-y-2.5">
+      <Sheet id="ship-sheet" step="address" icon={MapPin} title="Deliver to" subtitle={open.delivery === null ? `Step 2 of 2 · ${plural(total(open.picks), 'item')} to send` : 'Choose an address or add a new one'} onClose={close} onBack={back}>
+        <ul className="space-y-2.5">
           {options.map((place) => (
             <li key={place.id} className={`flex items-stretch rounded-2xl ring-1 transition ${place.id === current ? 'bg-brand-50 ring-brand-600' : 'ring-line hover:ring-brand-300'}`}>
               <button type="button" onClick={() => use(place.id)} aria-current={place.id === current || undefined} className="flex min-w-0 flex-1 items-start gap-3 rounded-2xl p-4 text-left">
@@ -202,7 +211,7 @@ function AddressSheet({ ship, items, open, setOpen, freeOver }: AddressSheetProp
     );
   }
 
-  return <AddressForm ship={ship} typed={open.typed} own={!main} onClose={close} onBack={ship.places.some((p) => open.delivery !== null || p.id !== main?.id) ? () => setOpen({ step: 'address', delivery: open.delivery, picks: open.picks }) : back} onSaved={use} />;
+  return <AddressForm ship={ship} typed={open.typed} own={!main} items={open.delivery === null ? total(open.picks) : 0} onClose={close} onBack={ship.places.some((p) => open.delivery !== null || p.id !== main?.id) ? () => setOpen({ step: 'address', delivery: open.delivery, picks: open.picks }) : back} onSaved={use} />;
 }
 
 /** Tick an item; with more than one of it, say how many. */
@@ -232,10 +241,11 @@ function PickRow({ ship, item, delivery, value, onChange }: { ship: ShipTo; item
   );
 }
 
-function AddressForm({ ship, typed, own, onClose, onBack, onSaved }: { ship: ShipTo; typed?: Place; own: boolean; onClose: () => void; onBack?: () => void; onSaved: (place: string) => void }) {
+function AddressForm({ ship, typed, own, items, onClose, onBack, onSaved }: { ship: ShipTo; typed?: Place; own: boolean; items: number; onClose: () => void; onBack?: () => void; onSaved: (place: string) => void }) {
   const { name = '', phone = '', email = '' } = own ? ship.person : {};
   const [values, setValues] = useState<NewAddress>(typed?.typed ?? { recipient: name, phone, email, address: '', suburb: '', state: 'NSW', postcode: '', instructions: '', save: own });
   const [errors, setErrors] = useState<AddressErrors>({});
+  const formId = useId();
 
   const change = (patch: Partial<NewAddress>) => {
     setValues((prev) => ({ ...prev, ...patch }));
@@ -252,16 +262,23 @@ function AddressForm({ ship, typed, own, onClose, onBack, onSaved }: { ship: Shi
   };
 
   return (
-    <Sheet id="ship-sheet" step="form" focus={own ? undefined : 'input'} title={typed ? 'Edit address' : own ? 'Delivery address' : 'New address'} onClose={onClose} onBack={onBack}>
-      <form onSubmit={submit} noValidate className="mt-5">
+    <Sheet
+      id="ship-sheet"
+      step="form"
+      icon={own ? House : MapPinPlus}
+      focus={own ? undefined : 'input'}
+      title={typed ? 'Edit address' : own ? 'Delivery address' : 'New address'}
+      subtitle={items ? `Step 2 of 2 · ${plural(items, 'item')} to send` : own ? 'Yours, or the person you’re sending it to' : 'Where we bring the order'}
+      onClose={onClose}
+      onBack={onBack}
+      footer={<button type="submit" form={formId} className={PRIMARY}>Deliver here</button>}
+    >
+      <form id={formId} onSubmit={submit} noValidate>
         <AddressFields values={values} errors={errors} onChange={change} own={own} />
-        <label className="mt-2 flex min-h-11 items-center gap-3 text-sm font-medium">
+        <label className="mt-5 flex min-h-12 items-center gap-3 rounded-xl bg-cream px-4 text-sm font-medium">
           <input type="checkbox" checked={values.save} onChange={(e) => change({ save: e.target.checked })} className="size-5 accent-brand-700" />
-          Save for next time
+          Save to my address book
         </label>
-        <div className="sticky bottom-0 -mx-5 bg-white px-5 pt-3 md:-mx-7 md:px-7">
-          <button type="submit" className={PRIMARY}>Deliver here</button>
-        </div>
       </form>
     </Sheet>
   );
