@@ -63,17 +63,21 @@ class AccountController extends Controller
         $account = $this->account($request);
         $data = $request->validate([
             'label' => ['nullable', 'string', 'max:40'],
+            'recipient' => ['nullable', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
+            'email' => ['nullable', 'email', 'max:190'],
             'address' => ['required', 'string', 'max:190'],
             'suburb' => ['required', 'string', 'max:80'],
             'state' => ['required', Rule::enum(AustralianState::class)],
             'postcode' => ['required', 'digits:4'],
         ]);
         $address = $account->customer->addresses()->create([
-            'company_id' => $this->context->id(), 'label' => $data['label'] ?: 'Delivery', 'recipient' => $account->customer->name, 'phone' => $account->customer->phone,
+            'company_id' => $this->context->id(), 'label' => ($data['label'] ?? null) ?: 'Delivery',
+            'recipient' => ($data['recipient'] ?? null) ?: $account->customer->name, 'phone' => ($data['phone'] ?? null) ?: $account->customer->phone, 'email' => $data['email'] ?? null,
             'address_line' => $data['address'], 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => false,
         ]);
 
-        return response()->json(['id' => $address->id, 'label' => $address->label, 'line' => $address->oneLine(), 'default' => false]);
+        return response()->json(StorefrontPresenter::address($address, $account->customer));
     }
 
     public function favorites(Request $request): JsonResponse
@@ -96,7 +100,7 @@ class AccountController extends Controller
         $profile = $this->profile($request);
         $tier = StorefrontPresenter::tier($profile);
         $orders = SalesOrder::query()->forCurrentCompany()->where('customer_id', $profile->customer_id)
-            ->with(['lines', 'customer', 'deliveryNotes'])->latest('id')->limit(100)->get();
+            ->with(['lines', 'destinations', 'customer', 'deliveryNotes'])->latest('id')->limit(100)->get();
         $invoices = Invoice::query()->forCurrentCompany()->where('customer_id', $profile->customer_id)->where('type', 'invoice')
             ->whereIn('sales_order_id', $orders->modelKeys())->get()->groupBy('sales_order_id');
 

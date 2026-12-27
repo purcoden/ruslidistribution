@@ -1,3 +1,5 @@
+import type { SavedAddress } from '../../shared/useShipTo';
+
 export type AppView =
   | 'home'
   | 'categories'
@@ -46,12 +48,7 @@ export interface AuthUser {
   panelUrl?: string;
 }
 
-export interface CustomerAddress {
-  id: number;
-  label: string;
-  line: string;
-  default: boolean;
-}
+export type CustomerAddress = SavedAddress;
 
 export interface ShopInfo {
   name: string;
@@ -170,6 +167,8 @@ export interface CartItem {
   productId: string;
   unit: WholesaleUnit;
   quantity: number;
+  /** At checkout: position of the address it goes to. */
+  destination?: number;
 }
 
 export interface HeldOrder {
@@ -190,6 +189,18 @@ export interface OrderLineItem {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  destinationId?: number | null;
+}
+
+export interface OrderDestination {
+  id: number;
+  recipient: string;
+  phone: string;
+  email: string;
+  line: string;
+  instructions: string | null;
+  shippingFee: number;
+  status: string | null;
 }
 
 export interface OrderInvoice {
@@ -215,6 +226,7 @@ export interface Order {
   storeName: string;
   customerPhone: string;
   deliveryAddress: string;
+  destinations?: OrderDestination[];
   customerTier: CustomerTier;
   items: OrderLineItem[];
   subtotal: number;
@@ -289,6 +301,8 @@ export interface QuoteLine {
 export interface Quote {
   lines: QuoteLine[];
   totals: CartTotals;
+  /** Goods and delivery fee per address of the checkout, by position. */
+  deliveries?: { destination: number; goods: number; fee: number }[];
   promo: PromoResult | null;
   refuse?: string | null;
   needsApproval?: boolean;

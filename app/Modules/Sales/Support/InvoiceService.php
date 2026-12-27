@@ -46,7 +46,7 @@ final class InvoiceService
                 'customer_id' => $order->customer_id, 'sales_order_id' => $order->id, 'delivery_note_id' => $note->id, 'channel' => $order->channel,
                 'invoice_date' => $date, 'due_date' => $term ? $term->dueDate($date)->toDateString() : $date->toDateString(),
                 'payment_term_name' => $order->payment_term_name, 'customer_name' => $order->customer?->name, 'customer_abn' => $order->customer?->abn,
-                'delivery_address' => $order->delivery_address, 'customer_reference' => $order->customer_reference, 'created_by' => $user->id,
+                'delivery_address' => $note->delivery_address, 'customer_reference' => $order->customer_reference, 'created_by' => $user->id,
             ]);
 
             $lines = $note->lines->map(function ($l, $i) use ($order) {
@@ -57,11 +57,13 @@ final class InvoiceService
                     'unit_price' => (float) $orderLine->unit_price, 'tax_rate' => (float) $orderLine->tax_rate, 'unit_cost' => (float) $l->unit_cost, 'sort' => $i];
             })->all();
 
-            // The delivery fee goes on the order's first invoice.
-            $firstInvoice = ! Invoice::query()->where('sales_order_id', $order->id)->where('type', 'invoice')->whereKeyNot($invoice->id)->exists();
-            if ($firstInvoice && (float) $order->delivery_fee > 0) {
-                $rate = (float) $order->delivery_gst > 0 ? CheckoutPricer::gstRate($company) : 0.0;
-                $price = $company->prices_include_gst ? (float) $order->delivery_fee + (float) $order->delivery_gst : (float) $order->delivery_fee;
+            // The delivery fee goes on the first invoice for its address (of the order, when it has a single one).
+            $charge = $note->destination ?? $order;
+            $firstInvoice = ! Invoice::query()->where('sales_order_id', $order->id)->where('type', 'invoice')->whereKeyNot($invoice->id)
+                ->when($note->destination_id, fn ($q, $id) => $q->whereIn('delivery_note_id', DeliveryNote::query()->select('id')->where('destination_id', $id)))->exists();
+            if ($firstInvoice && (float) $charge->delivery_fee > 0) {
+                $rate = (float) $charge->delivery_gst > 0 ? CheckoutPricer::gstRate($company) : 0.0;
+                $price = $company->prices_include_gst ? (float) $charge->delivery_fee + (float) $charge->delivery_gst : (float) $charge->delivery_fee;
                 $lines[] = ['variant_id' => null, 'source_line_id' => null, 'sku' => 'DELIVERY', 'description' => 'Delivery', 'unit_name' => 'each', 'unit_factor' => 1,
                     'quantity' => 1.0, 'quantity_base' => 1.0, 'unit_price' => round($price, 2), 'tax_rate' => $rate, 'unit_cost' => 0.0, 'sort' => count($lines)];
             }

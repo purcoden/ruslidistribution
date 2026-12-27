@@ -44,6 +44,12 @@ class SalesOrder extends Model
         return $this->hasMany(SalesOrderLine::class)->orderBy('sort');
     }
 
+    /** Where the goods go when the order was taken with one or more recipients. */
+    public function destinations(): HasMany
+    {
+        return $this->hasMany(SalesOrderDestination::class)->orderBy('sort');
+    }
+
     public function deliveryNotes(): HasMany
     {
         return $this->hasMany(DeliveryNote::class);

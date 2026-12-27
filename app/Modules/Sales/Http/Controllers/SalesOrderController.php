@@ -14,6 +14,7 @@ use App\Modules\Sales\Support\CreditCheck;
 use App\Modules\Sales\Support\PriceLines;
 use App\Modules\Sales\Support\SalesOrderService;
 use App\Support\CompanyContext;
+use App\Support\Enums\AustralianState;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -71,7 +72,7 @@ class SalesOrderController extends Controller
     public function show(Request $request, SalesOrder $order): View
     {
         abort_unless($request->user()->can('orders.view'), 403);
-        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id', 'customer', 'creator:id,name', 'decider:id,name']);
+        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name']);
         $user = $request->user();
 
         return view('sales.orders.show', [
@@ -90,7 +91,7 @@ class SalesOrderController extends Controller
     public function edit(Request $request, SalesOrder $order): View
     {
         abort_unless($request->user()->can('orders.update'), 403);
-        $order->abortUnlessInCurrentCompany()->load(['lines.variant.product.units', 'customer']);
+        $order->abortUnlessInCurrentCompany()->load(['lines.variant.product.units', 'destinations', 'customer']);
         abort_unless($order->isEditable(), 403);
 
         $availability = Availability::for($order->company_id, $order->lines->pluck('variant_id')->all(), $order->id);
@@ -100,7 +101,7 @@ class SalesOrderController extends Controller
             'preset' => $this->customerJson($order->customer, $order),
             'lines' => $order->lines->map(fn ($l) => PriceLines::item($l->variant) + [
                 'unit_id' => $l->unit_id ? (string) $l->unit_id : '', 'quantity' => (float) $l->quantity, 'price' => (float) $l->unit_price,
-                'edited' => $l->price_source === 'manual', 'available' => $availability[$l->variant_id]['available'], 'note' => '',
+                'destination' => $l->destination_id, 'edited' => $l->price_source === 'manual', 'available' => $availability[$l->variant_id]['available'], 'note' => '',
             ])->values()->all(),
         ]);
     }
@@ -109,7 +110,7 @@ class SalesOrderController extends Controller
     {
         abort_unless($request->user()->can('orders.update'), 403);
         $order->abortUnlessInCurrentCompany();
-        [$data, $lines] = $this->validated($request);
+        [$data, $lines] = $this->validated($request, $order->destinations()->exists());
         $order = $this->service->save($this->context->current(), $order, $data, $lines, $request->user());
 
         return $this->after($order, 'changed');
@@ -208,7 +209,7 @@ class SalesOrderController extends Controller
     public function pdf(Request $request, SalesOrder $order)
     {
         abort_unless($request->user()->can('orders.view'), 403);
-        $order->abortUnlessInCurrentCompany()->load(['lines', 'customer', 'creator:id,name']);
+        $order->abortUnlessInCurrentCompany()->load(['lines', 'destinations', 'customer', 'creator:id,name']);
 
         return Pdf::loadView('sales.orders.pdf', ['order' => $order, 'company' => $this->context->current()])->setPaper('a4')
             ->stream("Order {$order->number}.pdf");
@@ -217,7 +218,7 @@ class SalesOrderController extends Controller
     /**
      * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>}
      */
-    private function validated(Request $request): array
+    private function validated(Request $request, bool $hasDestinations = false): array
     {
         $data = $request->validate([
             'customer_id' => ['required', 'integer'],
@@ -231,7 +232,21 @@ class SalesOrderController extends Controller
             'lines.*.unit_id' => ['nullable', 'integer'],
             'lines.*.quantity' => ['required', 'numeric', 'decimal:0,3', 'gt:0', 'max:999999'],
             'lines.*.price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999'],
-        ], [
+        ] + ($hasDestinations ? [
+            'lines.*.destination' => ['required', 'integer', 'min:0'],
+            'destinations' => ['required', 'array', 'list', 'min:1', 'max:20'],
+            'destinations.*.recipient' => ['required', 'string', 'max:120'],
+            'destinations.*.phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +()\-]+$/'],
+            'destinations.*.email' => ['nullable', 'email', 'max:190'],
+            'destinations.*.address_line' => ['required', 'string', 'max:190'],
+            'destinations.*.suburb' => ['required', 'string', 'max:100'],
+            'destinations.*.state' => ['required', Rule::enum(AustralianState::class)],
+            'destinations.*.postcode' => ['required', 'digits:4'],
+            'destinations.*.instructions' => ['nullable', 'string', 'max:255'],
+        ] : []), [
+            'destinations.*.recipient.required' => 'Who receives the delivery?',
+            'destinations.*.address_line.required' => 'Please enter the street address.',
+            'destinations.*.postcode.digits' => 'An Australian postcode has 4 digits.',
             'customer_id.required' => 'Choose a customer.',
             'delivery_date.after_or_equal' => 'The delivery date can’t be in the past.',
             'lines.required' => 'Add at least one item.',
@@ -246,7 +261,7 @@ class SalesOrderController extends Controller
         return [[
             'customer' => $customer, 'address_id' => $data['address_id'] ?? null, 'delivery_date' => $data['delivery_date'] ?? null,
             'delivery_instructions' => $data['delivery_instructions'] ?? null, 'customer_reference' => $data['customer_reference'] ?? null, 'notes' => $data['notes'] ?? null,
-        ], $data['lines']];
+        ] + ($hasDestinations ? ['destinations' => $data['destinations']] : []), $data['lines']];
     }
 
     private function after(SalesOrder $order, string $verb): RedirectResponse

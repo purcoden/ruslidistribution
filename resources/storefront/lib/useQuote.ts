@@ -28,7 +28,7 @@ export function clearQuotes() {
  */
 export function useQuote(path: '/quote' | '/staff/quote', items: CartItem[], extra: Record<string, unknown> = {}, enabled = true) {
   const body = useMemo(
-    () => ({ items: items.map(({ productId, unit, quantity }) => ({ productId, unit, quantity })), ...extra }),
+    () => ({ items: items.map(({ productId, unit, quantity, destination }) => ({ productId, unit, quantity, destination })), ...extra }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [JSON.stringify(items), JSON.stringify(extra)]
   );

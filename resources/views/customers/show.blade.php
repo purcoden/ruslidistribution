@@ -84,7 +84,7 @@
                     @foreach ($addresses as $address)
                         <x-mobile-card :href="$canUpdate ? route('customers.addresses.edit', [$customer, $address]) : null" :title="$address->label ?: $address->recipient"
                                        :subtitle="$address->oneLine()" :status="$address->is_default ? 'Default' : null" tone="info"
-                                       :meta="[$address->label ? $address->recipient : null, $address->phone, $address->instructions]">
+                                       :meta="[$address->label ? $address->recipient : null, $address->phone, $address->email, $address->instructions]">
                             @if ($canUpdate)
                                 <x-slot:more>
                                     <x-action-sheet.item :href="route('customers.addresses.edit', [$customer, $address])">Edit</x-action-sheet.item>

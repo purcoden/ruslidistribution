@@ -20,12 +20,14 @@ final class CartLines
             'items.*.productId' => ['required', 'integer'],
             'items.*.unit' => ['required', 'in:pack,carton'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:100000'],
+            // Which address of the checkout the item goes to, by position. Left out: the first.
+            'items.*.destination' => ['nullable', 'integer', 'min:0', 'max:'.(ShipTo::MAX - 1)],
         ];
     }
 
     /**
      * @param  list<array{productId: int|string, unit: string, quantity: float|int|string}>  $items
-     * @return list<array{variant_id: int, unit_id: int, quantity: float}>
+     * @return list<array{variant_id: int, unit_id: int, quantity: float, destination: int}>
      */
     public static function toOrderLines(int $companyId, array $items): array
     {
@@ -39,7 +41,7 @@ final class CartLines
             }
             [$pack, $carton] = StorefrontPresenter::units($variant);
 
-            return ['variant_id' => $variant->id, 'unit_id' => ($item['unit'] === 'carton' ? $carton : $pack)->id, 'quantity' => (float) $item['quantity']];
+            return ['variant_id' => $variant->id, 'unit_id' => ($item['unit'] === 'carton' ? $carton : $pack)->id, 'quantity' => (float) $item['quantity'], 'destination' => (int) ($item['destination'] ?? 0)];
         })->all();
     }
 
@@ -63,7 +65,7 @@ final class CartLines
             $lines[] = [
                 'productId' => (string) $line['variant_id'], 'unit' => $item['unit'], 'quantity' => (float) $line['quantity'],
                 'unitPrice' => (float) $line['list_price'], 'paidUnitPrice' => (float) $line['unit_price'], 'lineTotal' => $undiscounted,
-                'priceNote' => $line['price_note'], 'available' => $line['available'] ?? null,
+                'destination' => $line['destination'], 'priceNote' => $line['price_note'], 'available' => $line['available'] ?? null,
             ];
         }
         $before = round($before, 2);
@@ -86,6 +88,8 @@ final class CartLines
                 'shippingFee' => (float) ($priced['delivery_fee'] ?? 0),
                 'grandTotal' => (float) $priced['total'],
             ],
+            // Goods and delivery fee (before GST) per address.
+            'deliveries' => collect($priced['deliveries'] ?? [])->map(fn ($d, $i) => ['destination' => $i, 'goods' => $d['goods'], 'fee' => $d['fee']])->values()->all(),
             'promo' => isset($priced['promo']) && $priced['promo'] ? collect($priced['promo'])->except('model')->all() + ['discountAmount' => $discount] : null,
         ];
     }

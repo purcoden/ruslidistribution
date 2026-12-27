@@ -211,11 +211,12 @@ class StoreTest extends TestCase
         $this->actingAs($account, 'customer');
         $address = CustomerAddress::query()->where('customer_id', $account->customer_id)->firstOrFail();
 
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod']))->assertJsonValidationErrors('address');
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'nope', 'addressId' => $address->id]))->assertJsonValidationErrors('paymentMethod');
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod']))->assertJsonValidationErrors('destinations');
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'nope', 'destinations' => [['addressId' => $address->id]]]))->assertJsonValidationErrors('paymentMethod');
 
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod', 'address' => '9 Other St, Ryde NSW 2112']))->assertOk();
-        $this->assertSame('9 Other St, Ryde NSW 2112', SalesOrder::query()->value('delivery_address'));
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod', 'destinations' => [
+            ['recipient' => 'Kim', 'phone' => '0400 222 333', 'address' => '9 Other St', 'suburb' => 'Ryde', 'state' => 'NSW', 'postcode' => '2112']]]))->assertOk();
+        $this->assertSame('Kim · 9 Other St, Ryde NSW 2112', SalesOrder::query()->value('delivery_address'));
     }
 
     public function test_customer_cannot_see_or_use_anothers_data(): void
@@ -224,7 +225,7 @@ class StoreTest extends TestCase
         $b = $this->activeAccount('b@other.test', '53004085616');
         $this->actingAs($a, 'customer');
         $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod',
-            'addressId' => CustomerAddress::query()->where('customer_id', $b->customer_id)->value('id')]))->assertJsonValidationErrors('addressId');
+            'destinations' => [['addressId' => CustomerAddress::query()->where('customer_id', $b->customer_id)->value('id')]]]))->assertJsonValidationErrors('destinations.0.addressId');
         $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'pickup', 'paymentMethod' => 'cod']))->assertOk();
         $order = SalesOrder::query()->firstOrFail();
 

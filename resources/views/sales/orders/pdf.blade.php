@@ -43,7 +43,7 @@
             @if ($order->customer_reference)<br>Your PO {{ $order->customer_reference }}@endif
         </td>
         <td class="box" style="border:0;padding:0">
-            <span class="muted">Deliver to</span><br>{{ $order->delivery_address ?? 'To be confirmed' }}
+            <span class="muted">Deliver to</span><br>@if ($order->destinations->count() > 1){{ $order->destinations->count() }} addresses, listed below @elseif ($to = $order->destinations->first())<strong>{{ $to->recipient }}</strong><br>{{ $to->oneLine() }}@if ($to->contact())<br>{{ $to->contact() }}@endif @else{{ $order->delivery_method === 'pickup' ? 'Pick-up' : ($order->delivery_address ?? 'To be confirmed') }}@endif
             @if ($order->delivery_instructions)<br><span class="muted">{{ $order->delivery_instructions }}</span>@endif
             <br><span class="muted">Delivery date:</span> {{ $order->delivery_date?->format('d/m/Y') ?? 'To be confirmed' }}
             @if ($order->payment_term_name)<br><span class="muted">Payment terms:</span> {{ $order->payment_term_name }}@endif
@@ -54,7 +54,12 @@
 <table>
     <thead><tr><th>Item</th><th class="r">Qty</th><th>Unit</th><th class="r">Price</th><th class="r">Total</th></tr></thead>
     <tbody>
-    @foreach ($order->lines as $line)
+    @foreach ($order->lines->sortBy(fn ($l) => [$order->destinations->search(fn ($d) => $d->id === $l->destination_id), $l->sort]) as $line)
+        @if ($order->destinations->count() > 1 && ($loop->first || $line->destination_id !== $at))
+            @php($to = $order->destinations->firstWhere('id', $line->destination_id))
+            <tr><td colspan="5" style="background:#f3f4f6"><strong>{{ $to->recipient }}</strong> · {{ $to->oneLine() }}@if ($to->contact())<br><span class="muted">{{ $to->contact() }}</span>@endif</td></tr>
+        @endif
+        @php($at = $line->destination_id)
         <tr>
             <td>{{ $line->description }}<br><span class="muted">{{ $line->sku }}</span></td>
             <td class="r">{{ StockLedger::qty($line->quantity) }}</td>

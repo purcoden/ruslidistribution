@@ -44,7 +44,7 @@
         <div><dt class="text-muted">Payment terms</dt><dd class="font-medium">{{ $order->payment_term_name ?? '—' }}</dd></div>
         @if ($order->payment_method)<div><dt class="text-muted">Customer pays by</dt><dd class="font-medium">{{ \App\Modules\Sales\Support\SalesOrderService::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method }}</dd></div>@endif
         <div><dt class="text-muted">Customer’s PO</dt><dd class="font-medium">{{ $order->customer_reference ?? '—' }}</dd></div>
-        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">{{ $order->delivery_method === 'pickup' ? 'Pick-up from the warehouse' : ($order->delivery_address ?? 'No address (collect or add later)') }}@if ($order->delivery_instructions)<span class="block font-normal text-muted">{{ $order->delivery_instructions }}</span>@endif</dd></div>
+        <div class="col-span-2 sm:col-span-3"><dt class="text-muted">Deliver to</dt><dd class="font-medium">@if ($order->destinations->count() > 1){{ $order->destinations->count() }} addresses, listed with their items below @else{{ $order->delivery_method === 'pickup' ? 'Pick-up from the warehouse' : ($order->delivery_address ?? 'No address (collect or add later)') }}@if ($order->destinations->first()?->contact())<span class="block font-normal text-muted">{{ $order->destinations->first()->contact() }}</span>@endif @if ($order->destinations->first()?->instructions)<span class="block font-normal text-muted">{{ $order->destinations->first()->instructions }}</span>@endif @endif @if ($order->delivery_instructions)<span class="block font-normal text-muted">{{ $order->delivery_instructions }}</span>@endif</dd></div>
         <div><dt class="text-muted">Taken by</dt><dd class="font-medium">{{ $order->creator?->name ?? '—' }}</dd></div>
         @if ($order->notes)<div class="col-span-2"><dt class="text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $order->notes }}</dd></div>@endif
     </dl>
@@ -55,7 +55,20 @@
             <span class="text-xs text-muted">Prices {{ $activeCompany->gst_registered ? ($activeCompany->prices_include_gst ? 'incl. GST' : 'excl. GST') : '(no GST)' }}</span>
         </div>
         <ul class="divide-y divide-line">
-            @foreach ($order->lines as $line)
+            @foreach ($order->lines->sortBy(fn ($l) => [$order->destinations->search(fn ($d) => $d->id === $l->destination_id), $l->sort]) as $line)
+                @if ($order->destinations->count() > 1 && ($loop->first || $line->destination_id !== $at))
+                    @php($to = $order->destinations->firstWhere('id', $line->destination_id))
+                    <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 bg-canvas px-4 py-3 text-sm">
+                        <div class="min-w-0">
+                            <p class="font-semibold">{{ $to->recipient }}</p>
+                            <p>{{ $to->oneLine() }}</p>
+                            @if ($to->contact())<p class="text-muted">{{ $to->contact() }}</p>@endif
+                            @if ($to->instructions)<p class="text-muted">{{ $to->instructions }}</p>@endif
+                        </div>
+                        <p class="text-muted">{{ (float) $to->delivery_fee > 0 ? 'Delivery '.Money::format($to->delivery_fee) : 'Free delivery' }}</p>
+                    </li>
+                @endif
+                @php($at = $line->destination_id)
                 <li class="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:gap-4">
                     <div class="min-w-0">
                         <p class="truncate font-semibold">{{ $line->description }}</p>

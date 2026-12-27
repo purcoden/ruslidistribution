@@ -544,11 +544,10 @@ export default function App() {
   const handleSubmitOnlineOrder = async (payload: CheckoutPayload) => {
     const { order } = await api<{ order: Order }>('/checkout', {
       body: {
-        items: onlineCart.map(({ productId, unit, quantity }) => ({ productId: Number(productId), unit, quantity })),
+        items: payload.items,
         deliveryMethod: payload.deliveryMethod,
         paymentMethod: payload.paymentMethod,
-        addressId: payload.addressId,
-        address: payload.address || null,
+        destinations: payload.destinations,
         phone: payload.phone || null,
         deliveryDate: payload.deliveryDate || null,
         reference: payload.reference || null,

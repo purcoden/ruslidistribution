@@ -29,6 +29,11 @@ class SalesOrderLine extends Model
         return $this->belongsTo(ProductVariant::class);
     }
 
+    public function destination(): BelongsTo
+    {
+        return $this->belongsTo(SalesOrderDestination::class);
+    }
+
     /** Base units still to deliver. */
     public function remainingBase(): float
     {
