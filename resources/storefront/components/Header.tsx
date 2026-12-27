@@ -1,4 +1,4 @@
-import logoUrl from '../assets/logo.png';
+import { HeaderLogo } from '../../shared/HeaderLogo';
 import React, { useState } from 'react';
 import {
   ChevronRight,
@@ -124,23 +124,14 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Top Brand Header (Home) */}
       {activeView === 'home' && (
         <header className="md:hidden sticky top-0 z-40 bg-[#FAF8F3]/95 backdrop-blur-md border-t-[3px] border-t-[#0B3E1D] border-b border-[#E3DFD3] shadow-[0_6px_22px_-10px_rgba(11,62,29,0.16)]">
-          <div className="px-4 h-[58px] flex items-center justify-between gap-2">
+          <div className="px-4 h-[68px] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => handleMobileNav('home')}
+              aria-label="ANA Food home"
               className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] rounded-xl pr-1"
             >
-              <img
-                src={logoUrl}
-                alt="ANA Food Logo"
-                referrerPolicy="no-referrer"
-                width={38}
-                height={50}
-                className="h-[50px] w-[38px] object-contain shrink-0"
-              />
-              <span className="font-display text-lg font-bold tracking-tight text-[#0B3E1D] whitespace-nowrap">
-                ANA Foods
-              </span>
+              <HeaderLogo shop="food" />
             </button>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -186,9 +177,9 @@ export const Header: React.FC<HeaderProps> = ({
               <div
                 aria-hidden="true"
                 onClick={() => setMobileMenuOpen(false)}
-                className="fixed inset-x-0 top-[61px] bottom-0 bg-[#071D0F]/35 backdrop-blur-[1px] z-30"
+                className="fixed inset-x-0 top-[71px] bottom-0 bg-[#071D0F]/35 backdrop-blur-[1px] z-30"
               />
-              <div className="absolute inset-x-3 top-[64px] z-40 rounded-[24px] bg-white border border-[#E2DFD5] shadow-[0_22px_48px_-12px_rgba(11,62,29,0.28)] overflow-hidden">
+              <div className="absolute inset-x-3 top-[74px] z-40 rounded-[24px] bg-white border border-[#E2DFD5] shadow-[0_22px_48px_-12px_rgba(11,62,29,0.28)] overflow-hidden">
                 <div className="p-2.5 space-y-1">
                   {mobileDrawerLinks.map((item) => {
                     const isItemActive = item.id === activeView;
@@ -275,30 +266,21 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Desktop Sticky Architectural 3-Zone Header */}
       <header className="hidden md:block sticky top-0 z-40 bg-[#FAF8F3]/95 backdrop-blur-md border-t-[3px] border-t-[#0B3E1D] border-b border-[#E3DFD3] shadow-[0_8px_26px_-14px_rgba(11,62,29,0.16)]">
-        <div className="max-w-[1380px] mx-auto px-6 h-[72px] flex items-center justify-between gap-8">
+        <div className="max-w-[1380px] mx-auto px-6 h-20 flex items-center justify-between gap-4 lg:gap-8">
           {/* Zone 1: Brand Lockup */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] rounded-xl pr-2 group"
+            aria-label="ANA Food home"
+            className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] rounded-xl pr-2"
           >
-            <img
-              src={logoUrl}
-              alt="ANA Food Logo"
-              referrerPolicy="no-referrer"
-              width={48}
-              height={64}
-              className="h-16 w-12 object-contain shrink-0 transition-transform group-hover:scale-105"
-            />
-            <span className="font-display text-[21px] font-bold tracking-tight text-[#0B3E1D] whitespace-nowrap">
-              ANA Foods
-            </span>
+            <HeaderLogo shop="food" />
           </button>
 
           {/* Zone 2: Clean Editorial Center Navigation with Bottom Active Underline */}
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-8 h-full text-[15px]"
+            className="flex items-center gap-3 lg:gap-8 h-full text-[15px]"
           >
             {visibleNav.map((item) => {
               const isActive =

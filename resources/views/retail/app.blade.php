@@ -18,6 +18,7 @@
          data-shop="{{ $shop }}"
          data-api="{{ $api }}"
          data-logo="{{ \App\Support\BrandAsset::url($company->logo_path ?: $page['logo']) }}"
+         data-own-logo="{{ $company->logo_path && $company->logo_path !== $page['logo'] ? 1 : 0 }}"
          data-group="{{ route('home') }}"></div>
     <noscript>Please turn on JavaScript to use the {{ $company->name }} shop.</noscript>
 </body>

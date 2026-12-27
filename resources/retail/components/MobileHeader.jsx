@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, Heart, House, Info, LayoutGrid, Menu, Newspaper, Phone, ShoppingCart, UserRound, X } from 'lucide-react';
-import { assets } from '../lib/api';
+import { Logo } from './Header';
 import { brand } from '../lib/brand';
 import { useShop } from '../lib/shop';
 
@@ -9,10 +9,9 @@ const PLAIN = 'border-line bg-white text-brand-800';
 
 /** Phone header on the home page, laid out like ANA Food's: logo, cart and menu. Other pages use PageBar. */
 export function MobileHeader() {
-  const { shop, customer, categories, cartCount, wishlist } = useShop();
+  const { customer, categories, cartCount, wishlist } = useShop();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const name = shop?.name ?? brand.name;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -33,11 +32,8 @@ export function MobileHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-t-[3px] border-b-line border-t-brand-800 bg-white/95 pt-[env(safe-area-inset-top)] shadow-[0_6px_22px_-12px_rgb(var(--ink-rgb)/0.25)] backdrop-blur md:hidden">
-        <div className="flex h-[60px] items-center justify-between gap-2 px-4">
-          <a href="#home" onClick={close} className="flex min-w-0 items-center gap-2.5 rounded-xl pr-1" aria-label={`${name} home`}>
-            <img src={assets.logo} alt="" className="h-[50px] w-auto shrink-0 rounded-lg" />
-            <span className="truncate text-lg font-bold tracking-tight text-brand-800">{name}</span>
-          </a>
+        <div className="flex h-[68px] items-center justify-between gap-2 px-4">
+          <Logo onClick={close} />
           <div className="flex shrink-0 items-center gap-2">
             <a href="#cart" aria-label={`Cart, ${cartCount} items`} className={`${SQUARE} ${PLAIN}`}>
               <ShoppingCart className="size-[19px]" aria-hidden="true" />

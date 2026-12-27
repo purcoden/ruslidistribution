@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Heart, Search, UserRound } from 'lucide-react';
+import { HeaderLogo } from '../../shared/HeaderLogo';
 import { assets } from '../lib/api';
 import { firstName } from '../lib/format';
 import { go } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { CartButton } from './ui';
-import { brand } from '../lib/brand';
+import { brand, SHOP_KEY } from '../lib/brand';
 
 const LINKS = [
   { page: 'home', label: 'Home' },
@@ -15,15 +16,20 @@ const LINKS = [
   { page: 'contact', label: 'Contact' },
 ];
 
-export function Logo({ compact = false }) {
+/** The shop's own logo, or the one set for the company with the name next to it. */
+export function Logo({ onClick }) {
   const { shop } = useShop();
+  const name = shop?.name ?? brand.name;
   return (
-    <a href="#home" className="flex shrink-0 items-center gap-3" aria-label={`${shop?.name ?? brand.name} home`}>
-      <img src={assets.logo} alt="" className={`${compact ? 'h-11' : 'h-14'} w-auto rounded-xl shadow-sm`} />
-      <span className="leading-tight">
-        <span className="block text-lg font-extrabold tracking-tight">{shop?.name ?? brand.name}</span>
-        <span className={`text-xs font-medium text-muted ${compact ? 'hidden xl:block' : 'block'}`}>{brand.tagline}</span>
-      </span>
+    <a href="#home" onClick={onClick} className="flex min-w-0 items-center gap-3 rounded-xl md:shrink-0" aria-label={`${name} home`}>
+      {assets.ownLogo ? (
+        <>
+          <img src={assets.logo} alt="" className="h-14 w-auto max-w-40 shrink-0 rounded-lg object-contain md:h-16" />
+          <span className="truncate text-lg font-extrabold tracking-tight">{name}</span>
+        </>
+      ) : (
+        <HeaderLogo shop={SHOP_KEY} />
+      )}
     </a>
   );
 }
@@ -48,8 +54,8 @@ export function Header({ page }) {
 
   return (
     <header className={`sticky top-0 z-40 hidden border-b bg-white/95 backdrop-blur transition-shadow md:block ${scrolled ? 'border-line shadow-[0_6px_24px_-18px_rgb(var(--ink-rgb)/0.4)]' : 'border-transparent'}`}>
-      <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-6 lg:gap-10">
-        <Logo compact />
+      <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-6 lg:gap-5 xl:gap-10">
+        <Logo />
         <nav aria-label="Main" className="flex items-center gap-1">
           {LINKS.map((link) => {
             const active = page === link.page || (link.page === 'shop' && page === 'product') || (link.page === 'articles' && page === 'article');
