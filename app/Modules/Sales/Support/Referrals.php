@@ -126,6 +126,29 @@ final class Referrals
         return $levels;
     }
 
+    /**
+     * Everyone under this customer as far down as the shop gives points, level by level, newest first. Each has a
+     * "level"; referred_by_id says whose branch they are on, and that person is always in the list.
+     *
+     * @return Collection<int, CustomerProfile>
+     */
+    public static function branches(Company $company, CustomerProfile $profile, int $limit): Collection
+    {
+        $all = collect();
+        $above = [$profile->id];
+        foreach (self::rates($company) as $i => $rate) {
+            if (! $above || $all->count() >= $limit) {
+                break;
+            }
+            $people = CustomerProfile::query()->whereIn('referred_by_id', $above)->with('customer')->withExists(['paidInvoices as bought'])
+                ->latest('referred_at')->latest('id')->limit($limit - $all->count())->get()->each(fn (CustomerProfile $p) => $p->setAttribute('level', $i + 1));
+            $all = $all->concat($people);
+            $above = $people->modelKeys();
+        }
+
+        return $all;
+    }
+
     /** @return Collection<int, CustomerProfile> the people they brought in themselves, newest first */
     public static function friends(CustomerProfile $profile, int $limit): Collection
     {

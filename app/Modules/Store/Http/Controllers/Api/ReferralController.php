@@ -15,6 +15,8 @@ class ReferralController extends Controller
 {
     use UsesCustomer;
 
+    private const MAX_MEMBERS = 500;
+
     public function __construct(private readonly CompanyContext $context) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -26,9 +28,10 @@ class ReferralController extends Controller
         return response()->json([
             'code' => $profile->referral_code,
             'levels' => Referrals::network($company, $profile),
-            // Their own friends only, and no more than a first name: what people buy is their business.
-            'friends' => Referrals::friends($profile, 50)->map(fn (CustomerProfile $f) => [
-                'id' => $f->id, 'name' => self::shortName($f->customer->contact_name ?: $f->customer->name), 'joined' => $f->referred_at?->toDateString(), 'bought' => (bool) $f->bought,
+            // Everyone on their branches, by first name: what people buy is their business.
+            'members' => Referrals::branches($company, $profile, self::MAX_MEMBERS)->map(fn (CustomerProfile $m) => [
+                'id' => $m->id, 'under' => $m->level > 1 ? $m->referred_by_id : null, 'level' => $m->level,
+                'name' => self::shortName($m->customer->contact_name ?: $m->customer->name), 'joined' => $m->referred_at?->toDateString(), 'bought' => (bool) $m->bought,
             ])->values(),
         ]);
     }

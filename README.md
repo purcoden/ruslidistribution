@@ -76,7 +76,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   Joining is free and signing people up earns nothing. Returned goods take the points back. Rates and referrers are fixed on the invoice when it
   is raised, and points round down per invoice. Customers → Referrals lists who brings in the most; the customer page shows their network and
   lets staff change the referrer. Referral rewards and multi-level plans are regulated in Australia: get legal advice before turning this on.
-  To try it: `php artisan demo:referrals you@example.com` puts five demo friends under your web store account and lets them buy (local only).
+  To try it: `php artisan demo:referrals you@example.com` puts five demo friends under your web store account and lets them buy (local only; it turns
+  referrals on in that shop).
 - Promotions (Settings → Promotions): buy some and get some free or cheaper, a percentage off, or a fixed price for a number (3 for $10),
   for chosen products, categories or everything, with dates and a limit per order. They apply by themselves in the three web stores, on sales
   orders and at the counter. An item gets one promotion, the best for the customer, and a promo code then skips it. Customers put the free
