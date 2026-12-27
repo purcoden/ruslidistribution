@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   Building2,
   MapPin,
@@ -13,6 +12,7 @@ import { OrderExtras, type Extras } from '../../shared/OrderExtras';
 import { DeliverTo, type ShipItem } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
 import { ApiError } from '../lib/api';
+import { PageHeader } from './PageHeader';
 
 export interface CheckoutPayload {
   deliveryMethod: string;
@@ -132,22 +132,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const blocked = items.length === 0 || !quote || Boolean(quote.refuse) || submitting || payments.length === 0;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-24 md:pb-8 space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackToCart}
-          aria-label="Back to cart"
-          className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C] hover:bg-[#F2F5F0]"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        </button>
-        <h1 className="font-display text-lg sm:text-2xl font-bold text-[#102A1C] text-center">
-          Checkout
-        </h1>
-        <div className="w-10 h-10" aria-hidden="true" />
-      </div>
-
+    <>
+    <PageHeader page="checkout" compact width="max-w-5xl px-4 sm:px-6" title="Checkout" subtitle="Check your details and place your order." onBack={onBackToCart} backLabel="Back to cart" />
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
       <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 min-w-0 space-y-4">
           <section id="co-delivery" className="scroll-mt-24 bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)]" aria-labelledby="co-delivery-title">
@@ -315,5 +302,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         </div>
       </form>
     </div>
+    </>
   );
 };

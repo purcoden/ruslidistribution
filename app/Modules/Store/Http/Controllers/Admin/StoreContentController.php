@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Store\Models\StoreArticle;
+use App\Modules\Store\Models\StorePageImage;
 use App\Modules\Store\Models\StoreTestimonial;
+use App\Modules\Store\Support\PageHeaders;
+use App\Modules\Store\Support\Shop;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
 use Illuminate\Http\RedirectResponse;
@@ -26,8 +29,14 @@ class StoreContentController extends Controller
     {
         abort_unless($request->user()->can('products.view'), 403);
 
+        $company = $this->context->current();
+        $shop = Shop::forCompany($company->code);
+
         return view('settings.content', [
-            'company' => $this->context->current(),
+            'company' => $company,
+            'pages' => PageHeaders::pages($shop),
+            'pageImages' => $shop ? PageHeaders::for($company->id, $shop) : [],
+            'ownImages' => StorePageImage::query()->where('company_id', $company->id)->groupBy('page')->selectRaw('page, count(*) as total')->pluck('total', 'page'),
             'articles' => StoreArticle::query()->where('company_id', $this->context->id())->orderByRaw('published_at is null desc')->orderByDesc('published_at')->orderByDesc('id')->get(),
             'testimonials' => StoreTestimonial::query()->where('company_id', $this->context->id())->with('product:id,name')->orderByDesc('published')->orderBy('sort')->orderByDesc('id')->get(),
             'products' => $this->productOptions(),

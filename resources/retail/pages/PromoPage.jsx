@@ -3,7 +3,8 @@ import { BadgePercent, CalendarClock, ReceiptText, ShoppingBag, Tag, Truck } fro
 import { Pagination, paginate } from '../components/Pagination';
 import { ProductGrid } from '../components/ProductCard';
 import { DeliveryCard, PromoCard, useCountdown } from '../components/Promo';
-import { EmptyState, PageBar } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
+import { EmptyState } from '../components/ui';
 import { sortCategories } from '../lib/catalog';
 import { money, shortDate } from '../lib/format';
 import { go } from '../lib/route';
@@ -38,14 +39,8 @@ export function PromoPage({ query }) {
 
   return (
     <div className="pb-12">
-      <PageBar title="Promo & sale" />
+      <PageHeader page="promo" eyebrow="Offers" title="Promo & sale" subtitle={<>{live ? `Code ${promo.code} and ` : ''}{onSale.length ? `${onSale.length} ${brand.item[1]} at sale prices` : 'Our current offers'}.</>} />
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <header className="hidden pb-2 pt-10 md:block">
-          <p className="text-sm font-semibold text-brand-700">Offers</p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight">Promo &amp; sale</h1>
-          <p className="mt-2 text-muted">{live ? `Code ${promo.code} and ` : ''}{onSale.length ? `${onSale.length} ${brand.item[1]} at sale prices` : 'Our current offers'}.</p>
-        </header>
-
         <section aria-labelledby="promo-code" className="mt-4 grid gap-4 md:mt-6 md:grid-cols-5 md:gap-6">
           <h2 id="promo-code" className="sr-only">Promo code</h2>
           {live ? <PromoCard promo={promo} time={time} details={false} className="md:col-span-3" /> : <DeliveryCard shop={shop} className="md:col-span-3" />}

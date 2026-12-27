@@ -170,16 +170,18 @@ export function SectionHeader({ title, action, onAction, id }) {
 }
 
 /** Title bar on phones (back, title, cart); desktop uses the site header. */
-export function PageBar({ title, subtitle, fallback = 'home', right, showCart = true }) {
+export function PageBar({ title, subtitle, fallback = 'home', right, showCart = true, floating = false }) {
   const { cartCount } = useShop();
+  // Floating: over a page that already has its heading.
+  const Title = floating ? 'p' : 'h1';
   return (
-    <div className="sticky top-0 z-30 bg-white/95 px-3 pb-2 pt-[max(env(safe-area-inset-top),10px)] backdrop-blur md:hidden">
+    <div className={`${floating ? 'fixed inset-x-0 border-b border-line' : 'sticky'} top-0 z-30 bg-white/95 px-3 pb-2 pt-[max(env(safe-area-inset-top),10px)] backdrop-blur md:hidden`}>
       <div className="flex items-center gap-2">
         <IconButton label="Back" onClick={() => back(fallback)} className="bg-transparent! ring-0!">
           <ArrowLeft className="size-[22px]" aria-hidden="true" />
         </IconButton>
         <div className="min-w-0 flex-1 text-center">
-          <h1 className="truncate text-[18px] font-bold">{title}</h1>
+          <Title className="truncate text-[18px] font-bold">{title}</Title>
           {subtitle ? <p className="truncate text-xs text-muted">{subtitle}</p> : null}
         </div>
         {right ?? (showCart ? <CartButton count={cartCount} /> : <span className="size-11" aria-hidden="true" />)}
@@ -200,14 +202,3 @@ export function CartButton({ count }) {
 }
 
 /** Page heading on desktop, hidden on phones where PageBar shows the title. */
-export function PageTitle({ title, subtitle, children }) {
-  return (
-    <div className="hidden items-end justify-between gap-6 pb-6 pt-10 md:flex">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-        {subtitle ? <p className="mt-1.5 text-muted">{subtitle}</p> : null}
-      </div>
-      {children}
-    </div>
-  );
-}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CircleCheck, Mail, MapPin, Phone } from 'lucide-react';
-import { Button, Field, PageBar } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
+import { Button, Field } from '../components/ui';
 import { api } from '../lib/api';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
@@ -36,14 +37,9 @@ export function ContactPage({ project = false }) {
 
   return (
     <div className="pb-12">
-      <PageBar title="Contact" />
+      <PageHeader page="contact" width="max-w-6xl px-4 md:px-6" eyebrow="Contact" title="We’d love to help" barTitle="Contact" subtitle={project ? brand.project.contactText : brand.contactText} />
       <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <div className="hidden pb-8 pt-10 md:block">
-          <p className="text-sm font-semibold text-brand-700">Contact</p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight">We’d love to help</h1>
-          <p className="mt-2 max-w-xl text-muted">{project ? brand.project.contactText : brand.contactText}</p>
-        </div>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 md:mt-0 lg:grid-cols-[380px_1fr] lg:items-start">
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 md:mt-10 lg:grid-cols-[380px_1fr] lg:items-start">
           <ul className={`space-y-3 ${project ? 'max-lg:order-last' : ''}`}>
             {cards.map(({ icon: Icon, label, value, href }) => (
               <li key={label}>

@@ -3,7 +3,8 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { Pagination, paginate } from '../components/Pagination';
 import { ProductGrid } from '../components/ProductCard';
-import { Button, EmptyState, PageBar } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
+import { Button, EmptyState } from '../components/ui';
 import { SORTS, searchProducts, sortProducts } from '../lib/catalog';
 import { plural } from '../lib/format';
 import { go } from '../lib/route';
@@ -43,13 +44,8 @@ export function ShopPage({ query }) {
 
   return (
     <div className="pb-8">
-      <PageBar title={category || 'Categories'} subtitle={plural(results.length, 'product')} />
+      <PageHeader page="shop" eyebrow="Shop" title={title} barTitle={category || 'Categories'} subtitle={plural(results.length, 'product')} />
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <div className="hidden pb-2 pt-10 md:block">
-          <p className="text-sm font-semibold text-brand-700">Shop</p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 text-muted">{plural(results.length, 'product')}</p>
-        </div>
 
         <form onSubmit={submit} role="search" className="mt-4 flex gap-2.5 md:mt-6">
           <label className="relative flex-1">

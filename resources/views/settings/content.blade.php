@@ -6,10 +6,31 @@
 <div class="mx-auto flex max-w-3xl flex-col gap-5">
     <header>
         <h1 class="text-2xl font-bold tracking-tight">Settings</h1>
-        <p class="text-muted">For {{ $company->name }}. Articles and testimonials appear on this company's online shop once published.</p>
+        <p class="text-muted">For {{ $company->name }}. Pictures, articles and testimonials for this company's online shop.</p>
     </header>
 
     <x-section-tabs group="settings" active="settings.content" />
+
+    @if ($pages)
+        <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="pages-title">
+            <div class="border-b border-line px-5 py-4">
+                <h2 id="pages-title" class="font-semibold">Page title pictures</h2>
+                <p class="text-sm text-muted">The slideshow behind each page's title. Pages without your own pictures show the shop's standard ones.</p>
+            </div>
+            <ul class="divide-y divide-line">
+                @foreach ($pages as $page => $name)
+                    @php $own = (int) ($ownImages[$page] ?? 0); @endphp
+                    <x-mobile-card :href="$canUpdate ? route('settings.content.pages.edit', $page) : null" :title="$name"
+                                   :subtitle="$own ? $own.' '.Str::plural('picture', $own) : 'Standard pictures'"
+                                   :status="$own ? 'Your pictures' : null" tone="success">
+                        <x-slot:media>
+                            <img src="{{ $pageImages[$page][0] }}" alt="" loading="lazy" class="h-12 w-20 rounded-lg bg-canvas object-cover">
+                        </x-slot:media>
+                    </x-mobile-card>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="articles-title">
         <div class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">

@@ -65,6 +65,8 @@ export interface ShopInfo {
   freeDeliveryOver: number | null;
   deliveryMethods: { id: string; label: string }[];
   promo: FeaturedPromo | null;
+  /** Pictures behind each page's title, by page. */
+  pageImages: Record<string, string[]>;
 }
 
 export interface FeaturedPromo {

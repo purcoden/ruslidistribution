@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { deliveryLine, useShop } from '../lib/shop';
 import {
-  ArrowLeft,
   CheckCircle2,
   Clock,
   Mail,
@@ -16,6 +15,7 @@ import {
   validateWholesaleEnquiryForm,
   WholesaleEnquiryInput,
 } from '../utils/wholesale';
+import { PageHeader } from './PageHeader';
 
 interface ContactViewProps {
   onNavigate: (view: AppView) => void;
@@ -71,38 +71,16 @@ export const ContactView: React.FC<ContactViewProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-24 md:py-8 space-y-6">
-      {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackHome}
-          aria-label="Back to home"
-          className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C]"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        </button>
-        <h1 className="font-display text-lg font-bold text-[#102A1C]">
-          Contact Us
-        </h1>
-        <div className="w-10 h-10" aria-hidden="true" />
-      </div>
-
-      {/* Heading */}
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#3D7B1B]">
-          Customer Care &amp; Account Support
-        </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0B3E1D]">
-          Contact ANA Foods
-        </h1>
-        <p className="text-sm text-[#5D7064] max-w-2xl">
-          Questions about ANA Foods fish crackers, Bangka white peppercorns,
-          reseller pricing, or bulk carton availability? Reach Rusli
-          Distributions Pty Ltd directly or send us an enquiry below.
-        </p>
-      </div>
-
+    <>
+    <PageHeader
+      page="contact"
+      width="max-w-5xl px-4 sm:px-6"
+      eyebrow="Customer care & account support"
+      title="Contact ANA Foods"
+      subtitle="Questions about ANA Foods fish crackers, Bangka white peppercorns, reseller pricing, or bulk carton availability? Reach Rusli Distributions Pty Ltd directly or send us an enquiry below."
+      onBack={onBackHome} backLabel="Back to home"
+    />
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Contact Cards */}
         <div className="lg:col-span-5 space-y-4">
@@ -342,5 +320,6 @@ export const ContactView: React.FC<ContactViewProps> = ({
         </div>
       </div>
     </div>
+    </>
   );
 };
