@@ -7,7 +7,7 @@ import { initials, money, plural, shortDate } from '../lib/format';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { AddressForm } from './CheckoutPage';
-import { OrderDestinations } from '../components/ShipTo';
+import { OrderDestinations } from '../components/OrderDestinations';
 
 const TABS = [
   { id: 'orders', label: 'My orders', icon: Package },

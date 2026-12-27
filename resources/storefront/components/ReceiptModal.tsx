@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Check, Copy, FileText, Printer, X } from 'lucide-react';
 import { Order, ShopInfo } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
-import { ReceiptDestinations } from './ShipToSection';
+import { ReceiptDestinations } from './ReceiptDestinations';
 
 interface ReceiptModalProps {
   order: Order | null;

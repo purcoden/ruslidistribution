@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 
 // Who gets what: shared by the checkouts of ANA Food, ANA Furniture and ANA Shop.
-// A "stop" is one delivery address (saved, or typed here); a "parcel" is the part of a cart line that goes to a stop.
+// Everything goes to the first address; the customer moves items to other addresses from there.
 
 export const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
-export const MAX_STOPS = 20;
+export const MAX_ADDRESSES = 20;
 
 export interface SavedAddress {
   id: number;
@@ -16,10 +16,8 @@ export interface SavedAddress {
   email: string;
 }
 
-export interface Stop {
-  key: string;
-  /** A saved address, or null when the recipient is typed in the fields below. */
-  addressId: number | null;
+/** An address typed at checkout. */
+export interface NewAddress {
   recipient: string;
   phone: string;
   email: string;
@@ -31,9 +29,25 @@ export interface Stop {
   save: boolean;
 }
 
-export interface Parcel {
-  stop: string;
-  quantity: number;
+export type AddressErrors = Partial<Record<keyof NewAddress, string>>;
+
+/** A saved or typed address as the customer reads it. */
+export interface Place {
+  id: string;
+  title: string;
+  tag: string;
+  line: string;
+  phone: string;
+  email: string;
+  typed: NewAddress | null;
+}
+
+/** Quantity per cart line. */
+export type Picks = Record<string, number>;
+
+export interface Delivery {
+  place: string | null;
+  items: Picks;
 }
 
 interface CartLine {
@@ -48,187 +62,167 @@ interface Person {
   addresses?: SavedAddress[];
 }
 
-/** Errors per stop: { [stopKey]: { field: message } } */
-export type StopErrors = Record<string, Record<string, string>>;
+const count = (items: Picks) => Object.values(items).reduce((sum, q) => sum + q, 0);
 
-let sequence = 0;
+/** Drops empty deliveries. The first one left is the main address. */
+const settle = (deliveries: Delivery[]) => {
+  const used = deliveries.filter((d) => count(d.items) > 0);
+  return used.length ? used : deliveries.slice(0, 1);
+};
 
-const blankStop = (values: Partial<Stop> = {}): Stop => ({
-  key: `stop-${++sequence}`,
-  addressId: null,
-  recipient: '',
-  phone: '',
-  email: '',
-  address: '',
-  suburb: '',
-  state: 'NSW',
-  postcode: '',
-  instructions: '',
-  save: false,
-  ...values,
-});
+/** Takes units for one delivery: from the main address first, then from the last one added. */
+export function moveItems(deliveries: Delivery[], to: number, picks: Picks): Delivery[] {
+  const next = deliveries.map((d) => ({ ...d, items: { ...d.items } }));
+  const sources = [0, ...next.map((_, i) => i).slice(1).reverse()].filter((i) => i !== to);
+  for (const [line, wanted] of Object.entries(picks)) {
+    let left = wanted;
+    for (const from of sources) {
+      const taken = Math.min(left, next[from].items[line] ?? 0);
+      next[from].items[line] = (next[from].items[line] ?? 0) - taken;
+      next[to].items[line] = (next[to].items[line] ?? 0) + taken;
+      left -= taken;
+    }
+  }
+  return settle(next);
+}
+
+/** Sets what an extra delivery holds; what it no longer holds goes back to the main address. */
+export function setItems(deliveries: Delivery[], index: number, picks: Picks): Delivery[] {
+  const extra: Picks = {};
+  const next = deliveries.map((d) => ({ ...d, items: { ...d.items } }));
+  for (const line of new Set([...Object.keys(next[index].items), ...Object.keys(picks)])) {
+    const now = next[index].items[line] ?? 0;
+    const wanted = picks[line] ?? 0;
+    if (wanted > now) extra[line] = wanted - now;
+    else {
+      next[index].items[line] = wanted;
+      next[0].items[line] = (next[0].items[line] ?? 0) + now - wanted;
+    }
+  }
+  return moveItems(next, index, extra);
+}
+
+/** Two deliveries to one address become one. */
+export function setPlace(deliveries: Delivery[], index: number, place: string): Delivery[] {
+  const same = deliveries.findIndex((d, i) => i !== index && d.place === place);
+  if (same === -1) return deliveries.map((d, i) => (i === index ? { ...d, place } : d));
+  const [keep, drop] = [Math.min(index, same), Math.max(index, same)];
+  const next = moveItems(deliveries, keep, deliveries[drop].items);
+  return next.map((d, i) => (i === keep ? { ...d, place } : d));
+}
+
+export function checkAddress(a: NewAddress): AddressErrors {
+  const e: AddressErrors = {};
+  if (!a.recipient.trim()) e.recipient = 'Who receives the delivery?';
+  if (!/^[0-9 +()-]{8,30}$/.test(a.phone.trim())) e.phone = 'Add a phone number for the driver.';
+  if (a.email.trim() && !/^\S+@\S+\.\S+$/.test(a.email.trim())) e.email = 'Enter a valid email address.';
+  if (!a.address.trim()) e.address = 'Enter the street address.';
+  if (!a.suburb.trim()) e.suburb = 'Enter the suburb.';
+  if (!/^\d{4}$/.test(a.postcode.trim())) e.postcode = 'Enter 4 digits.';
+  return e;
+}
+
+/** The state most addresses with this postcode are in, or null. A few postcodes cross a border, so it stays editable. */
+export function stateOf(postcode: string): string | null {
+  if (!/^\d{4}$/.test(postcode)) return null;
+  const n = Number(postcode);
+  if ((n >= 200 && n < 300) || (n >= 2600 && n <= 2618) || (n >= 2900 && n <= 2920)) return 'ACT';
+  if (n >= 800 && n < 1000) return 'NT';
+  return { 1: 'NSW', 2: 'NSW', 3: 'VIC', 8: 'VIC', 4: 'QLD', 9: 'QLD', 5: 'SA', 6: 'WA', 7: 'TAS' }[Math.floor(n / 1000)] ?? null;
+}
 
 export function useShipTo(person: Person, lines: CartLine[]) {
   const saved = person.addresses ?? [];
-
-  const [several, setSeveralState] = useState(false);
-  const [allStops, setStops] = useState<Stop[]>(() => {
+  const [typed, setTyped] = useState<Record<string, NewAddress>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [plan, setPlan] = useState<Delivery[]>(() => {
     const first = saved.find((a) => a.default) ?? saved[0];
-    // Without a saved address the first delivery is most likely for the customer: fill in what we know and keep it.
-    return [first ? blankStop({ addressId: first.id }) : blankStop({ recipient: person.name ?? '', phone: person.phone ?? '', email: person.email ?? '', save: true })];
+    return [{ place: first ? `saved-${first.id}` : null, items: {} }];
   });
-  const [split, setSplit] = useState<Record<string, Parcel[]>>({});
-  const [errors, setErrors] = useState<StopErrors>({});
 
-  const stops = several ? allStops : allStops.slice(0, 1);
-  const indexOf = (key: string) => stops.findIndex((s) => s.key === key);
+  const places = useMemo<Place[]>(
+    () => [
+      ...saved.map((a) => ({ id: `saved-${a.id}`, title: a.recipient, tag: a.label !== a.recipient ? a.label : '', line: a.line, phone: a.phone, email: a.email, typed: null })),
+      ...Object.entries(typed).map(([id, a]) => ({ id, title: a.recipient, tag: '', line: `${a.address}, ${a.suburb} ${a.state} ${a.postcode}`, phone: a.phone, email: a.email, typed: a })),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [person.addresses, typed]
+  );
+  const placeOf = (id: string | null) => places.find((p) => p.id === id) ?? null;
 
-  const parcels = useMemo(() => {
-    const result: Record<string, Parcel[]> = {};
-    for (const line of lines) {
-      const own = several ? (split[line.key] ?? []).filter((p) => stops.some((s) => s.key === p.stop)) : [];
-      const total = own.reduce((sum, p) => sum + p.quantity, 0);
-      result[line.key] = own.length && total === line.quantity ? own : [{ stop: own[0]?.stop ?? stops[0].key, quantity: line.quantity }];
-    }
-    return result;
-  }, [lines, split, several, stops]);
-
-  const write = (lineKey: string, next: Parcel[]) => {
-    // One parcel per stop, in the order of the stops.
-    const merged = new Map<string, number>();
-    for (const p of next) if (p.quantity > 0) merged.set(p.stop, (merged.get(p.stop) ?? 0) + p.quantity);
-    setSplit((prev) => ({ ...prev, [lineKey]: [...merged].map(([stop, quantity]) => ({ stop, quantity })) }));
-    setErrors({});
-  };
-
-  const setSeveral = (on: boolean) => {
-    if (on && allStops.length < 2) {
-      const other = saved.find((a) => a.id !== allStops[0].addressId);
-      setStops([...allStops, blankStop(allStops[0].addressId !== null && other ? { addressId: other.id } : {})]);
-    }
-    setSeveralState(on);
-    setErrors({});
-  };
-
-  const updateStop = (key: string, patch: Partial<Stop>) => {
-    setStops((prev) => prev.map((s) => (s.key === key ? { ...s, ...patch } : s)));
-    setErrors((prev) => {
-      if (!prev[key]) return prev;
-      const left = { ...prev[key] };
-      for (const field of Object.keys(patch)) delete left[field];
-      return { ...prev, [key]: 'addressId' in patch ? {} : left };
+  // The cart decides the quantities: the main address holds whatever isn't sent elsewhere.
+  const deliveries = useMemo(() => {
+    const main: Picks = Object.fromEntries(lines.map((l) => [l.key, l.quantity]));
+    const others = plan.slice(1).map((d) => {
+      const items: Picks = {};
+      for (const { key } of lines) {
+        items[key] = Math.min(d.items[key] ?? 0, main[key]);
+        main[key] -= items[key];
+      }
+      return { ...d, items };
     });
+    return settle([{ place: plan[0].place, items: main }, ...others]);
+  }, [plan, lines]);
+
+  const update = (next: Delivery[]) => {
+    setPlan(next);
+    setErrors({});
   };
 
-  const addStop = () => {
-    const stop = blankStop();
-    setStops((prev) => [...prev, stop]);
-    return stop.key;
+  /** Moves items to an address, which joins the order if it isn't in it yet. */
+  const send = (place: string, picks: Picks) => {
+    const at = deliveries.findIndex((d) => d.place === place);
+    update(at === -1 ? moveItems([...deliveries, { place, items: {} }], deliveries.length, picks) : moveItems(deliveries, at, picks));
   };
 
-  /** Its items go back to the first address that is left. */
-  const removeStop = (key: string) => {
-    const left = allStops.filter((s) => s.key !== key);
-    for (const line of lines) {
-      const own = parcels[line.key];
-      if (own.some((p) => p.stop === key)) write(line.key, own.map((p) => (p.stop === key ? { ...p, stop: left[0].key } : p)));
-    }
-    setStops(left);
-    if (left.length < 2) setSeveralState(false);
+  const saveTyped = (values: NewAddress, id: string | null = null) => {
+    const key = id ?? `typed-${Object.keys(typed).length + 1}`;
+    setTyped((prev) => ({ ...prev, [key]: values }));
+    setErrors({});
+    return key;
   };
 
-  const move = (lineKey: string, index: number, stop: string) => write(lineKey, parcels[lineKey].map((p, i) => (i === index ? { ...p, stop } : p)));
-
-  /** The next address this line doesn't go to yet, when there is enough to share. */
-  const canSplit = (line: CartLine) => several && line.quantity > parcels[line.key].length && parcels[line.key].length < stops.length;
-
-  const splitLine = (line: CartLine) => {
-    const own = parcels[line.key];
-    const free = stops.find((s) => !own.some((p) => p.stop === s.key));
-    const from = own.reduce((best, p, i) => (p.quantity > own[best].quantity ? i : best), 0);
-    if (!free || own[from].quantity < 2) return;
-    write(line.key, [...own.map((p, i) => (i === from ? { ...p, quantity: p.quantity - 1 } : p)), { stop: free.key, quantity: 1 }]);
-  };
-
-  /** One more or one less here is one less or one more at another address: the line's total never changes. */
-  const shift = (lineKey: string, index: number, delta: 1 | -1) => {
-    const own = parcels[lineKey];
-    const others = own.map((_, i) => i).filter((i) => i !== index);
-    const other = delta > 0 ? others.find((i) => own[i].quantity > 1) ?? others[0] : others[0];
-    if (other === undefined) return;
-    write(lineKey, own.map((p, i) => (i === index ? { ...p, quantity: p.quantity + delta } : i === other ? { ...p, quantity: p.quantity - delta } : p)));
-  };
-
-  const countAt = (stopKey: string) => lines.reduce((sum, l) => sum + (parcels[l.key].find((p) => p.stop === stopKey)?.quantity ?? 0), 0);
-
-  /** Cart lines as the API wants them: one entry per parcel with the position of its address. */
+  /** Cart lines as the API wants them: one entry per line and address, with the position of that address. */
   const assigned = useMemo(
-    () => lines.flatMap((line) => parcels[line.key].map((p) => ({ line: line.key, quantity: p.quantity, destination: Math.max(0, stops.findIndex((s) => s.key === p.stop)) }))),
-    [lines, parcels, stops]
+    () => lines.flatMap(({ key }) => deliveries.flatMap((d, destination) => (d.items[key] ? [{ line: key, quantity: d.items[key], destination }] : []))),
+    [lines, deliveries]
   );
 
   const destinations = () =>
-    stops.map((s) =>
-      s.addressId !== null
-        ? { addressId: s.addressId }
-        : {
-            recipient: s.recipient.trim(),
-            phone: s.phone.trim(),
-            email: s.email.trim() || null,
-            address: s.address.trim(),
-            suburb: s.suburb.trim(),
-            state: s.state,
-            postcode: s.postcode.trim(),
-            instructions: s.instructions.trim() || null,
-            save: s.save,
-          }
-    );
+    deliveries.map(({ place }) => {
+      const at = placeOf(place);
+      if (!at?.typed) return { addressId: Number(place?.replace('saved-', '')) };
+      const { save, state, email, instructions, ...rest } = at.typed;
+      return { ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.trim()])), state, save, email: email.trim() || null, instructions: instructions.trim() || null };
+    });
 
-  /** Marks what is missing and returns the first problem, or null when every address is complete. */
-  const validate = (): string | null => {
-    const found: StopErrors = {};
-    for (const s of stops) {
-      const e: Record<string, string> = {};
-      if (s.addressId === null) {
-        if (!s.recipient.trim()) e.recipient = 'Who receives the delivery?';
-        if (s.phone.replace(/\D/g, '').length < 8) e.phone = 'Add a phone number for the driver.';
-        if (s.email.trim() && !/^\S+@\S+\.\S+$/.test(s.email.trim())) e.email = 'Enter a valid email address.';
-        if (!s.address.trim()) e.address = 'Enter the street address.';
-        if (!s.suburb.trim()) e.suburb = 'Enter the suburb.';
-        if (!/^\d{4}$/.test(s.postcode.trim())) e.postcode = 'Enter a 4-digit postcode.';
-      }
-      if (several && countAt(s.key) === 0) e.items = 'No items go to this address yet. Assign one below, or remove the address.';
-      if (Object.keys(e).length) found[s.key] = e;
-    }
-    setErrors(found);
-    const first = stops.find((s) => found[s.key]);
-    return first ? Object.values(found[first.key])[0] : null;
-  };
-
-  /** Puts "destinations.1.phone" from the server next to the right field. */
+  /** Puts "destinations.1.phone" from the server on that delivery's card. */
   const applyServerErrors = (fromServer: Record<string, string>) => {
-    const found: StopErrors = {};
+    const found: Record<string, string> = {};
     for (const [key, message] of Object.entries(fromServer)) {
-      const [, index, field] = key.match(/^destinations\.(\d+)\.(\w+)$/) ?? [];
-      const stop = index === undefined ? undefined : stops[Number(index)];
-      if (stop) found[stop.key] = { ...found[stop.key], [field === 'addressId' ? 'items' : field]: message };
+      const place = deliveries[Number(key.match(/^destinations\.(\d+)\./)?.[1])]?.place;
+      if (place) found[place] ??= message;
     }
     setErrors(found);
   };
 
-  /** How a stop reads in a list: who and where. */
-  const describe = (stop: Stop): { title: string; line: string; contact: string } => {
-    const address = saved.find((a) => a.id === stop.addressId);
-    if (address) return { title: address.recipient, line: address.line, contact: [address.phone, address.email].filter(Boolean).join(' · ') };
-    const place = [stop.suburb, stop.state, stop.postcode].filter((v, i) => v.trim() && (i !== 1 || stop.suburb.trim())).join(' ');
-    return {
-      title: stop.recipient.trim() || 'New recipient',
-      line: [stop.address.trim(), place].filter(Boolean).join(', '),
-      contact: [stop.phone, stop.email].map((v) => v.trim()).filter(Boolean).join(' · '),
-    };
+  return {
+    person,
+    places,
+    placeOf,
+    deliveries,
+    several: deliveries.length > 1,
+    units: lines.reduce((sum, l) => sum + l.quantity, 0),
+    errors,
+    send,
+    setItems: (index: number, picks: Picks) => update(setItems(deliveries, index, picks)),
+    setPlace: (index: number, place: string) => update(setPlace(deliveries, index, place)),
+    remove: (index: number) => update(setItems(deliveries, index, {})),
+    saveTyped,
+    assigned,
+    destinations,
+    applyServerErrors,
   };
-
-  return { saved, several, setSeveral, stops, indexOf, updateStop, addStop, removeStop, parcels, move, canSplit, splitLine, shift, countAt, assigned, destinations, validate, applyServerErrors, errors, describe };
 }
 
 export type ShipTo = ReturnType<typeof useShipTo>;

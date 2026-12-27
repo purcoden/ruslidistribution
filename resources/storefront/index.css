@@ -1,4 +1,5 @@
 @import "tailwindcss" source("../storefront");
+@source "../shared";
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource/jetbrains-mono/400.css";
@@ -8,6 +9,23 @@
   --font-display: "Outfit Variable", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Names the shared checkout parts (resources/shared) use in every shop. */
+  --color-brand-50: #EFF7E5;
+  --color-brand-100: #E1EED0;
+  --color-brand-300: #A9CB86;
+  --color-brand-500: #5E9921;
+  --color-brand-600: #4B8A1E;
+  --color-brand-700: #3D7B1B;
+  --color-brand-800: #2E6113;
+  --color-brand-900: #0B3E1D;
+  --color-cream: #FAF8F3;
+  --color-sand: #F1EFE7;
+  --color-ink: #102A1C;
+  --color-muted: #5D7064;
+  --color-line: #E5E1D6;
+  --radius-action: 9999px;
+  --shadow-float: 0 24px 48px -12px rgb(9 36 18 / 0.35);
 }
 
 @layer base {
@@ -58,9 +76,14 @@
   60% { opacity: 1; transform: scale(1.12); }
   100% { transform: scale(1); }
 }
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.anim-sheet { animation: sheet-up 0.3s cubic-bezier(.2,.7,.2,1) both; }
 .cart-alert-pop { animation: cart-alert-pop 180ms ease-out; }
 .cart-alert-fade { animation: cart-alert-fade 150ms ease-out; }
 .cart-alert-icon { animation: cart-alert-icon 360ms 80ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .cart-alert-pop, .cart-alert-fade, .cart-alert-icon { animation: none; }
+  .anim-sheet, .cart-alert-pop, .cart-alert-fade, .cart-alert-icon { animation: none; }
 }
