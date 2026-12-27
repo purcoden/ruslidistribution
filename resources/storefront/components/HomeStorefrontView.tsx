@@ -386,6 +386,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
                     {canSeePrices ? (
                       <div>
                         <p className="text-[15px] sm:text-base font-bold text-[#102A1C] tabular-nums">
+                          {product.priceFrom ? <span className="text-xs font-medium text-[#73847A]">From </span> : null}
                           {formatCurrency(price)}
                         </p>
                         <p className="text-[11px] text-[#3D7B1B] font-medium">

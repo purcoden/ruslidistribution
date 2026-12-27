@@ -27,7 +27,7 @@ export function readRoute(): Route {
   return { view, productId: null, reset: null, tab: view === 'account' && arg ? arg : null };
 }
 
-export function writeRoute(view: AppView, productId: string | null, tab: string | null = null) {
+export function writeRoute(view: AppView, productId: string | null, tab: string | null = null, replace = false) {
   const hash =
     view === 'product-detail' && productId
       ? `#product/${encodeURIComponent(productId)}`
@@ -40,5 +40,7 @@ export function writeRoute(view: AppView, productId: string | null, tab: string 
   // A reset link stays in the address bar until it has been used.
   if (current.startsWith('#reset') && view === 'account') return;
   if (current === hash || (hash === '' && current === '')) return;
-  history.pushState(null, '', hash || window.location.pathname + window.location.search);
+  const url = hash || window.location.pathname + window.location.search;
+  if (replace) history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
 }

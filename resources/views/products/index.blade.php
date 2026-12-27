@@ -12,7 +12,7 @@
         [$min, $max] = [$prices->min(), $prices->max()];
         return $min === $max ? Money::format($min) : Money::format($min).' – '.Money::format($max);
     };
-    $skuLabel = fn ($product) => $product->variants->count() > 1 ? $product->variants->count().' SKUs' : ($product->variants->first()?->sku ?? '');
+    $skuLabel = fn ($product) => $product->variants->count() > 1 ? $product->variants->count().' variants' : ($product->variants->first()?->sku ?? '');
 @endphp
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -39,10 +39,11 @@
         @php($chips = array_filter([
             'category' => $filters['category'] ? ($categories[$filters['category']] ?? null) : null,
             'brand' => $filters['brand'] ? ($brands[$filters['brand']] ?? null) : null,
+            'supplier' => $filters['supplier'] ? ($suppliers[$filters['supplier']] ?? null) : null,
             'type' => $filters['type'] ? \App\Modules\Catalog\Models\Product::TYPES[$filters['type']] : null,
             'status' => $filters['status'] && $filters['status'] !== 'active' ? ucfirst($filters['status']) : null,
         ]))
-        <x-filter-sheet :clear-url="route('products.index')" :chips="$chips" :searching="filled($filters['q'])" @scanned="$el.querySelector('#q').value = $event.detail; $el.requestSubmit()" class="border-b border-line p-3 lg:grid-cols-[1fr_13rem_11rem_9rem_auto]">
+        <x-filter-sheet :clear-url="route('products.index')" :chips="$chips" :searching="filled($filters['q'])" @scanned="$el.querySelector('#q').value = $event.detail; $el.requestSubmit()" :class="'border-b border-line p-3 '.($suppliers !== null ? 'lg:grid-cols-[minmax(15rem,1fr)_8.5rem_8rem_8.5rem_6.5rem_auto]' : 'lg:grid-cols-[1fr_13rem_11rem_9rem_auto]')">
             <x-slot:search>
                 <label for="q" class="mb-1.5 block text-sm font-medium max-lg:sr-only">Search</label>
                 <div class="flex gap-2">
@@ -55,6 +56,7 @@
             </x-slot:search>
             <x-select name="category" label="Category" placeholder="All categories" :options="$categories" :value="$filters['category']" />
             <x-select name="brand" label="Brand" placeholder="All brands" :options="$brands" :value="$filters['brand']" />
+            @if ($suppliers !== null)<x-select name="supplier" label="Supplier" placeholder="All suppliers" :options="$suppliers" :value="$filters['supplier']" />@endif
             <x-select name="status" label="Status" :options="['active' => 'Active', 'archived' => 'Archived', 'all' => 'All']" :value="$filters['status'] ?? 'active'" />
             <x-select name="type" label="Type" placeholder="Any type" :options="\App\Modules\Catalog\Models\Product::TYPES" :value="$filters['type']" class="lg:hidden" />
         </x-filter-sheet>
@@ -73,6 +75,7 @@
                             <th class="px-4 py-2.5 font-semibold">Product</th>
                             <th class="px-4 py-2.5 font-semibold">Category</th>
                             <th class="px-4 py-2.5 font-semibold">Brand</th>
+                            @if ($suppliers !== null)<th class="px-4 py-2.5 font-semibold">Supplier</th>@endif
                             <th class="px-4 py-2.5 text-right font-semibold">Price</th>
                             <th class="px-4 py-2.5 font-semibold">Status</th>
                         </tr>
@@ -91,6 +94,7 @@
                                 </td>
                                 <td class="px-4 py-2.5 text-muted">{{ $product->category?->fullName() ?? '—' }}</td>
                                 <td class="px-4 py-2.5 text-muted">{{ $product->brand?->name ?? '—' }}</td>
+                                @if ($suppliers !== null)<td class="px-4 py-2.5 text-muted">{{ $product->supplier?->name ?? '—' }}</td>@endif
                                 <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">{{ $priceRange($product) }}</td>
                                 <td class="px-4 py-2.5"><x-status :tone="$product->active ? 'success' : 'neutral'">{{ $product->active ? 'Active' : 'Archived' }}</x-status></td>
                             </tr>
@@ -102,7 +106,7 @@
             <x-card-list id="product-cards" label="Products" :paginator="$products">
                 @foreach ($products as $product)
                     <x-mobile-card :href="route('products.show', $product)" :title="$product->name" :subtitle="$skuLabel($product)"
-                                   :status="$product->active ? null : 'Archived'" :meta="[$product->category?->fullName(), $product->brand?->name, $product->isService() ? 'Service' : null]"
+                                   :status="$product->active ? null : 'Archived'" :meta="[$product->category?->fullName(), $product->brand?->name, $suppliers !== null ? $product->supplier?->name : null, $product->isService() ? 'Service' : null]"
                                    :figure="$priceRange($product)">
                         <x-slot:media>@include('products.partials.thumb', ['product' => $product, 'size' => 'size-14'])</x-slot:media>
                     </x-mobile-card>

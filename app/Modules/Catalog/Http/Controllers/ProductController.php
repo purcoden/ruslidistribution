@@ -13,6 +13,7 @@ use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Inventory\Models\StockLevel;
+use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Sales\Models\PriceBreak;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Support\PriceQuote;
@@ -41,10 +42,13 @@ class ProductController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'integer'],
             'brand' => ['nullable', 'integer'],
+            'supplier' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:active,archived,all'],
             'type' => ['nullable', 'in:stock,service'],
         ]);
         $term = trim($filters['q'] ?? '');
+        $canSeeSuppliers = $request->user()->can('suppliers.view');
+        $supplierId = $canSeeSuppliers ? ($filters['supplier'] ?? null) : null;
 
         // A scanned barcode goes straight to its product.
         if ($term !== '' && ! $request->has('page')) {
@@ -57,10 +61,11 @@ class ProductController extends Controller
 
         $status = $filters['status'] ?? 'active';
         $products = Product::query()->forCurrentCompany()
-            ->with(['mainPhoto', 'brand:id,name', 'category.parent', 'variants:id,product_id,sku,price'])
+            ->with(['mainPhoto', 'brand:id,name', 'supplier:id,name', 'category.parent', 'variants:id,product_id,sku,price'])
             ->when($status !== 'all', fn (Builder $q) => $q->where('active', $status === 'active'))
             ->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where('type', $type))
             ->when($filters['brand'] ?? null, fn (Builder $q, int $brand) => $q->where('brand_id', $brand))
+            ->when($supplierId, fn (Builder $q, int $supplier) => $q->where('supplier_id', $supplier))
             ->when($filters['category'] ?? null, fn (Builder $q, int $category) => $q->where(fn (Builder $q) => $q
                 ->where('category_id', $category)
                 ->orWhereIn('category_id', ProductCategory::query()->select('id')->where('parent_id', $category))))
@@ -73,9 +78,10 @@ class ProductController extends Controller
 
         return view('products.index', [
             'products' => $products,
-            'filters' => ['q' => $filters['q'] ?? null, 'category' => $filters['category'] ?? null, 'brand' => $filters['brand'] ?? null, 'status' => $filters['status'] ?? null, 'type' => $filters['type'] ?? null],
+            'filters' => ['q' => $filters['q'] ?? null, 'category' => $filters['category'] ?? null, 'brand' => $filters['brand'] ?? null, 'supplier' => $supplierId, 'status' => $filters['status'] ?? null, 'type' => $filters['type'] ?? null],
             'categories' => ProductCategory::options(),
             'brands' => Brand::options(),
+            'suppliers' => $canSeeSuppliers ? Supplier::options($this->context->id(), $supplierId) : null,
             'priceNote' => $this->priceNote(),
             'canCreate' => $request->user()->can('products.create'),
         ]);
@@ -102,7 +108,7 @@ class ProductController extends Controller
     public function show(Request $request, Product $product): View
     {
         abort_unless($request->user()->can('products.view'), 403);
-        $product->abortUnlessInCurrentCompany()->load(['photos', 'units', 'variants.barcodes', 'brand', 'category.parent', 'taxCode']);
+        $product->abortUnlessInCurrentCompany()->load(['photos', 'units', 'variants.barcodes', 'brand', 'supplier', 'category.parent', 'taxCode']);
 
         return view('products.show', [
             'product' => $product,
@@ -132,6 +138,8 @@ class ProductController extends Controller
             return null;
         }
 
+        // Prices look at the product's sale, so each variant needs its product.
+        $product->variants->each->setRelation('product', $product);
         $resolver = (new PriceResolver)->preload($levels->modelKeys(), $product->variants->modelKeys());
         $rows = [];
         foreach ($product->variants as $variant) {
@@ -207,6 +215,14 @@ class ProductController extends Controller
             'state' => $this->formState($product, $duplicate, $company->track_expiry_default),
             'categories' => ProductCategory::options(),
             'brands' => Brand::options(),
+            'suppliers' => auth()->user()->can('suppliers.view') ? Supplier::options($company->id, $product?->supplier_id) : null,
+            'canAddSupplier' => auth()->user()->can('suppliers.create'),
+            // Examples that fit what this shop sells.
+            'optionExample' => match ($company->code) {
+                'FURN' => ['Colour', 'Oak, Walnut, Black'],
+                'FOOD' => ['Flavour', 'Original, Spicy, Garlic'],
+                default => ['Size', '250 ml, 500 ml, 1 L'],
+            },
             'taxCodes' => $taxCodes->mapWithKeys(fn ($t) => [$t->id => "{$t->name} ({$t->rateLabel()})"])->all(),
             'defaultTaxCode' => $product?->tax_code_id ?? ($taxCodes->firstWhere('code', $company->gst_registered ? 'GST' : 'FRE') ?? $taxCodes->first())?->id,
             'contentUnits' => ProductVariant::CONTENT_UNITS,
@@ -226,6 +242,7 @@ class ProductController extends Controller
         if ($product === null) {
             return [
                 'type' => 'stock',
+                'supplierId' => '',
                 'hasVariants' => false,
                 'trackExpiry' => $trackExpiryDefault,
                 'units' => [['key' => 'u1', 'id' => null, 'name' => 'Pcs', 'factor' => 1]],
@@ -246,6 +263,7 @@ class ProductController extends Controller
 
         return [
             'type' => $product->type,
+            'supplierId' => (string) $product->supplier_id,
             'hasVariants' => $product->has_variants,
             'trackExpiry' => $product->track_expiry,
             'units' => $units->all(),

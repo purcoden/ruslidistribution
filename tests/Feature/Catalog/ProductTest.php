@@ -7,11 +7,14 @@ use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Purchasing\Models\Supplier;
+use App\Modules\Sales\Models\PriceLevel;
 use App\Support\Enums\ActivityEvent;
 use App\Support\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsTenants;
 use Tests\TestCase;
 
@@ -46,6 +49,7 @@ class ProductTest extends TestCase
         return array_replace([
             'name' => 'Basmati rice 5 kg',
             'type' => 'stock',
+            'supplier_name' => 'Sunrise Wholesale',
             'tax_code_id' => $this->gst(),
             'track_expiry' => '1',
             'has_variants' => '0',
@@ -103,7 +107,7 @@ class ProductTest extends TestCase
         $tax = $this->company('FURN')->taxCodes()->where('code', 'GST')->value('id');
 
         $this->post(route('products.store'), [
-            'name' => 'Oak chair', 'type' => 'stock', 'tax_code_id' => $tax, 'has_variants' => '1',
+            'name' => 'Oak chair', 'supplier_name' => 'Sunrise Wholesale', 'type' => 'stock', 'tax_code_id' => $tax, 'has_variants' => '1',
             'units' => [['key' => 'u1', 'name' => 'Pcs', 'factor' => '1']],
             'attributes' => [['name' => 'Colour', 'values' => ['Natural', 'Black']]],
             'variants' => [
@@ -118,6 +122,97 @@ class ProductTest extends TestCase
         $this->assertSame([['Colour' => 'Natural'], ['Colour' => 'Black']], $product->variants->pluck('options')->all());
         $this->assertSame('FURN-'.str_pad((string) $product->id, 5, '0', STR_PAD_LEFT).'-1', $product->variants[0]->sku);
         $this->assertSame('CHAIR-BLK', $product->variants[1]->sku);
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function shops(): array
+    {
+        return ['ANA Food' => ['FOOD', 'store', 'Flavour'], 'ANA Furniture' => ['FURN', 'furniture', 'Colour'], 'ANA Shop' => ['SHOP', 'grocery', 'Size']];
+    }
+
+    #[DataProvider('shops')]
+    public function test_every_shop_adds_a_variable_product_with_its_supplier(string $code, string $routes, string $option): void
+    {
+        $company = $this->company($code);
+        $this->actingAs($this->userWith([$code => Role::Administrator]))->post(route('company.switch'), ['company_id' => $company->id]);
+        $this->get(route('products.create'))->assertOk()->assertSee('Variable product')->assertSee('Supplier')->assertSee('+ New supplier');
+
+        $this->post(route('products.store'), $this->payload([
+            'name' => 'Variable item', 'tax_code_id' => $this->gst($code), 'has_variants' => '1', 'web_visible' => '1',
+            'attributes' => [['name' => $option, 'values' => ['One', 'Two']]],
+            'variants' => [['options' => [$option => 'One'], 'price' => '10'], ['options' => [$option => 'Two'], 'price' => '12']],
+        ]))->assertSessionHasNoErrors();
+
+        $product = Product::query()->where('company_id', $company->id)->with(['supplier', 'variants'])->sole();
+        $this->assertSame(['Sunrise Wholesale', $company->id], [$product->supplier->name, $product->supplier->company_id]);
+        $this->assertCount(2, $product->variants);
+
+        PriceLevel::query()->forceCreate(['company_id' => $company->id, 'name' => 'Trade', 'discount_percent' => 10, 'sort' => 1, 'active' => true]);
+        $this->get(route('products.show', $product))->assertOk()->assertSee("{$option}: Two")->assertSee('Prices by level');
+        $this->get(route('products.edit', $product))->assertOk();
+
+        // The shop gets both as options of one product, and never who supplies it.
+        $catalog = $this->getJson(route("{$routes}.api.catalog"))->assertOk()->assertJsonCount(2, 'products')
+            ->assertJsonPath('products.0.productId', (string) $product->id)->assertJsonPath('products.1.productId', (string) $product->id)
+            ->assertJsonPath("products.1.options.{$option}", 'Two')->assertJsonPath('products.0.productName', 'Variable item');
+        $this->assertStringNotContainsString('Sunrise', $catalog->getContent());
+    }
+
+    public function test_new_stock_items_need_a_supplier(): void
+    {
+        $this->admin();
+        $shop = $this->company('SHOP');
+        $this->post(route('products.store'), $this->payload(['supplier_name' => '']))->assertSessionHasErrors('supplier_id');
+        $this->post(route('products.store'), $this->payload(['name' => 'Delivery', 'type' => 'service', 'supplier_name' => '', 'variants' => [['price' => '5']]]))->assertSessionHasNoErrors();
+
+        // A new name adds the supplier once, whatever its capitals.
+        $this->post(route('products.store'), $this->payload())->assertSessionHasNoErrors();
+        $this->post(route('products.store'), $this->payload(['name' => 'Second', 'supplier_name' => ' sunrise WHOLESALE ', 'variants' => [['price' => '5']]]))->assertSessionHasNoErrors();
+        $supplier = Supplier::query()->sole();
+        $this->assertSame([$shop->id, 'Sunrise Wholesale', 'S0001'], [$supplier->company_id, $supplier->name, $supplier->code]);
+        $this->assertSame(2, Product::query()->where('supplier_id', $supplier->id)->count());
+        $this->assertSame(1, ActivityLog::query()->where('event', ActivityEvent::SupplierCreated)->count());
+
+        // Only this company's active suppliers.
+        $food = Supplier::namedOrNew($this->company('FOOD')->id, 'Food only');
+        $this->post(route('products.store'), $this->payload(['name' => 'Third', 'supplier_name' => '', 'supplier_id' => $food->id, 'variants' => [['price' => '5']]]))->assertSessionHasErrors('supplier_id');
+        Supplier::namedOrNew($shop->id, 'Closed Co')->update(['active' => false]);
+        $this->post(route('products.store'), $this->payload(['name' => 'Third', 'supplier_name' => 'closed co', 'variants' => [['price' => '5']]]))->assertSessionHasErrors('supplier_name');
+    }
+
+    public function test_the_supplier_shows_in_the_list_and_can_be_changed(): void
+    {
+        $this->admin();
+        $this->post(route('products.store'), $this->payload())->assertSessionHasNoErrors();
+        $product = Product::query()->with(['variants', 'units'])->sole();
+        $other = Supplier::namedOrNew($product->company_id, 'Harbour Imports');
+        $save = fn (array $more) => $this->put(route('products.update', $product), $this->payload([
+            'units' => $product->units->map(fn ($u) => ['key' => 'u'.$u->id, 'id' => $u->id, 'name' => $u->name, 'factor' => $u->factor])->all(),
+            'variants' => [['id' => $product->variants[0]->id, 'price' => '18.50', 'initial_cost' => '11.2']],
+        ] + $more));
+
+        $save(['supplier_name' => '', 'supplier_id' => ''])->assertSessionHasErrors('supplier_id');
+        $save(['supplier_name' => '', 'supplier_id' => $other->id])->assertSessionHasNoErrors();
+        $this->assertSame($other->id, $product->fresh()->supplier_id);
+        $this->assertStringContainsString('supplier', ActivityLog::query()->where('event', ActivityEvent::ProductUpdated)->sole()->description);
+
+        $this->get(route('products.show', $product))->assertOk()->assertSee('Harbour Imports');
+        $this->get(route('products.index', ['supplier' => $other->id]))->assertOk()->assertSee($product->name);
+        $this->get(route('products.index', ['supplier' => Supplier::named($product->company_id, 'Sunrise Wholesale')->id]))->assertOk()->assertDontSee($product->name);
+        $this->get(route('suppliers.show', $other))->assertOk()->assertSee('1 product');
+
+        // From before suppliers were kept: can still be saved without one.
+        $product->update(['supplier_id' => null]);
+        $save(['supplier_name' => '', 'supplier_id' => ''])->assertSessionHasNoErrors();
+
+        // Someone who may not see suppliers isn't asked, isn't shown any, and changes nothing.
+        $product->update(['supplier_id' => $other->id]);
+        $this->customRole('SHOP', 'Catalogue', ['products.view', 'products.update']);
+        $this->actingAs($this->userWith(['SHOP' => 'custom_catalogue']));
+        $this->get(route('products.edit', $product))->assertOk()->assertDontSee('Harbour Imports');
+        $this->get(route('products.index'))->assertOk()->assertDontSee('Harbour Imports');
+        $save(['supplier_name' => 'Sneaky', 'supplier_id' => ''])->assertSessionHasNoErrors();
+        $this->assertSame($other->id, $product->fresh()->supplier_id);
     }
 
     public function test_variant_options_must_match_the_attributes_and_be_unique(): void

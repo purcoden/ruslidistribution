@@ -147,6 +147,7 @@ export const HomeTopProductSection: React.FC<HomeTopProductSectionProps> = ({
                 </p>
                 <div className="flex items-baseline gap-2 mt-0.5">
                   <span className="text-2xl font-bold text-white tabular-nums">
+                    {product.priceFrom ? <span className="text-sm font-medium">From </span> : null}
                     {formatCurrency(memberCartonPrice)}
                   </span>
                   <span className="text-xs text-[#DCEAD2]">/ carton</span>
@@ -186,7 +187,7 @@ export const HomeTopProductSection: React.FC<HomeTopProductSectionProps> = ({
                   ) : (
                     <>
                       <Plus className="w-4 h-4" aria-hidden="true" />
-                      <span>Add 1 Carton</span>
+                      <span>{product.variants ? 'Choose Options' : 'Add 1 Carton'}</span>
                     </>
                   )}
                 </button>

@@ -65,6 +65,9 @@
             @endif
 
             <dl class="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-white p-4 text-sm lg:grid-cols-1">
+                @can('suppliers.view')
+                    <div><dt class="text-xs text-muted">Supplier</dt><dd class="font-medium">@if ($product->supplier)<a href="{{ route('suppliers.show', $product->supplier) }}" class="underline">{{ $product->supplier->name }}</a>@else — @endif</dd></div>
+                @endcan
                 <div><dt class="text-xs text-muted">Tax code</dt><dd class="font-medium">{{ $product->taxCode?->name }} ({{ $product->taxCode?->rateLabel() }})</dd></div>
                 <div><dt class="text-xs text-muted">Units</dt><dd class="font-medium">{{ $product->units->map(fn ($u) => $u->isBase() ? $u->name : "{$u->name} = {$u->factor} {$baseUnit?->name}")->join(', ') }}</dd></div>
                 @unless ($product->isService())

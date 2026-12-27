@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Labels\Models\LabelReprint;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Settings\Models\TaxCode;
 use App\Support\ChangeSummary;
 use App\Support\Enums\ActivityEvent;
@@ -59,14 +60,25 @@ final class ProductSaver
                     'ingredients' => filled($data['ingredients'] ?? null) ? trim($data['ingredients']) : null,
                 ]);
 
+                if (filled($data['supplier_name'] ?? null)) {
+                    $supplier = Supplier::namedOrNew($company->getKey(), $data['supplier_name']);
+                    $product->supplier_id = $supplier->id;
+                    if ($log && $supplier->wasRecentlyCreated) {
+                        $this->logger->log(ActivityEvent::SupplierCreated, "Added supplier {$supplier->name} ({$supplier->code}) with product {$product->name}.");
+                    }
+                } elseif (array_key_exists('supplier_id', $data)) {
+                    $product->supplier_id = $data['supplier_id'];
+                }
+
                 $changes = $creating ? [] : ChangeSummary::of($product, [
-                    'name' => 'name', 'description' => 'description', 'category_id' => 'category', 'brand_id' => 'brand',
+                    'name' => 'name', 'description' => 'description', 'category_id' => 'category', 'brand_id' => 'brand', 'supplier_id' => 'supplier',
                     'tax_code_id' => 'tax code', 'type' => 'type', 'has_variants' => 'has variants', 'track_expiry' => 'tracks expiry',
                     'web_visible' => 'in the online shop', 'featured' => 'best seller', 'origin' => 'origin', 'allergens' => 'allergens', 'ingredients' => 'ingredients',
                 ], [
                     'description' => fn ($v) => filled($v) ? Str::limit((string) $v, 40) : '—',
                     'category_id' => fn ($id) => $id ? (ProductCategory::query()->find($id)?->name ?? '—') : '—',
                     'brand_id' => fn ($id) => $id ? (Brand::query()->find($id)?->name ?? '—') : '—',
+                    'supplier_id' => fn ($id) => $id ? (Supplier::query()->find($id)?->name ?? '—') : '—',
                     'tax_code_id' => fn ($id) => TaxCode::query()->find($id)?->code ?? '—',
                     'type' => fn ($v) => $v === 'service' ? 'service' : 'stock item',
                     'has_variants' => ChangeSummary::yesNo(...),

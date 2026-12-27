@@ -139,7 +139,16 @@ export type PackagingStyle =
   | 'stick-pack';
 
 export interface Product {
+  /** The variant: what goes into the cart. */
   id: string;
+  /** The product it belongs to, shared by all its variants. */
+  productId: string;
+  productName: string;
+  options: Record<string, string>;
+  /** On a card that stands for several variants (see groupVariants). */
+  variants?: Product[];
+  /** That card's price is the lowest of different ones. */
+  priceFrom?: boolean;
   sku: string;
   barcode: string;
   name: string;
