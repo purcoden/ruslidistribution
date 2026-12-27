@@ -73,13 +73,13 @@
                                     <div class="text-xs text-muted">{{ Customer::TYPES[$c->type] }}@if ($c->contact_name) · {{ $c->contact_name }}@endif @if ($c->abn) · ABN {{ $c->formattedAbn() }}@endif</div>
                                 </td>
                                 <td class="px-4 py-3 font-mono text-xs">{{ $profile->code }}</td>
-                                <td class="px-4 py-3"><div>{{ $c->email ?? '—' }}</div><div class="text-xs text-muted">{{ $c->phone }}</div></td>
+                                <td class="px-4 py-3"><div>{{ $c->contactEmail() ?? '—' }}</div><div class="text-xs text-muted">{{ $c->phone }}</div></td>
                                 <td class="px-4 py-3"><x-status :tone="$profile->statusTone()">{{ \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status] }}</x-status></td>
                                 <td class="px-4 py-3">
                                     @if ($login = $c->webAccounts->first())
                                         <x-status :tone="$login->statusTone()">{{ $login::STATUSES[$login->status] }}</x-status>
                                     @else
-                                        <span class="text-muted">—</span>
+                                        <span class="text-muted">{{ $c->isGuest() ? 'Guest' : '—' }}</span>
                                     @endif
                                 </td>
                             </tr>
@@ -92,9 +92,9 @@
                 @foreach ($profiles as $profile)
                     @php($c = $profile->customer)
                     @php($login = $c->webAccounts->first())
-                    <x-mobile-card :href="route('customers.show', $c)" :title="$c->name" :subtitle="$c->email ?? $c->phone"
+                    <x-mobile-card :href="route('customers.show', $c)" :title="$c->name" :subtitle="$c->contactEmail() ?? $c->phone"
                                    :status="$profile->status === 'active' ? null : \App\Modules\Customers\Models\CustomerProfile::STATUSES[$profile->status]" :tone="$profile->statusTone()"
-                                   :meta="array_values(array_filter([$profile->code, Customer::TYPES[$c->type], $c->email ? $c->phone : null, $login ? 'Web login: '.$login::STATUSES[$login->status] : null]))">
+                                   :meta="array_values(array_filter([$profile->code, Customer::TYPES[$c->type], $c->contactEmail() ? $c->phone : null, $c->isGuest() ? 'Guest' : null, $login ? 'Web login: '.$login::STATUSES[$login->status] : null]))">
                         <x-slot:media><x-avatar :name="$c->name" /></x-slot:media>
                     </x-mobile-card>
                 @endforeach

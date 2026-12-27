@@ -63,6 +63,8 @@ interface Person {
   name?: string;
   phone?: string;
   email?: string;
+  /** No account, so no address book to save to. */
+  guest?: boolean;
   addresses?: SavedAddress[];
   /** Where earlier orders went, when not saved. Latest first. */
   recentAddresses?: RecentAddress[];

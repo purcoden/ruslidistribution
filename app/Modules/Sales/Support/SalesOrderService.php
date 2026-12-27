@@ -37,13 +37,18 @@ final class SalesOrderService
     ) {}
 
     /**
-     * What an order would cost and whether it can be taken, without saving anything.
+     * What an order would cost and whether it can be taken, without saving anything. Without a customer: for a guest of a retail shop.
      *
      * @param  list<array<string, mixed>>  $lines
      * @return array<string, mixed>
      */
-    public function preview(Company $company, Customer $customer, array $lines, ?int $exceptOrderId = null, array $options = []): array
+    public function preview(Company $company, ?Customer $customer, array $lines, ?int $exceptOrderId = null, array $options = []): array
     {
+        if (! $customer) {
+            $priced = $this->pricer->price($company, null, $lines, null, $options);
+
+            return $priced + ['approval' => $priced['below_cost'], 'warnings' => [], 'refuse' => null];
+        }
         $profile = $this->profile($company, $customer);
         $order = $exceptOrderId ? SalesOrder::query()->where('company_id', $company->id)->with('lines')->find($exceptOrderId) : null;
         $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, $options + $this->keptOptions($order) + $this->pointOptions($profile, $order));

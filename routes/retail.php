@@ -30,6 +30,9 @@ foreach (Shop::RETAIL as $shop => $name) {
             Route::get('/articles/{slug}', [ContentController::class, 'article'])->middleware('throttle:120,1,articles-show-')->where('slug', '[a-z0-9-]+')->name('articles.show');
             Route::get('/products/{product}/reviews', [ContentController::class, 'productReviews'])->middleware('throttle:120,1,products-reviews-')->whereNumber('product')->name('products.reviews');
             Route::post('/basket', [CartController::class, 'basket'])->middleware('throttle:180,1,basket-')->name('basket');
+            // Also for guests, who send their name, email and phone with the order.
+            Route::post('/quote', [CartController::class, 'quote'])->middleware('throttle:180,1,quote-')->name('quote');
+            Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:retail-checkout')->name('checkout');
             Route::post('/enquiry', EnquiryController::class)->middleware('throttle:5,10,enquiry-')->name('enquiry');
 
             Route::middleware("store.company:auth,{$shop}")->group(function () {
@@ -43,8 +46,6 @@ foreach (Shop::RETAIL as $shop => $name) {
                 Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1,favorites-toggle-')->name('favorites.toggle');
                 Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
                 Route::get('/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('invoices.pdf');
-                Route::post('/quote', [CartController::class, 'quote'])->middleware('throttle:180,1,quote-')->name('quote');
-                Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:20,1,checkout-')->name('checkout');
             });
         });
     });

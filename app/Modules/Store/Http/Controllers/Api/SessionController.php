@@ -76,6 +76,8 @@ class SessionController extends Controller
                 ] : null,
                 'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $retail && $id === 'pickup' ? 'Pick up from our store' : $label])->values(),
                 'retail' => $retail,
+                // Ways to pay without an account. None: people have to sign in to order.
+                'guestPaymentMethods' => collect(StorefrontPresenter::guestPaymentMethods($company))->map(fn ($label, $id) => ['id' => $id, 'label' => $label])->values(),
                 // Pictures behind the title of each page.
                 'pageImages' => PageHeaders::for($company->id, Shop::key()),
                 // Promotions that apply without a code; the products name theirs by id.

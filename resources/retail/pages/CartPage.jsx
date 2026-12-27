@@ -24,7 +24,8 @@ export function CartPage() {
   const goods = cartSubtotal - deals;
   const delivery = deliveryEstimate(shop, goods);
   const toFree = shop?.freeDeliveryOver ? shop.freeDeliveryOver - goods : 0;
-  const checkout = () => go(customer ? 'checkout' : 'login', null, customer ? null : { next: 'checkout' });
+  const canCheckOut = customer || shop?.guestPaymentMethods?.length > 0;
+  const checkout = () => go(canCheckOut ? 'checkout' : 'login', null, canCheckOut ? null : { next: 'checkout' });
 
   return (
     <div className="pb-10">
@@ -113,11 +114,12 @@ export function CartPage() {
               <p className="mt-1.5 text-xs text-muted">
                 {shop?.pricesIncludeGst ? 'Includes GST. ' : ''}{delivery === null ? `${shop.freeDelivery}. ` : ''}Pick-up from our store is free.
               </p>
-              <EarnPoints points={basket?.earns} className="mt-2" />
+              <EarnPoints points={basket?.earns} guest={!customer} className="mt-2" />
               <Button size="lg" className="mt-5 w-full" onClick={checkout}>
                 <Lock className="size-[18px]" aria-hidden="true" />
-                {customer ? 'Checkout' : 'Sign in to checkout'}
+                {canCheckOut ? 'Checkout' : 'Sign in to checkout'}
               </Button>
+              {!customer && canCheckOut ? <p className="mt-3 text-center text-sm text-muted">No account needed. <a href="#login?next=checkout" className="inline-block py-1 font-semibold text-brand-700 hover:text-brand-900">Sign in</a> if you have one.</p> : null}
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-muted">
                 <ShieldCheck className="size-4" aria-hidden="true" /> Secure checkout
               </p>

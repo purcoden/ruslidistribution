@@ -89,7 +89,9 @@ final class Points
         if ($rate <= 0 || ! $invoice->customer_id || $invoice->isCreditNote()) {
             return;
         }
-        $profile = CustomerProfile::query()->where('company_id', $invoice->company_id)->where('customer_id', $invoice->customer_id)->first();
+        // A guest has no account to use points from.
+        $profile = CustomerProfile::query()->where('company_id', $invoice->company_id)->where('customer_id', $invoice->customer_id)
+            ->whereHas('customer', fn ($q) => $q->whereNull('guest_email'))->first();
         if (! $profile) {
             return;
         }

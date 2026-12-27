@@ -10,6 +10,7 @@ use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\Tiers;
+use App\Modules\Store\Support\GuestCustomer;
 use App\Modules\Store\Support\Shop;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
@@ -148,9 +149,15 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'We already have this email on file. Please contact us and we’ll set up your login.']);
         }
 
-        [$account, $points] = DB::transaction(function () use ($data, $email, $company) {
-            $customer = Customer::query()->create(['type' => 'individual', 'name' => $data['name'], 'contact_name' => $data['name'], 'email' => $email, 'phone' => $data['phone']]);
-            $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
+        [$account, $points] = DB::transaction(function () use ($request, $data, $email, $company) {
+            $details = ['type' => 'individual', 'name' => $data['name'], 'contact_name' => $data['name'], 'email' => $email, 'phone' => $data['phone']];
+            // What they just ordered as a guest in this browser moves into the account. Older guest orders don't: nothing proves whose they are.
+            if ($customer = GuestCustomer::fromSession($request, $company, $email)) {
+                $customer->update($details);
+            } else {
+                $customer = Customer::query()->create($details);
+            }
+            $profile = $customer->profiles()->firstWhere('company_id', $company->id) ?? $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
             $account = CustomerAccount::query()->create(['company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email, 'password' => $data['password']]);
             $account->forceFill(['status' => 'active', 'decided_at' => now()])->save();
             $account->setNews((bool) ($data['news'] ?? false), 'register');
@@ -160,6 +167,7 @@ class AuthController extends Controller
 
         $this->logger->log(ActivityEvent::CustomerCreated, "Shopper signed up on the {$company->name} online shop: {$data['name']} ({$email}).", [], null, $email, $company->id);
 
+        GuestCustomer::forget($request, $company);
         Auth::guard('customer')->login($account);
         $request->session()->regenerate();
         $account->forceFill(['last_login_at' => now()])->save();

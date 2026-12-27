@@ -30,13 +30,14 @@ export function LineDeal({ deal, amount, hint, money, className = '' }: { deal?:
   );
 }
 
-/** "You'll earn 45 points" under a total. */
-export function EarnPoints({ points, className = '' }: { points?: number | null; className?: string }) {
+/** "You'll earn 45 points" under a total. Guests earn them only with an account. */
+export function EarnPoints({ points, guest = false, className = '' }: { points?: number | null; guest?: boolean; className?: string }) {
   if (!points) return null;
+  const amount = `${points.toLocaleString('en-AU')} ${points === 1 ? 'point' : 'points'}`;
   return (
     <p className={`flex items-center gap-1.5 text-[13px] text-muted ${className}`}>
       <Gift className="size-3.5 shrink-0" aria-hidden="true" />
-      You’ll earn {points.toLocaleString('en-AU')} {points === 1 ? 'point' : 'points'} once this order is paid.
+      {guest ? `Earn ${amount} on this order with an account.` : `You’ll earn ${amount} once this order is paid.`}
     </p>
   );
 }
