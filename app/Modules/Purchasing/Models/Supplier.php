@@ -52,6 +52,29 @@ class Supplier extends Model
         return array_values(array_filter([$this->address_line, $locality, $this->isLocal() ? null : $this->countryName()]));
     }
 
+    /** The company's supplier with this name, whatever its capitals. */
+    public static function named(int $companyId, string $name): ?self
+    {
+        return self::query()->where('company_id', $companyId)->whereRaw('lower(name) = ?', [mb_strtolower(trim($name))])->orderByDesc('active')->first();
+    }
+
+    /** Finds a supplier by name, or adds it with just the name. The other details can follow under Suppliers. */
+    public static function namedOrNew(int $companyId, string $name): self
+    {
+        return self::named($companyId, $name) ?? self::query()->forceCreate([
+            'company_id' => $companyId, 'code' => self::nextCode($companyId), 'name' => trim($name), 'country' => 'AU', 'currency' => 'AUD', 'active' => true,
+        ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function options(int $companyId, ?int $current = null): array
+    {
+        return self::query()->where('company_id', $companyId)->where(fn ($q) => $q->where('active', true)->orWhere('id', $current))
+            ->orderBy('name')->pluck('name', 'id')->all();
+    }
+
     /**
      * Next free code such as "S0007".
      */

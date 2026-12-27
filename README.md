@@ -24,6 +24,9 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   weight and size, barcodes per unit (an internal `29…` EAN-13 when there is no factory barcode), up to 8 photos
   (resized in the browser), archive/restore and duplicate. Scanning a barcode into the search box opens the
   product. Costs are only shown with the `products.costs` permission.
+- A product is simple or variable (options such as Size or Colour); all three shops show the variants as options of one
+  product. New stock items need a supplier, picked from the list or added by name in the product form. The supplier shows
+  only to staff with `suppliers.view`, and is used for reorder suggestions until the item has been ordered.
 - Suppliers per company (local with ABN, or overseas with country and currency; payment terms) and customers
   shared by the group: one record per person or business, with a profile (code, status, notes) and delivery
   addresses per company. The form warns when the email, phone or ABN already exists and offers to add that
@@ -43,7 +46,7 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Labels: PDF labels for A4 sticker sheets or label printers (shelf labels with unit price, price tags, item and
   carton stickers with batch and expiry, bin labels), templates per company, "start at label N", a reprint list
   when selling prices change, and a print offer after receiving goods.
-- Import: products (variants, units, barcodes, categories, brands), suppliers and customers from an .xlsx or .csv
+- Import: products (variants, units, barcodes, categories, brands, supplier), suppliers and customers from an .xlsx or .csv
   template, with a preview of every problem per row and all-or-nothing saving.
 - Daily low-stock and weekly expiry summaries in the notification bell.
 - Add to cart from every product card in the three web stores. Products with a colour or size ask for it in a small sheet

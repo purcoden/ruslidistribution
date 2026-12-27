@@ -97,8 +97,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         selectedCategory === 'All' || (selectedCategory === PROMOTIONS ? Boolean(p.deals?.length) : p.category === selectedCategory);
       const qOk =
         !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
+        (p.variants ?? [p]).some((v) => v.name.toLowerCase().includes(q) || v.sku.toLowerCase().includes(q)) ||
         p.brand.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         (p.ingredients?.toLowerCase().includes(q) ?? false);
@@ -199,7 +198,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
               Choose a Category
             </h2>
             <span className="text-xs font-medium text-[#5D7064] tabular-nums">
-              {CATEGORY_META.length} Categories · {products.length} Total SKUs
+              {CATEGORY_META.length} Categories · {products.length} Products
             </span>
           </div>
 
@@ -459,6 +458,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                       {canSeePrices ? (
                         <div className="min-w-0">
                           <p className="text-[15px] sm:text-base font-bold text-[#102A1C] tabular-nums">
+                            {product.priceFrom ? <span className="text-xs font-medium text-[#73847A]">From </span> : null}
                             {formatCurrency(price)}
                           </p>
                           {nextBreak && (

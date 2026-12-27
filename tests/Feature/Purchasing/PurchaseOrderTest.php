@@ -290,6 +290,18 @@ class PurchaseOrderTest extends TestCase
         $this->assertSame('closed', $order->refresh()->status);
     }
 
+    public function test_an_item_never_ordered_is_suggested_from_the_supplier_on_its_product(): void
+    {
+        $this->as(Role::Administrator);
+        VariantLocation::query()->forceCreate(['company_id' => $this->rice->company_id, 'variant_id' => $this->rice->id, 'location_id' => $this->location('WH')->id, 'min_quantity' => 30]);
+        $this->get(route('purchasing.suggestions.index'))->assertOk()->assertSee('No supplier yet');
+
+        $this->rice->product->update(['supplier_id' => $this->supplier->id]);
+        $this->get(route('purchasing.suggestions.index'))->assertOk()->assertDontSee('No supplier yet')->assertSee($this->supplier->name);
+        $this->supplier->update(['active' => false]);
+        $this->get(route('purchasing.suggestions.index'))->assertOk()->assertSee('No supplier yet');
+    }
+
     public function test_suggestions_group_items_below_minimum_and_draft_an_order(): void
     {
         $this->as(Role::Administrator);

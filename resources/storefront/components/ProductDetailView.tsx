@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BadgePercent,
@@ -23,6 +23,8 @@ import {
   roundCents,
   stockLabel,
 } from '../utils/wholesale';
+import { OptionPicker } from '../../shared/OptionPicker';
+import { asOptions } from '../utils/variants';
 import { CardCartButton } from './CardCartButton';
 import { ProductGallery } from './ProductGallery';
 import { useShop } from '../lib/shop';
@@ -30,7 +32,11 @@ import { SnackArtwork } from './SnackArtwork';
 
 interface ProductDetailViewProps {
   product: Product;
+  /** One per product, for the suggestions. */
   allProducts: Product[];
+  /** The other flavours and sizes, this one included. */
+  variants: Product[];
+  onSelectVariant: (productId: string) => void;
   customerTier: CustomerTier;
   currentUser: AuthUser | null;
   isFavorite: boolean;
@@ -39,6 +45,8 @@ interface ProductDetailViewProps {
   onBack: () => void;
   /** False when it could not be added; the app explains why. */
   onAddToCart: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
+  /** From a suggestion's card. */
+  onQuickAdd: (productId: string, unit: WholesaleUnit, quantity: number) => boolean;
   onGoToCart: () => void;
   onGoToAccount: () => void;
 }
@@ -68,6 +76,8 @@ const ProductDeals: React.FC<{ product: Product }> = ({ product }) => {
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   product,
   allProducts,
+  variants,
+  onSelectVariant,
   customerTier,
   currentUser,
   isFavorite,
@@ -75,6 +85,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onSelectProduct,
   onBack,
   onAddToCart,
+  onQuickAdd,
   onGoToCart,
   onGoToAccount,
 }) => {
@@ -86,9 +97,18 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   useEffect(() => {
     setUnit('carton');
     setQty(1);
-    setAddedSuccess(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [product.id]);
+  }, [product.productId]);
+
+  useEffect(() => setAddedSuccess(false), [product.id]);
+
+  const options = useMemo(() => asOptions(variants), [variants]);
+  const optionPicker =
+    variants.length > 1 ? (
+      <div className="[&>fieldset:first-child]:mt-0">
+        <OptionPicker variants={options} variant={options.find((o) => o.id === product.id) ?? options[0]} onChange={(next) => onSelectVariant(next.id)} />
+      </div>
+    ) : null;
 
   const activeUnitPrice = getUnitPrice(product, unit, qty, customerTier);
   const comparePrice =
@@ -100,11 +120,14 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       ? Math.round(((comparePrice - activeUnitPrice) / comparePrice) * 100)
       : 0;
 
+  const soldOut = product.stockPacks <= 0;
+  const unavailable = unit === 'carton' ? product.stockCartons <= 0 : soldOut;
+
   const relatedProducts = allProducts
-    .filter((p) => p.id !== product.id && p.category === product.category)
+    .filter((p) => p.productId !== product.productId && p.category === product.category)
     .concat(
       allProducts.filter(
-        (p) => p.id !== product.id && p.category !== product.category
+        (p) => p.productId !== product.productId && p.category !== product.category
       )
     )
     .slice(0, 3);
@@ -153,13 +176,13 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           </button>
         </header>
 
-        <ProductGallery key={product.id} product={product} />
+        <ProductGallery key={product.productId} product={product} />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-0.5">
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-display text-[19px] font-bold text-[#182B21] leading-[1.25]">
-                {product.name}
+                {product.productName}
               </h2>
             </div>
             <p className="text-[12px] text-[#7D8C83] tabular-nums">
@@ -168,6 +191,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           </div>
 
           <ProductDeals product={product} />
+
+          {optionPicker}
 
           {canSeePrices ? (
             <div className="space-y-1">
@@ -266,7 +291,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
                 <button
                   type="submit"
-                  disabled={product.stockCartons <= 0}
+                  disabled={unavailable}
                   className="flex-1 min-w-0 h-[50px] px-4 rounded-[16px] bg-[#3D7B1B] hover:bg-[#2E6113] text-white text-[14px] font-semibold shadow-[0_12px_24px_-6px_rgba(61,123,27,0.45)] inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition-all active:scale-[0.99]"
                 >
                   {addedSuccess ? (
@@ -383,7 +408,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#3D7B1B] pt-1">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="tabular-nums">
-                {product.stockCartons} cartons in stock · SKU {product.sku}
+                {stockLabel(product)} · SKU {product.sku}
               </span>
             </div>
           </div>
@@ -428,6 +453,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   <div className="flex items-center justify-between gap-1 px-0.5 pb-0.5">
                     {canSeePrices ? (
                       <span className="text-[11px] font-bold text-[#182B21] tabular-nums whitespace-nowrap">
+                        {rel.priceFrom ? <span className="font-medium text-[#73847A]">From </span> : null}
                         {formatCurrency(relPrice)}
                       </span>
                     ) : (
@@ -439,7 +465,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         Sign in for price
                       </button>
                     )}
-                    <CardCartButton product={rel} onAddToCart={onAddToCart} size="sm" />
+                    <CardCartButton product={rel} onAddToCart={onQuickAdd} size="sm" />
                   </div>
                 </article>
               );
@@ -484,7 +510,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               <span className="font-mono text-[#3D7B1B]">{product.sku}</span>
             </div>
 
-            <ProductGallery key={product.id} product={product} className="aspect-square" />
+            <ProductGallery key={product.productId} product={product} className="aspect-square" />
 
             <div className="border-t border-[#CBE0B3]/80 pt-3.5 grid grid-cols-2 gap-3 text-xs text-[#234730]">
               <div>
@@ -516,7 +542,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               <div className="space-y-1">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-display text-3xl font-bold text-[#102A1C] leading-tight">
-                    {product.name}
+                    {product.productName}
                   </h2>
                 </div>
 
@@ -527,6 +553,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               </div>
 
               <ProductDeals product={product} />
+
+              {optionPicker}
 
               {canSeePrices ? (
                 <div className="space-y-1">
@@ -594,7 +622,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#3D7B1B]">
                   <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>
-                    {product.stockCartons} cartons in stock and ready to ship
+                    {soldOut ? 'Out of stock' : `${stockLabel(product)} and ready to ship`}
                   </span>
                 </div>
               </div>
@@ -709,7 +737,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
                   <button
                     type="submit"
-                    disabled={product.stockCartons <= 0}
+                    disabled={unavailable}
                     className="flex-1 min-w-0 h-12 px-6 rounded-2xl bg-[#3D7B1B] hover:bg-[#2E6113] text-white font-semibold text-sm shadow-[0_12px_24px_-6px_rgba(61,123,27,0.4)] inline-flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
                   >
                     {addedSuccess ? (
@@ -767,7 +795,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
           <div className="grid grid-cols-4 gap-4">
             {allProducts
-              .filter((p) => p.id !== product.id)
+              .filter((p) => p.productId !== product.productId)
               .slice(0, 4)
               .map((rel) => {
                 const relPrice = getUnitPrice(rel, 'carton', 1, customerTier);
@@ -806,7 +834,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       {canSeePrices ? (
                         <span className="text-sm font-bold text-[#102A1C] tabular-nums whitespace-nowrap">
-                          {formatCurrency(relPrice)}
+                          {rel.priceFrom ? <span className="font-medium text-[#73847A]">From </span> : null}
+                        {formatCurrency(relPrice)}
                         </span>
                       ) : (
                         <button
@@ -818,7 +847,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                           <Lock className="hidden sm:block w-3.5 h-3.5 text-[#3D7B1B]" aria-hidden="true" />
                         </button>
                       )}
-                      <CardCartButton product={rel} onAddToCart={onAddToCart} size="sm" />
+                      <CardCartButton product={rel} onAddToCart={onQuickAdd} size="sm" />
                     </div>
                   </article>
                 );

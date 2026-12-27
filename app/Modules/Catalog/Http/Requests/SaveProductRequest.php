@@ -5,6 +5,7 @@ namespace App\Modules\Catalog\Http\Requests;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductBarcode;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Purchasing\Models\Supplier;
 use App\Support\CompanyContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
@@ -43,7 +44,7 @@ class SaveProductRequest extends FormRequest
             return $variant;
         })->all();
 
-        $this->merge(['variants' => $variants]);
+        $this->merge(['variants' => $variants, 'supplier_name' => trim((string) $this->input('supplier_name')) ?: null]);
     }
 
     public function rules(): array
@@ -58,6 +59,7 @@ class SaveProductRequest extends FormRequest
             'type' => ['required', Rule::in(array_keys(Product::TYPES))],
             'category_id' => ['nullable', 'integer', Rule::exists('product_categories', 'id')->where('company_id', $companyId)],
             'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->where('company_id', $companyId)],
+            ...$this->supplierRules($companyId),
             'tax_code_id' => ['required', 'integer', Rule::exists('tax_codes', 'id')->where('company_id', $companyId)
                 ->where(fn ($q) => $q->where('active', true)->orWhere('id', $currentTax))],
             'track_expiry' => ['boolean'],
@@ -103,10 +105,39 @@ class SaveProductRequest extends FormRequest
         ];
     }
 
+    /**
+     * New stock items need a supplier: one from the list or a new name. Products from before suppliers were kept can still be
+     * saved without one. People who can't see suppliers aren't asked, and what is set stays.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function supplierRules(int $companyId): array
+    {
+        if (! $this->user()->can('suppliers.view')) {
+            return ['supplier_id' => ['exclude'], 'supplier_name' => ['exclude']];
+        }
+        $current = $this->product()?->supplier_id;
+        $canAdd = $this->user()->can('suppliers.create');
+        $needed = $this->input('type') === 'stock' && ! $this->filled('supplier_name') && ($this->product() === null || $current !== null)
+            && ($canAdd || Supplier::options($companyId, $current) !== []);
+
+        return [
+            'supplier_id' => [$needed ? 'required' : 'nullable', 'integer', Rule::exists('suppliers', 'id')->where('company_id', $companyId)
+                ->where(fn ($q) => $q->where('active', true)->orWhere('id', $current))],
+            'supplier_name' => $canAdd ? ['nullable', 'string', 'max:190', function (string $attribute, string $value, \Closure $fail) use ($companyId) {
+                if (Supplier::named($companyId, $value)?->active === false) {
+                    $fail("{$value} is an inactive supplier. Make it active under Suppliers first.");
+                }
+            }] : ['exclude'],
+        ];
+    }
+
     public function messages(): array
     {
         return [
             'name.required' => 'Please enter the product name.',
+            'supplier_id.required' => 'Choose the supplier, or add a new one.',
+            'supplier_id.exists' => 'Choose an active supplier.',
             'tax_code_id.required' => 'Choose a tax code.',
             'tax_code_id.exists' => 'Choose an active tax code.',
             'units.*.name.required' => 'Unit :position needs a name, for example Pcs or Carton.',

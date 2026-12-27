@@ -8,6 +8,7 @@
     $initial = $state + [
         'existingPhotos' => $editing ? $product->photos->map(fn ($p) => ['id' => $p->id, 'url' => $p->url()])->values() : [],
         'maxPhotos' => $maxPhotos,
+        'editing' => $editing,
     ];
 @endphp
 
@@ -30,6 +31,24 @@
     <section class="grid gap-4 rounded-xl border border-line bg-white p-5" aria-labelledby="basics-title">
         <h2 id="basics-title" class="font-semibold">Details</h2>
         <x-field name="name" label="Name" required :value="$source?->name" maxlength="190" placeholder="e.g. Basmati rice 5 kg" />
+        @if ($suppliers !== null)
+            <div class="grid gap-1.5">
+                <div class="flex items-baseline justify-between gap-3">
+                    <label :for="newSupplier ? 'supplier_name' : 'supplier_id'" class="text-sm font-medium">Supplier<span x-show="supplierNeeded" class="text-red-600" aria-hidden="true"> *</span></label>
+                    @if ($canAddSupplier)
+                        <button type="button" @click="toggleSupplier()" class="-my-2 min-h-10 text-sm font-semibold text-brand-700" x-text="newSupplier ? 'Choose from the list' : '+ New supplier'"></button>
+                    @endif
+                </div>
+                <select id="supplier_id" name="supplier_id" x-ref="supplier" x-show="!newSupplier" x-model="supplierId" :disabled="newSupplier" :required="supplierNeeded" class="{{ $input }}">
+                    <option value="">{{ $suppliers === [] ? 'No suppliers yet' : 'Choose a supplier' }}</option>
+                    @foreach ($suppliers as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                </select>
+                @if ($canAddSupplier)
+                    <input id="supplier_name" name="supplier_name" type="text" x-ref="supplierName" x-show="newSupplier" x-cloak :disabled="!newSupplier" :required="newSupplier" maxlength="190" autocomplete="off" placeholder="Supplier name" class="{{ $input }}">
+                    <p x-show="newSupplier" x-cloak class="text-xs text-muted">Saved with the product. Add their contact details later under Suppliers.</p>
+                @endif
+            </div>
+        @endif
         <x-textarea name="description" label="Description" :value="$source?->description" rows="3" maxlength="5000" hint="Shown in the online shop." />
 
         <fieldset>
@@ -42,6 +61,22 @@
                     </label>
                 @endforeach
             </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="mb-1.5 text-sm font-medium">Options</legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+                @foreach ([['0', 'Simple product', 'One price and one SKU.'], ['1', 'Variable product', "Comes in options, such as {$optionExample[0]}: {$optionExample[1]}."]] as [$value, $label, $note])
+                    <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5" :class="hasVariants === {{ $value ? 'true' : 'false' }} ? 'border-brand-600 bg-brand-50' : 'border-line'">
+                        <input type="radio" name="has_variants" value="{{ $value }}" x-ref="{{ $value ? 'variable' : 'simple' }}" :checked="hasVariants === {{ $value ? 'true' : 'false' }}" @change="setHasVariants({{ $value ? 'true' : 'false' }})" class="mt-0.5 text-brand-600 focus:ring-brand-600">
+                        <span>
+                            <span class="block text-sm font-semibold">{{ $label }}</span>
+                            <span class="block text-[13px] text-muted">{{ $note }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            <p x-show="hasVariants" class="mt-2 text-[13px] text-muted">Fill in the options and prices under <a href="#sku-title" class="font-semibold text-brand-700 underline">Variants</a>.</p>
         </fieldset>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -159,73 +194,76 @@
     </section>
 
     {{-- Variants & SKUs --}}
-    <section class="grid gap-4 rounded-xl border border-line bg-white p-5" aria-labelledby="sku-title">
+    <section class="grid grid-cols-1 gap-4 rounded-xl border border-line bg-white p-5" aria-labelledby="sku-title">
         <div class="flex items-start justify-between gap-4">
             <div>
                 <h2 id="sku-title" class="font-semibold" x-text="hasVariants ? 'Variants' : 'Price & SKU'"></h2>
                 <p class="text-sm text-muted">Prices {{ $priceNote ?? 'as entered' }}, per base unit.</p>
             </div>
-            <label class="flex shrink-0 items-center gap-2.5 text-sm font-medium">
-                Has variants
-                <input type="hidden" name="has_variants" :value="hasVariants ? 1 : 0">
-                <input type="checkbox" class="switch" x-ref="variantSwitch" :checked="hasVariants" @change="setHasVariants($event.target.checked)" aria-describedby="variants-hint">
-            </label>
+            <button type="button" x-show="!hasVariants" @click="setHasVariants(true)" class="-my-2 min-h-11 shrink-0 text-sm font-semibold text-brand-700">+ Add options</button>
         </div>
-        <p id="variants-hint" class="sr-only">For sizes, colours or flavours, each with its own SKU and price.</p>
 
         <div x-show="hasVariants" class="grid gap-3 rounded-lg bg-canvas/60 p-3">
-            <p class="text-[13px] text-muted">Options, e.g. Size: S, M, L. Each combination becomes a SKU.</p>
-            <template x-for="(attribute, index) in attributes" :key="index">
+            <p class="text-[13px] text-muted">Every combination of the options becomes a variant with its own SKU, price and stock. Remove the ones you don't sell.</p>
+            <template x-for="(attribute, index) in attributes" :key="attribute.key">
                 <div class="grid grid-cols-[8rem_1fr_2.75rem] items-end gap-2 max-sm:grid-cols-[1fr_2.75rem]">
-                    <input type="hidden" :name="`attributes[${index}][name]`" :value="attribute.name.trim()">
-                    <template x-for="value in attribute.values"><input type="hidden" :name="`attributes[${index}][values][]`" :value="value"></template>
+                    <input type="hidden" :disabled="!hasVariants" :name="`attributes[${index}][name]`" :value="attribute.name.trim()">
+                    <template x-for="value in attribute.values"><input type="hidden" :disabled="!hasVariants" :name="`attributes[${index}][values][]`" :value="value"></template>
                     <label class="flex flex-col gap-1">
                         <span class="text-xs text-muted">Option</span>
-                        <input type="text" x-model="attribute.name" maxlength="30" placeholder="Size" class="{{ $small }}">
+                        <input type="text" x-model="attribute.name" @change="renameAttribute(attribute)" @keydown.enter.prevent="$event.target.blur()" maxlength="30" :placeholder="index === 0 ? @js($optionExample[0]) : 'Size'" class="{{ $small }}">
                     </label>
                     <label class="flex flex-col gap-1 max-sm:order-3 max-sm:col-span-2">
                         <span class="text-xs text-muted">Values, separated by commas</span>
-                        <input type="text" x-model="attribute.text" @change="parseValues(attribute)" placeholder="S, M, L" class="{{ $small }}">
+                        <input type="text" x-model="attribute.text" @change="syncVariants()" @keydown.enter.prevent="$event.target.blur()" :placeholder="index === 0 ? @js($optionExample[1]) : 'Small, Large'" class="{{ $small }}">
                     </label>
-                    <button type="button" @click="removeAttribute(index)" class="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-red-700" aria-label="Remove option">
+                    <button type="button" x-show="attributes.length > 1" @click="removeAttribute(index)" class="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-red-700" aria-label="Remove option">
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
             </template>
-            <div class="flex flex-wrap gap-2">
-                <button type="button" @click="generate()" class="min-h-11 rounded-lg bg-brand-900 px-4 text-sm font-semibold text-white">Create variants</button>
-                <button type="button" x-show="attributes.length < 3" @click="addAttribute()" class="min-h-11 rounded-lg px-2 text-sm font-semibold text-brand-700">+ Add option</button>
+            <div class="flex flex-wrap gap-x-4">
+                <button type="button" x-show="attributes.length < 3" @click="addAttribute()" class="min-h-11 text-sm font-semibold text-brand-700">+ Add another option</button>
+                <button type="button" x-show="missingVariants > 0" @click="syncVariants(true)" class="min-h-11 text-sm font-semibold text-brand-700" x-text="`Add ${missingVariants} missing ${missingVariants === 1 ? 'combination' : 'combinations'}`"></button>
             </div>
         </div>
 
-        <ul class="grid gap-3">
+        <ul class="grid grid-cols-1 gap-3">
             <template x-for="(variant, index) in variants" :key="variant.key">
-                <li class="rounded-lg border border-line">
+                <li x-show="!waitingForOptions" class="rounded-lg border border-line" @invalid.capture="open[variant.key] = true">
                     <template x-if="variant.id"><input type="hidden" :name="`variants[${index}][id]`" :value="variant.id"></template>
                     <template x-for="(value, name) in variant.options"><input type="hidden" :name="`variants[${index}][options][${name}]`" :value="value"></template>
 
-                    <div x-show="hasVariants" class="flex items-center gap-2 border-b border-line px-3 py-2">
+                    <div x-show="hasVariants" class="flex items-center gap-2 px-3 py-2">
                         <button type="button" @click="open[variant.key] = !open[variant.key]" class="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left" :aria-expanded="!!open[variant.key]">
                             <svg class="size-4 shrink-0 text-muted transition-transform" :class="open[variant.key] && 'rotate-90'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
                             <span class="truncate font-semibold" x-text="optionLabel(variant)"></span>
                             <span class="truncate font-mono text-xs text-muted" x-text="variant.sku"></span>
                         </button>
-                        <span class="shrink-0 text-sm font-semibold tabular-nums" x-show="!open[variant.key] && variant.price !== ''" x-text="`$${variant.price}`"></span>
+                        <template x-if="hasVariants">
+                            <div class="relative w-28 shrink-0">
+                                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">$</span>
+                                <input type="number" :name="`variants[${index}][price]`" x-model="variant.price" :required="!waitingForOptions" min="0" step="0.01" inputmode="decimal" placeholder="Price" :aria-label="`Price of ${optionLabel(variant)}`" class="{{ $small }} pl-7">
+                            </div>
+                        </template>
                         <button type="button" x-show="variants.length > 1" @click="removeVariant(index)" class="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-red-700" :aria-label="`Remove ${optionLabel(variant)}`">
                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                         </button>
                     </div>
 
-                    <div x-show="!hasVariants || open[variant.key]" class="grid gap-3 p-3">
+                    <button type="button" x-show="hasVariants && index === 0 && variants.some((v) => v.price !== variant.price) && variant.price !== ''" @click="copyPriceToAll(variant)" class="min-h-10 px-3 pb-1 text-sm font-semibold text-brand-700" x-text="`Use $${variant.price} for all variants`"></button>
+
+                    <div x-show="!hasVariants || open[variant.key]" class="grid grid-cols-1 gap-3 p-3" :class="hasVariants && 'border-t border-line'">
                         <div class="grid gap-3 sm:grid-cols-2">
+                            <template x-if="!hasVariants">
                             <label class="flex flex-col gap-1">
                                 <span class="text-sm font-medium">Price<span class="text-red-600" aria-hidden="true"> *</span></span>
                                 <div class="relative">
                                     <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">$</span>
-                                    <input type="number" :name="`variants[${index}][price]`" x-model="variant.price" required min="0" step="0.01" inputmode="decimal" class="{{ $input }} pl-7">
+                                    <input type="number" :name="`variants[${index}][price]`" x-model="variant.price" :required="!waitingForOptions" min="0" step="0.01" inputmode="decimal" class="{{ $input }} pl-7">
                                 </div>
-                                <button type="button" x-show="hasVariants && variants.length > 1 && index === 0" @click="copyPriceToAll(variant)" class="self-start text-xs font-semibold text-brand-700">Use this price for all variants</button>
                             </label>
+                            </template>
                             @if ($canSeeCosts)
                                 <label class="flex flex-col gap-1">
                                     <span class="text-sm font-medium">Starting cost</span>
@@ -243,10 +281,10 @@
                             <input type="text" :name="`variants[${index}][sku]`" x-model="variant.sku" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Leave blank to create one" class="{{ $input }} font-mono">
                         </label>
 
-                        <fieldset class="grid gap-2">
+                        <fieldset class="grid min-w-0 grid-cols-1 gap-2">
                             <legend class="mb-1 text-sm font-medium">Barcodes</legend>
                             <template x-for="(unit, u) in units" :key="unit.key">
-                                <label class="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2" @scanned="variant.barcodes[unit.key] = $event.detail">
+                                <label class="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2" @scanned="variant.barcodes[unit.key] = $event.detail">
                                     <span class="truncate text-[13px] text-muted" x-text="unit.name || 'Unit'"></span>
                                     <input type="text" :name="`variants[${index}][barcodes][${unit.key}]`" x-model="variant.barcodes[unit.key]" maxlength="64" inputmode="numeric" autocomplete="off" spellcheck="false"
                                            :placeholder="u === 0 && type === 'stock' ? (variant.internal ? `Internal: ${variant.internal}` : 'Scan, or leave blank for an internal code') : 'Scan or type'"

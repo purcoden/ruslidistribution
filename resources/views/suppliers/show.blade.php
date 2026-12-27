@@ -23,6 +23,7 @@
         <div><dt class="text-muted">Phone</dt><dd class="font-medium">{{ $supplier->phone ?: '—' }}</dd></div>
         <div class="sm:col-span-2"><dt class="text-muted">Address</dt><dd class="font-medium">{{ implode(', ', $supplier->addressLines()) ?: '—' }}</dd></div>
         <div><dt class="text-muted">Payment terms</dt><dd class="font-medium">{{ $supplier->payment_terms_days ? $supplier->payment_terms_days.' days' : 'On order' }}</dd></div>
+        @if ($productCount !== null)<div><dt class="text-muted">Products</dt><dd class="font-medium">@if ($productCount)<a href="{{ route('products.index', ['supplier' => $supplier->id]) }}" class="underline">{{ number_format($productCount) }} {{ str('product')->plural($productCount) }}</a>@else None yet @endif</dd></div>@endif
         @if ($supplier->notes)<div class="sm:col-span-3"><dt class="text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $supplier->notes }}</dd></div>@endif
     </dl>
 

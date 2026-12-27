@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutView } from './components/AboutView';
 import { AddressInput, AuthAccountView, RegisterInput } from './components/AuthAccountView';
 import { CartAlert, CartAlertState } from './components/CartAlert';
@@ -14,6 +14,8 @@ import { HomeStorefrontView } from './components/HomeStorefrontView';
 import { OrdersView } from './components/OrdersView';
 import type { NewPartnerInput } from './components/PartnersView';
 import { ProductDetailView } from './components/ProductDetailView';
+import { VariantSheet } from './components/VariantSheet';
+import { groupVariants } from './utils/variants';
 import { ReceiptModal } from './components/ReceiptModal';
 import { WishlistView } from './components/WishlistView';
 
@@ -221,8 +223,11 @@ export default function App() {
     setActiveView(view);
   }, []);
 
+  /** Going through the flavours or sizes of a product doesn't fill up the Back button. */
+  const swapping = useRef(false);
   useEffect(() => {
-    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : null, activeView === 'account' ? accountTab : null);
+    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : null, activeView === 'account' ? accountTab : null, swapping.current);
+    swapping.current = false;
   }, [activeView, selectedProductId, accountTab]);
 
   // Signed-in customers keep their wishlist under My Account; guests use the stand-alone page.
@@ -245,9 +250,11 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Another flavour or size of the same product keeps the page where it is.
+  const scrollKey = products.find((p) => p.id === selectedProductId)?.productId ?? selectedProductId;
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [activeView, selectedProductId, showCategoryProducts]);
+  }, [activeView, scrollKey, showCategoryProducts]);
 
   // ----- Baskets -----
 
@@ -263,6 +270,8 @@ export default function App() {
     });
   };
 
+  /** The card whose options are being chosen. */
+  const [picking, setPicking] = useState<Product | null>(null);
   const [cartAlert, setCartAlert] = useState<CartAlertState | null>(null);
   const closeCartAlert = useCallback(() => setCartAlert(null), []);
 
@@ -600,7 +609,17 @@ export default function App() {
 
   const onlineCartCount = onlineCart.reduce((sum, i) => sum + i.quantity, 0);
   const selectedProduct = products.find((p) => p.id === selectedProductId) ?? null;
+  const listed = useMemo(() => groupVariants(products), [products]);
+  const siblings = useMemo(() => products.filter((p) => p.productId === selectedProduct?.productId), [products, selectedProduct?.productId]);
   const isPosView = activeView === 'pos';
+
+  /** From a card: products with options ask which one first. */
+  const addFromCard = (productId: string, unit: WholesaleUnit, qty: number): boolean => {
+    const card = listed.find((p) => p.id === productId);
+    if (!customer || !card?.variants) return addToOnlineCart(productId, unit, qty);
+    setPicking(card);
+    return false;
+  };
 
   const openProduct = (product: Product) => {
     if (activeView !== 'product-detail') setPreviousView(activeView);
@@ -669,11 +688,11 @@ export default function App() {
         <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
         {effectiveView === 'home' && (
           <HomeStorefrontView
-            products={products}
+            products={listed}
             promo={shop?.promo ?? null}
             customerTier={customerTier}
             currentUser={customer}
-            onAddToCart={addToOnlineCart}
+            onAddToCart={addFromCard}
             onSelectProduct={openProduct}
             onOpenCategories={(cat = 'All', query = '') => {
               setInitialCategory(cat);
@@ -688,7 +707,7 @@ export default function App() {
         {effectiveView === 'categories' && (
           <CategoriesView
             key={`${initialCategory}-${showCategoryProducts ? 'list' : 'dir'}-${categorySearchQuery}`}
-            products={products}
+            products={listed}
             selectedCategory={initialCategory}
             showProducts={showCategoryProducts}
             initialSearchQuery={categorySearchQuery}
@@ -705,7 +724,7 @@ export default function App() {
               setShowCategoryProducts(false);
             }}
             onSelectProduct={openProduct}
-            onAddToCart={addToOnlineCart}
+            onAddToCart={addFromCard}
             onNavigate={navigateFromChrome}
             onBackHome={() => navigateFromChrome('home')}
           />
@@ -718,7 +737,13 @@ export default function App() {
         {effectiveView === 'product-detail' && selectedProduct && (
           <ProductDetailView
             product={selectedProduct}
-            allProducts={products}
+            allProducts={listed}
+            variants={siblings}
+            onSelectVariant={(id) => {
+              swapping.current = id !== selectedProductId;
+              setSelectedProductId(id);
+            }}
+            onQuickAdd={addFromCard}
             customerTier={customerTier}
             currentUser={customer}
             isFavorite={favoriteIds.includes(selectedProduct.id)}
@@ -899,6 +924,8 @@ export default function App() {
       />
 
       <ReceiptModal order={activeReceiptOrder} shop={shop} onClose={() => setActiveReceiptOrder(null)} />
+
+      {picking?.variants ? <VariantSheet key={picking.id} product={picking} variants={picking.variants} onAddToCart={addToOnlineCart} onOpenProduct={openProduct} onClose={() => setPicking(null)} /> : null}
 
       <CartAlert alert={cartAlert} onClose={closeCartAlert} />
 

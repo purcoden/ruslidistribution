@@ -10,11 +10,12 @@ use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Settings\Models\TaxCode;
 
 /**
  * One row per SKU. Rows with the same product name become one product with variants (each needs its own
- * options, e.g. "Colour: Grey; Size: L"). Categories and brands that don't exist yet are created.
+ * options, e.g. "Colour: Grey; Size: L"). Categories, brands and suppliers that don't exist yet are created.
  */
 final class ProductImporter extends Importer
 {
@@ -51,6 +52,7 @@ final class ProductImporter extends Importer
             'description' => ['Description', false, '', ''],
             'category' => ['Category', false, 'Created when missing. A subcategory as “Parent > Child”.', 'Pantry > Rice'],
             'brand' => ['Brand', false, 'Created when missing.', 'Golden Grain'],
+            'supplier' => ['Supplier', false, 'Who you buy it from. Created when missing.', 'Sunrise Wholesale'],
             'tax_code' => ['Tax code', false, 'Code from Settings → Tax codes, e.g. GST or FRE. Blank = GST.', 'FRE'],
             'type' => ['Type', false, '“stock” or “service”. Blank = stock.', 'stock'],
             'track_expiry' => ['Track expiry', false, 'yes or no. Blank = the company setting.', 'yes'],
@@ -73,6 +75,8 @@ final class ProductImporter extends Importer
     {
         $check = new ImportCheck;
         $canSeeCosts = $user->can('products.costs');
+        $canAddSuppliers = $user->can('suppliers.create');
+        $suppliers = [];
         $taxCodes = TaxCode::query()->where('company_id', $company->id)->where('active', true)->get()->keyBy(fn ($t) => strtoupper($t->code));
         $defaultTax = $taxCodes->get('GST') ?? $taxCodes->first();
         $products = Product::query()->where('company_id', $company->id)->pluck('name')->map(fn ($n) => mb_strtolower($n))->flip();
@@ -91,6 +95,7 @@ final class ProductImporter extends Importer
                 'sku' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\/-]+$/'],
                 'description' => ['nullable', 'string', 'max:5000'],
                 'brand' => ['nullable', 'string', 'max:80'],
+                'supplier' => ['nullable', 'string', 'max:190'],
                 'type' => ['nullable', 'in:stock,service'],
                 'price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999'],
                 'purchase_price' => ['bail', 'nullable', 'numeric', 'decimal:0,4', 'min:0', 'max:9999999'],
@@ -110,6 +115,16 @@ final class ProductImporter extends Importer
             }
             if ($v['purchase_price'] !== '' && ! $canSeeCosts) {
                 $fail('Leave Purchase price empty: you don’t have permission to see costs.');
+            }
+
+            $supplier = trim($v['supplier']);
+            if ($supplier !== '') {
+                $known = $suppliers[mb_strtolower($supplier)] ??= Supplier::named($company->id, $supplier) ?? false;
+                if ($known === false && ! $canAddSuppliers) {
+                    $fail("Supplier “{$supplier}” doesn’t exist and you don’t have permission to add suppliers.");
+                } elseif ($known && ! $known->active) {
+                    $fail("Supplier “{$supplier}” is inactive.");
+                }
             }
 
             $options = $this->options($v['options'], $fail);
@@ -188,6 +203,7 @@ final class ProductImporter extends Importer
                     'brand' => trim($v['brand']) ?: null,
                     'data' => [
                         'name' => $name,
+                        'supplier_name' => $supplier ?: null,
                         'description' => $v['description'] ?: null,
                         'tax_code_id' => $tax?->id,
                         'type' => $isService ? 'service' : 'stock',

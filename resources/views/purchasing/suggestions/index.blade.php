@@ -7,7 +7,7 @@
 <div class="mx-auto flex max-w-5xl flex-col gap-5">
     <header>
         <h1 class="text-2xl font-bold tracking-tight">Purchase suggestions</h1>
-        <p class="text-muted">Items in {{ $activeCompany->name }} below their minimum, counting what's already on order. Quantities go up to the maximum when an item has one. Grouped by the supplier they were last ordered from.</p>
+        <p class="text-muted">Items in {{ $activeCompany->name }} below their minimum, counting what's already on order. Quantities go up to the maximum when an item has one. Grouped by the supplier they were last ordered from, or the one set on the product.</p>
     </header>
 
     <x-section-tabs group="purchasing" active="purchasing.suggestions.index" />

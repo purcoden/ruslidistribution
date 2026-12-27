@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Items whose stock plus what's already on order is below the minimum set for a location, topped up to the maximum when there is one,
- * grouped by the supplier they were last ordered from.
+ * grouped by the supplier they were last ordered from, or else the product's own supplier.
  */
 final class PurchaseSuggestions
 {
@@ -51,7 +51,7 @@ final class PurchaseSuggestions
         }
 
         $variants = ProductVariant::query()->whereIn('id', $rows->pluck('variant_id'))->whereHas('product', fn ($q) => $q->where('active', true)->where('type', 'stock'))
-            ->with(['product.units', 'product.taxCode'])->get()->keyBy('id');
+            ->with(['product.units', 'product.taxCode', 'product.supplier'])->get()->keyBy('id');
         $suppliers = SupplierVariant::query()->whereIn('variant_id', $rows->pluck('variant_id'))
             ->whereHas('supplier', fn ($q) => $q->where('active', true))
             ->orderByDesc('last_ordered_at')->orderByDesc('id')->get()->unique('variant_id')->keyBy('variant_id');
@@ -64,7 +64,7 @@ final class PurchaseSuggestions
             'minimum' => (float) $r->min_quantity,
             'maximum' => $r->max_quantity !== null ? (float) $r->max_quantity : null,
             'need' => $r->need,
-            'supplier_id' => $suppliers[$r->variant_id]->supplier_id ?? null,
+            'supplier_id' => $suppliers[$r->variant_id]->supplier_id ?? ($variants[$r->variant_id]->product->supplier?->active ? $variants[$r->variant_id]->product->supplier_id : null),
             'last_price' => isset($suppliers[$r->variant_id]) ? (float) $suppliers[$r->variant_id]->last_price : null,
             'last_currency' => $suppliers[$r->variant_id]->last_currency ?? null,
             'last_unit_id' => $suppliers[$r->variant_id]->last_unit_id ?? null,

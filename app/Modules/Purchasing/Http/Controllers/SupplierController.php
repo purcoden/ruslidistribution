@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Purchasing\Models\SupplierVariant;
@@ -95,6 +96,7 @@ class SupplierController extends Controller
                 ->with('location:id,name')->latest('id')->limit(50)->get() : null,
             'prices' => $request->user()->can('products.costs') ? SupplierVariant::query()->where('supplier_id', $supplier->id)
                 ->with(['variant.product', 'unit'])->orderByDesc('last_ordered_at')->limit(200)->get() : null,
+            'productCount' => $request->user()->can('products.view') ? Product::query()->where('supplier_id', $supplier->id)->where('active', true)->count() : null,
             'canUpdate' => $request->user()->can('suppliers.update'),
             'canOrder' => $request->user()->can('purchasing.create') && $supplier->active,
         ]);

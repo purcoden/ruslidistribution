@@ -62,10 +62,10 @@ class ImportTest extends TestCase
     {
         $this->admin();
         $token = $this->upload('products', $this->csv([
-            ['Product name', 'SKU', 'Variant options', 'Category', 'Brand', 'Tax code', 'Price', 'Purchase price', 'Net content', 'Base unit', 'Barcode', 'Unit 2', 'Unit 2 contains'],
-            ['Jasmine rice', 'RICE-5', '', 'Pantry > Rice', 'Golden', 'FRE', '12', '8.5', '5 kg', 'Bag', '9300000000019', 'Carton', '4'],
-            ['Oak chair', 'CH-N', 'Colour: Natural', '', '', '', '149', '', '', '', '', '', ''],
-            ['Oak chair', 'CH-B', 'Colour: Black', '', '', '', '159', '', '', '', '', '', ''],
+            ['Product name', 'SKU', 'Variant options', 'Category', 'Brand', 'Tax code', 'Price', 'Purchase price', 'Net content', 'Base unit', 'Barcode', 'Unit 2', 'Unit 2 contains', 'Supplier'],
+            ['Jasmine rice', 'RICE-5', '', 'Pantry > Rice', 'Golden', 'FRE', '12', '8.5', '5 kg', 'Bag', '9300000000019', 'Carton', '4', 'Sunrise Wholesale'],
+            ['Oak chair', 'CH-N', 'Colour: Natural', '', '', '', '149', '', '', '', '', '', '', ''],
+            ['Oak chair', 'CH-B', 'Colour: Black', '', '', '', '159', '', '', '', '', '', '', ''],
         ]));
 
         $this->get(route('imports.preview', ['products', $token]))->assertOk()->assertSee('2 products in the file')->assertSee('Import');
@@ -73,13 +73,14 @@ class ImportTest extends TestCase
 
         $this->post(route('imports.run', ['products', $token]))->assertRedirect(route('products.index'));
 
-        $rice = ProductVariant::query()->where('sku', 'RICE-5')->with(['product.units', 'product.category.parent', 'product.brand', 'product.taxCode', 'barcodes'])->sole();
+        $rice = ProductVariant::query()->where('sku', 'RICE-5')->with(['product.units', 'product.category.parent', 'product.brand', 'product.supplier', 'product.taxCode', 'barcodes'])->sole();
         $this->assertSame('12.00', $rice->price);
         $this->assertSame('8.5000', $rice->initial_cost);
         $this->assertSame(['5.000', 'kg'], [$rice->content_quantity, $rice->content_unit]);
         $this->assertSame(['Bag' => 1, 'Carton' => 4], $rice->product->units->pluck('factor', 'name')->all());
         $this->assertSame('Pantry › Rice', $rice->product->category->fullName());
         $this->assertSame(['Golden', 'FRE'], [$rice->product->brand->name, $rice->product->taxCode->code]);
+        $this->assertSame('Sunrise Wholesale', $rice->product->supplier->name);
         $this->assertSame('9300000000019', $rice->barcodes->firstWhere('unit_id', $rice->product->units->firstWhere('name', 'Bag')->id)->code);
 
         $chair = Product::query()->where('name', 'Oak chair')->with('variants.barcodes')->sole();
@@ -120,7 +121,7 @@ class ImportTest extends TestCase
     {
         $this->admin();
         $this->post(route('products.store'), [
-            'name' => 'Jasmine rice', 'type' => 'stock', 'tax_code_id' => $this->company('SHOP')->taxCodes()->value('id'), 'has_variants' => '0',
+            'name' => 'Jasmine rice', 'type' => 'stock', 'supplier_name' => 'Sunrise Wholesale', 'tax_code_id' => $this->company('SHOP')->taxCodes()->value('id'), 'has_variants' => '0',
             'units' => [['key' => 'u1', 'name' => 'Pcs', 'factor' => '1']], 'variants' => [['sku' => 'RICE-5', 'price' => '10', 'barcodes' => []]],
         ])->assertSessionHasNoErrors();
 
