@@ -311,12 +311,13 @@ function Testimonials({ reviewRequested }) {
           </div>
           <div className="flex items-center gap-2">
             {slider.loop ? (
-              <div className="flex gap-2 max-md:order-last">
-                <button type="button" onClick={() => slider.move(-1)} aria-label="Previous review" className={`${railButton} hidden md:grid`}><ChevronLeft className="size-5" aria-hidden="true" /></button>
-                <button type="button" onClick={slider.toggle} aria-label={slider.playing ? 'Pause the reviews' : 'Play the reviews'} className={`${railButton} grid`}>
+              <div className="relative hidden gap-2 md:flex">
+                {/* Out of sight; it shows when someone reaches it with the keyboard. */}
+                <button type="button" onClick={slider.toggle} aria-label={slider.playing ? 'Pause the reviews' : 'Play the reviews'} className={`${railButton} pointer-events-none absolute right-full top-0 mr-2 grid opacity-0 focus-visible:opacity-100`}>
                   {slider.playing ? <Pause className="size-[18px]" aria-hidden="true" /> : <Play className="size-[18px]" aria-hidden="true" />}
                 </button>
-                <button type="button" onClick={() => slider.move(1)} aria-label="Next review" className={`${railButton} hidden md:grid`}><ChevronRight className="size-5" aria-hidden="true" /></button>
+                <button type="button" onClick={() => slider.move(-1)} aria-label="Previous review" className={`${railButton} grid`}><ChevronLeft className="size-5" aria-hidden="true" /></button>
+                <button type="button" onClick={() => slider.move(1)} aria-label="Next review" className={`${railButton} grid`}><ChevronRight className="size-5" aria-hidden="true" /></button>
               </div>
             ) : null}
             {writeButton}
