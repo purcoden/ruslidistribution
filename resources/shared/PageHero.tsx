@@ -28,7 +28,7 @@ export const PageHero: React.FC<PageHeroProps> = ({ images, title, eyebrow, subt
   const [current, setCurrent] = useState(0);
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState<Record<string, boolean>>({});
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [playing, setPlaying] = useState(true);
 
   const slides = images.filter((src) => !failed[src]);
   const index = slides.length ? current % slides.length : 0;
@@ -62,7 +62,7 @@ export const PageHero: React.FC<PageHeroProps> = ({ images, title, eyebrow, subt
               alt=""
               onLoad={() => setLoaded((all) => ({ ...all, [src]: true }))}
               onError={() => setFailed((all) => ({ ...all, [src]: true }))}
-              className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 motion-reduce:transition-none ${i === index && loaded[src] ? 'opacity-100' : 'opacity-0'}`}
+              className={`absolute inset-0 size-full object-cover page-slide transition-opacity duration-1000 ${i === index && loaded[src] ? 'opacity-100' : 'opacity-0'}`}
             />
           ) : null,
         )}
@@ -77,7 +77,7 @@ export const PageHero: React.FC<PageHeroProps> = ({ images, title, eyebrow, subt
           {corner}
         </div>
         <div className={`mt-auto flex flex-col gap-4 pt-6 md:flex-row md:items-end md:justify-between md:gap-8 ${compact ? 'pb-5 md:pb-8' : 'pb-6 md:pb-11'}`}>
-          <div className={`min-w-0 max-w-2xl ${slides.length > 1 ? 'max-md:pr-12' : ''}`}>
+          <div className="min-w-0 max-w-2xl">
             {eyebrow ? <p className="text-[13px] font-semibold text-white/90 md:text-sm">{eyebrow}</p> : null}
             <h1 className={`font-display mt-1 text-balance font-bold leading-[1.15] tracking-tight ${compact ? 'text-[26px] md:text-4xl' : 'text-[28px] md:text-[44px]'}`}>{title}</h1>
             {subtitle ? <p className="mt-2 text-[15px] leading-relaxed text-white/90 md:text-base">{subtitle}</p> : null}
@@ -86,12 +86,13 @@ export const PageHero: React.FC<PageHeroProps> = ({ images, title, eyebrow, subt
         </div>
       </div>
 
+      {/* Out of sight; it shows when someone reaches it with the keyboard. */}
       {slides.length > 1 ? (
         <button
           type="button"
           onClick={() => setPlaying((v) => !v)}
           aria-label={playing ? 'Pause the background pictures' : 'Play the background pictures'}
-          className="absolute bottom-3 right-3 z-10 grid size-11 place-items-center rounded-full text-white/90 transition hover:text-white md:bottom-auto md:right-4 md:top-4"
+          className="pointer-events-none absolute bottom-3 right-3 z-10 grid size-11 place-items-center rounded-full text-white opacity-0 focus-visible:opacity-100 md:bottom-auto md:right-4 md:top-4"
         >
           <span className="grid size-8 place-items-center rounded-full bg-black/45">
             {playing ? <Pause className="size-3.5 fill-current" aria-hidden="true" /> : <Play className="ml-0.5 size-3.5 fill-current" aria-hidden="true" />}

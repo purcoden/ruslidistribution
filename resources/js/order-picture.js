@@ -1,8 +1,8 @@
-import { isPaused, setPaused, withPhotos } from '../shared/orderScene';
+import { withPhotos } from '../shared/orderScene';
 
-/** The moving picture on an order: puts in photos of the goods, and remembers a pause. */
+/** The moving picture on an order: puts in photos of the goods. */
 export default (photos) => ({
-    paused: isPaused(),
+    paused: false,
 
     init() {
         this.$refs.picture.innerHTML = withPhotos(this.$refs.picture.innerHTML, photos);
@@ -10,6 +10,5 @@ export default (photos) => ({
 
     toggle() {
         this.paused = !this.paused;
-        setPaused(this.paused);
     },
 });

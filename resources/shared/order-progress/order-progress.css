@@ -33,6 +33,7 @@
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 
+/* Out of sight; it shows when someone reaches it with the keyboard. */
 .op-pause {
   position: absolute;
   right: 0;
@@ -43,10 +44,10 @@
   height: 2.75rem;
   border-radius: 999px;
   color: var(--op-dark);
-  opacity: 0.6;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.op-pause:hover,
 .op-pause:focus-visible {
   opacity: 1;
 }
