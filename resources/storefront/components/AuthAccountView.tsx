@@ -36,6 +36,7 @@ import {
 import { useShop } from '../lib/shop';
 import { NewsCheckbox } from '../../shared/Deals';
 import { PointsCard, WelcomePoints } from '../../shared/Points';
+import { TierCard } from './TierCard';
 import { PageHeader } from './PageHeader';
 
 type WooAccountTab =
@@ -663,6 +664,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                     </p>
                   </div>
                 </div>
+
+                <TierCard label={currentUser.tierLabel} next={currentUser.nextTier} />
 
                 <PointsCard account={currentUser.points} rules={shop?.points} money={formatCurrency} className="rounded-2xl border border-[#EFECE4] p-4 sm:p-5" />
 

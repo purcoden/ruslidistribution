@@ -18,6 +18,15 @@ export type AppView =
 
 export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
 
+export interface NextTier {
+  level: string;
+  by: 'orders' | 'spend';
+  have: number;
+  need: number;
+  /** The level's general discount, 0 when it has none. */
+  percent: number;
+}
+
 export type UserRole = 'mitra' | 'kasir';
 
 export interface AuthUser {
@@ -30,6 +39,8 @@ export interface AuthUser {
   tier: CustomerTier;
   /** The price level's name, e.g. "Level 2". */
   tierLabel: string;
+  /** What takes them to the next level by itself, if anything does. */
+  nextTier?: NextTier | null;
   city: string;
   address: string;
   abn?: string | null;

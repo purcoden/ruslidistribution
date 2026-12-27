@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['company_id', 'code', 'status', 'notes', 'price_level_id', 'payment_term_id', 'credit_limit', 'credit_policy'])]
+#[Fillable(['company_id', 'code', 'status', 'notes', 'price_level_id', 'level_locked', 'payment_term_id', 'credit_limit', 'credit_policy'])]
 class CustomerProfile extends Model
 {
     use BelongsToCompany;
@@ -22,7 +22,7 @@ class CustomerProfile extends Model
 
     protected function casts(): array
     {
-        return ['credit_limit' => 'decimal:2'];
+        return ['credit_limit' => 'decimal:2', 'level_locked' => 'boolean'];
     }
 
     public function statusTone(): string

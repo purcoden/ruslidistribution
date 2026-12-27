@@ -134,6 +134,7 @@ final class PosService
                 $left = round($left - $take, 2);
             }
             Points::settleEarned($invoice);
+            Tiers::review($company, $customer?->id);
 
             return [$order, $invoice->refresh(), $change];
         });

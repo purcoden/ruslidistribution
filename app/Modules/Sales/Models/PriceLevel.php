@@ -21,7 +21,7 @@ class PriceLevel extends Model
 
     protected function casts(): array
     {
-        return ['discount_percent' => 'decimal:2', 'active' => 'boolean'];
+        return ['discount_percent' => 'decimal:2', 'reach_at' => 'decimal:2', 'active' => 'boolean'];
     }
 
     public static function createDefaults(int $companyId): void
