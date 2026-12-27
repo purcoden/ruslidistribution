@@ -244,7 +244,7 @@ function PickRow({ ship, item, delivery, value, onChange }: { ship: ShipTo; item
 
 function AddressForm({ ship, typed, own, items, onClose, onBack, onSaved }: { ship: ShipTo; typed?: Place; own: boolean; items: number; onClose: () => void; onBack?: () => void; onSaved: (place: string) => void }) {
   const { name = '', phone = '', email = '' } = own ? ship.person : {};
-  const [values, setValues] = useState<NewAddress>(typed?.typed ?? { recipient: name, phone, email, address: '', suburb: '', state: 'NSW', postcode: '', instructions: '', save: own });
+  const [values, setValues] = useState<NewAddress>(typed?.typed ?? { recipient: name, phone, email, address: '', suburb: '', state: 'NSW', postcode: '', instructions: '', save: own && !ship.person.guest });
   const [errors, setErrors] = useState<AddressErrors>({});
   const formId = useId();
 
@@ -276,10 +276,12 @@ function AddressForm({ ship, typed, own, items, onClose, onBack, onSaved }: { sh
     >
       <form id={formId} onSubmit={submit} noValidate>
         <AddressFields values={values} errors={errors} onChange={change} own={own} />
-        <label className="mt-5 flex min-h-12 items-center gap-3 rounded-xl bg-cream px-4 text-sm font-medium">
-          <input type="checkbox" checked={values.save} onChange={(e) => change({ save: e.target.checked })} className="size-5 accent-brand-700" />
-          Save to my address book
-        </label>
+        {ship.person.guest ? null : (
+          <label className="mt-5 flex min-h-12 items-center gap-3 rounded-xl bg-cream px-4 text-sm font-medium">
+            <input type="checkbox" checked={values.save} onChange={(e) => change({ save: e.target.checked })} className="size-5 accent-brand-700" />
+            Save to my address book
+          </label>
+        )}
       </form>
     </Sheet>
   );

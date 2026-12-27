@@ -20,11 +20,11 @@ final class ShipTo
     /**
      * @return array<string, list<mixed>>
      */
-    public static function rules(int $companyId, int $customerId): array
+    public static function rules(int $companyId, ?int $customerId): array
     {
         return [
             'destinations' => ['exclude_unless:deliveryMethod,delivery', 'required', 'array', 'list', 'min:1', 'max:'.self::MAX],
-            'destinations.*.addressId' => ['nullable', 'integer', Rule::exists('customer_addresses', 'id')->where('customer_id', $customerId)->where('company_id', $companyId)],
+            'destinations.*.addressId' => ['nullable', 'integer', $customerId === null ? 'prohibited' : Rule::exists('customer_addresses', 'id')->where('customer_id', $customerId)->where('company_id', $companyId)],
             'destinations.*.recipient' => ['required_without:destinations.*.addressId', 'nullable', 'string', 'max:120'],
             'destinations.*.phone' => ['required_without:destinations.*.addressId', 'nullable', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
             'destinations.*.email' => ['nullable', 'email', 'max:190'],
@@ -58,14 +58,14 @@ final class ShipTo
     }
 
     /**
-     * Suburb and postcode per position, for the delivery fee. Without any the customer's own address is assumed.
+     * Suburb and postcode per position, for the delivery fee. Without any the customer's own address is assumed; a guest has none.
      *
      * @param  list<array{addressId?: ?int, suburb?: ?string, postcode?: ?string}|null>  $places
      * @return array<int, array{suburb: ?string, postcode: ?string}>
      */
-    public static function places(Customer $customer, array $places): array
+    public static function places(?Customer $customer, array $places): array
     {
-        $addresses = $customer->addresses()->get()->keyBy('id');
+        $addresses = $customer ? $customer->addresses()->get()->keyBy('id') : collect();
         if ($places === []) {
             $places = [['addressId' => $addresses->firstWhere('is_default', true)?->id]];
         }
@@ -103,7 +103,7 @@ final class ShipTo
         return array_map(function (array $to) use ($addresses, $customer, $phone) {
             if ($address = $addresses->get($to['addressId'] ?? null)) {
                 return [
-                    'recipient' => $address->recipient ?: $customer->name, 'phone' => $address->phone ?: ($phone ?: $customer->phone), 'email' => $address->email ?: $customer->email,
+                    'recipient' => $address->recipient ?: $customer->name, 'phone' => $address->phone ?: ($phone ?: $customer->phone), 'email' => $address->email ?: $customer->contactEmail(),
                     'address_line' => $address->address_line, 'suburb' => $address->suburb, 'state' => $address->state, 'postcode' => $address->postcode,
                     'instructions' => $address->instructions,
                 ];

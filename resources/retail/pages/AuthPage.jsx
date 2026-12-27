@@ -195,7 +195,7 @@ const goNext = (next) => {
 };
 
 function LoginForm({ next }) {
-  const { login } = useShop();
+  const { login, shop, cartCount } = useShop();
   const form = useForm({ email: '', password: '' });
   const submit = (e) => {
     e.preventDefault();
@@ -213,6 +213,7 @@ function LoginForm({ next }) {
         <a href="#forgot" className="text-sm font-semibold text-brand-700 hover:text-brand-900">Forgot password?</a>
       </div>
       <Button type="submit" size="lg" className="w-full" loading={form.busy}>{brand.auth?.login.submit ?? 'Sign In'}</Button>
+      {next === 'checkout' && cartCount > 0 && shop?.guestPaymentMethods?.length ? <Button variant="outline" size="lg" className="w-full" onClick={() => go('checkout')}>Check out as a guest</Button> : null}
       <p className="pt-1 text-center text-[14px] text-muted">
         {brand.auth ? `New to ${brand.name}?` : 'Don’t have an account?'}{' '}
         <a href={`#register${next ? `?next=${next}` : ''}`} className="font-semibold text-brand-700 hover:text-brand-900">{brand.auth ? 'Create an account' : 'Sign Up'}</a>

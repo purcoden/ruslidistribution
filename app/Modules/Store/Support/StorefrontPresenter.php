@@ -273,6 +273,16 @@ final class StorefrontPresenter
     }
 
     /**
+     * What someone without an account may pay with, key => label. Only the retail shops sell to guests, and never on account.
+     *
+     * @return array<string, string>
+     */
+    public static function guestPaymentMethods(Company $company): array
+    {
+        return Shop::isRetail() ? array_diff_key(array_intersect_key(SalesOrderService::PAYMENT_METHODS, array_flip(SalesOrderService::webPaymentMethods($company))), ['account' => true]) : [];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function staff(User $user, Company $company): array

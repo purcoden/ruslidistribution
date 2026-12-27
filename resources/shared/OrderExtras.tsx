@@ -16,6 +16,8 @@ interface OrderExtrasProps {
   pickup: boolean;
   /** Trade customers can add their own order number. */
   withReference?: boolean;
+  /** Off when the checkout asks for it elsewhere. */
+  withPhone?: boolean;
 }
 
 const tomorrow = () => {
@@ -27,10 +29,11 @@ const tomorrow = () => {
 const day = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** What few orders need, folded into one line. It opens by itself when the phone number is missing. */
-export function OrderExtras({ values, onChange, errors = {}, pickup, withReference = false }: OrderExtrasProps) {
+export function OrderExtras({ values, onChange, errors = {}, pickup, withReference = false, withPhone = true }: OrderExtrasProps) {
   const id = useId();
   const [asked, setAsked] = useState(false);
-  const open = asked || Object.values(errors).some(Boolean);
+  // The checkout passes all its errors: only the ones shown here open it.
+  const open = asked || Boolean(errors.date || errors.notes || errors.reference || (withPhone && errors.phone));
   const filled = [values.date && day(values.date), withReference && values.reference && `PO ${values.reference}`, values.notes].filter(Boolean).join(' · ');
   const field = (name: keyof Extras) => ({ value: values[name], onChange: (e: { target: { value: string } }) => onChange({ [name]: e.target.value }), error: errors[name] });
 
@@ -47,7 +50,7 @@ export function OrderExtras({ values, onChange, errors = {}, pickup, withReferen
       {open ? (
         <div id={id} className="mt-4 grid gap-4 sm:grid-cols-2">
           <TextField label={pickup ? 'Preferred pick-up date' : 'Preferred delivery date'} type="date" min={tomorrow()} {...field('date')} />
-          <TextField label="Your phone" type="tel" autoComplete="tel" maxLength={30} {...field('phone')} />
+          {withPhone ? <TextField label="Your phone" type="tel" autoComplete="tel" maxLength={30} {...field('phone')} /> : null}
           {withReference ? <TextField label="Your PO number" maxLength={60} {...field('reference')} /> : null}
           <TextField className={withReference ? '' : 'sm:col-span-2'} label="Note about this order" maxLength={500} {...field('notes')} />
         </div>

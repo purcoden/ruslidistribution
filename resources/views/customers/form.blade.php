@@ -46,7 +46,7 @@
                 <x-field name="abn" label="ABN" :value="$customer?->formattedAbn()" inputmode="numeric" maxlength="20" autocomplete="off" x-on:input="check()" />
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
-                <x-field name="email" label="Email" type="email" :value="$customer?->email" maxlength="190" autocomplete="off" x-on:input="check()" hint="Used to sign in to the online shops." />
+                <x-field name="email" label="Email" type="email" :value="$customer?->email" maxlength="190" autocomplete="off" x-on:input="check()" :hint="$customer?->isGuest() ? 'Ordered as a guest with '.$customer->guest_email.'. Our emails go there while this is empty.' : 'Used to sign in to the online shops.'" />
                 <x-field name="phone" label="Phone" type="tel" :value="$customer?->phone" maxlength="30" autocomplete="off" x-on:input="check()" />
             </div>
 

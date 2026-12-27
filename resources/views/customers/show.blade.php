@@ -14,6 +14,7 @@
             <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ $customer->name }}</h1>
             <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span class="font-mono">{{ $profile->code }}</span><span aria-hidden="true">·</span><span>{{ Customer::TYPES[$customer->type] }}</span>
+                @if ($customer->isGuest())<x-status tone="neutral">Guest</x-status>@endif
                 @if ($profile->status !== 'active')<x-status :tone="$profile->statusTone()">{{ CustomerProfile::STATUSES[$profile->status] }}</x-status>@endif
             </p>
         </div>
@@ -35,7 +36,7 @@
             <h2 id="details-title" class="mb-3 font-semibold">Details</h2>
             <dl class="grid gap-3 text-sm">
                 @if ($customer->contact_name)<div><dt class="text-xs text-muted">Contact</dt><dd class="font-medium">{{ $customer->contact_name }}</dd></div>@endif
-                <div><dt class="text-xs text-muted">Email</dt><dd class="font-medium">@if ($customer->email)<a href="mailto:{{ $customer->email }}" class="underline">{{ $customer->email }}</a>@else — @endif</dd></div>
+                <div><dt class="text-xs text-muted">Email</dt><dd class="font-medium">@if ($email = $customer->contactEmail())<a href="mailto:{{ $email }}" class="underline">{{ $email }}</a>@else — @endif</dd></div>
                 <div><dt class="text-xs text-muted">Phone</dt><dd class="font-medium">@if ($customer->phone)<a href="tel:{{ $customer->phone_digits }}" class="underline">{{ $customer->phone }}</a>@else — @endif</dd></div>
                 @if ($customer->abn)<div><dt class="text-xs text-muted">ABN</dt><dd class="font-medium">{{ $customer->formattedAbn() }}</dd></div>@endif
                 @if ($profile->notes)<div><dt class="text-xs text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $profile->notes }}</dd></div>@endif

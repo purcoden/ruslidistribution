@@ -67,6 +67,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Request floods per IP address, on top of the failed-attempt limits in LoginRequest.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('login|'.$request->ip()));
+        // Guests can order without an account: also limited per email address, as every order sends an email.
+        RateLimiter::for('retail-checkout', fn (Request $request) => $request->user('customer') ? Limit::perMinute(20)->by('checkout|'.$request->user('customer')->id) : [
+            Limit::perMinutes(10, 30)->by('guest-checkout|'.$request->ip()),
+            Limit::perMinutes(10, 8)->by('guest-checkout|'.mb_strtolower(is_string($email = $request->input('guest.email')) ? $email : '').'|'.$request->ip()),
+        ]);
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor|'.$request->ip()));
     }
 }

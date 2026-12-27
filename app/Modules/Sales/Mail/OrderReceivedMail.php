@@ -47,7 +47,8 @@ class OrderReceivedMail extends CompanyMail implements ShouldQueue
             'order' => $order, 'name' => $order->customer?->contact_name ?: $order->customer?->name,
             'payment' => $order->payment_method ? SalesOrderService::PAYMENT_METHODS[$order->payment_method] : $order->payment_term_name,
             'toPay' => $upfront ? $order->outstanding() : 0.0, 'bank' => $company->bankDetails(),
-            'ordersUrl' => $this->shopLink(Shop::isRetail(Shop::forCompany($company->code)) ? 'account/orders' : 'orders'),
+            // A guest has no account to see it in.
+            'ordersUrl' => $order->customer?->isGuest() ? null : $this->shopLink(Shop::isRetail(Shop::forCompany($company->code)) ? 'account/orders' : 'orders'),
         ];
     }
 }

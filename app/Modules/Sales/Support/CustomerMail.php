@@ -24,7 +24,7 @@ final class CustomerMail
     /** Where a customer's mail goes: the address on file, else their web store login with this company. */
     public static function address(?Customer $customer, int $companyId): ?string
     {
-        return $customer ? ($customer->email ?: CustomerAccount::query()->where('company_id', $companyId)->where('customer_id', $customer->id)->value('email')) : null;
+        return $customer ? ($customer->contactEmail() ?: CustomerAccount::query()->where('company_id', $companyId)->where('customer_id', $customer->id)->value('email')) : null;
     }
 
     public static function orderReceived(Company $company, SalesOrder $order): void

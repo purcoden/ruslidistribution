@@ -57,6 +57,7 @@ class CustomerController extends Controller
                 $q->where(fn (Builder $q) => $q->where('customers.name', 'like', $like)
                     ->orWhere('customers.contact_name', 'like', $like)
                     ->orWhere('customers.email', 'like', $like)
+                    ->orWhere('customers.guest_email', 'like', $like)
                     ->orWhere('customer_profiles.code', 'like', $like)
                     ->when($digits && strlen($digits) >= 4, fn (Builder $q) => $q->orWhere('customers.phone_digits', 'like', "%{$digits}%")
                         ->orWhere('customers.abn', 'like', "{$digits}%")));

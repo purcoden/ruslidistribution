@@ -23,7 +23,23 @@ class Customer extends Model
     {
         static::saving(function (self $customer): void {
             $customer->phone_digits = self::phoneDigits($customer->phone);
+            // An email of their own makes them a regular customer.
+            if ($customer->email) {
+                $customer->guest_email = null;
+            }
         });
+    }
+
+    /** Ordered without an account; see GuestCustomer. */
+    public function isGuest(): bool
+    {
+        return $this->guest_email !== null;
+    }
+
+    /** Where to write to them: a guest's email is kept apart, as it was never checked. */
+    public function contactEmail(): ?string
+    {
+        return $this->email ?: $this->guest_email;
     }
 
     /** Web store logins, one per company at most. */

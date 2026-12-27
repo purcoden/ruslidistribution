@@ -48,6 +48,10 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Daily low-stock and weekly expiry summaries in the notification bell.
 - Add to cart from every product card in the three web stores. Products with a colour or size ask for it in a small sheet
   first; ANA Food adds one carton and asks guests to sign in.
+- Guest checkout in ANA Furniture and ANA Shop: name, email and phone are enough to order. ANA Food still needs an account. Each guest is a customer
+  marked "Guest" and is never matched to an existing customer by email, so nobody gets someone else's prices or orders. Right after ordering a guest can
+  choose a password, and the order moves into the new account. Guests earn no points and can't pay on account. Behind a proxy, set `TRUSTED_PROXIES`:
+  the limit on guest orders counts per IP address.
 - Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): everything goes to one address, and
   the customer moves items, or part of a quantity, to other recipients (name, phone, email, address). Every address pays its own delivery fee (free delivery
   is judged per address) and gets its own delivery note and invoice. Quantity prices still go by the whole order.

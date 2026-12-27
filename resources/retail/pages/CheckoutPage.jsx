@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CircleAlert, CircleCheck, Lock, MapPin, Store, Tag, Truck, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Lock, LockKeyhole, Mail, MapPin, Phone, Store, Tag, Truck, UserRound, X } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
 import { OrderDestinations } from '../components/OrderDestinations';
 import { PageHeader } from '../components/PageHeader';
@@ -18,15 +18,16 @@ import { EarnPoints } from '../../shared/Deals';
 import { UsePoints } from '../../shared/Points';
 
 export function CheckoutPage() {
-  const { customer, cart, booted } = useShop();
+  const { customer, cart, booted, shop } = useShop();
+  const guests = shop?.guestPaymentMethods?.length > 0;
   const [placed, setPlaced] = useState(null);
 
   useEffect(() => {
-    if (booted && !customer && !placed) go('login', null, { next: 'checkout' });
-  }, [booted, customer, placed]);
+    if (booted && !customer && !guests && !placed) go('login', null, { next: 'checkout' });
+  }, [booted, customer, guests, placed]);
 
-  if (placed) return <OrderPlaced order={placed} />;
-  if (!customer) return null;
+  if (placed) return <OrderPlaced {...placed} />;
+  if (!customer && !guests) return null;
   if (!cart.length) {
     return (
       <>
@@ -35,13 +36,16 @@ export function CheckoutPage() {
       </>
     );
   }
-  return <CheckoutForm onPlaced={setPlaced} />;
+  // Signing in on the way starts the form again, with the account's own addresses.
+  return <CheckoutForm key={customer?.id ?? 'guest'} onPlaced={setPlaced} />;
 }
 
 function CheckoutForm({ onPlaced }) {
   const { customer, cart, shop, refreshCustomer, orderPlaced, notify } = useShop();
   const methods = shop?.deliveryMethods ?? [{ id: 'delivery', label: 'Delivery' }];
-  const payments = customer.paymentMethods ?? [];
+  const guest = !customer;
+  const payments = (guest ? shop?.guestPaymentMethods : customer.paymentMethods) ?? [];
+  const [contact, setContact] = useState({ name: '', email: '', phone: '' });
   const [delivery, setDelivery] = useState(methods[0]?.id ?? 'delivery');
   const lines = useMemo(
     () =>
@@ -54,9 +58,9 @@ function CheckoutForm({ onPlaced }) {
       })),
     [cart]
   );
-  const ship = useShipTo(customer, lines);
+  const ship = useShipTo(customer ?? { ...contact, guest: true }, lines);
   const [payment, setPayment] = useState(payments[0]?.id ?? '');
-  const [extras, setExtras] = useState({ phone: customer.phone ?? '', date: '', notes: '', reference: '' });
+  const [extras, setExtras] = useState({ phone: customer?.phone ?? '', date: '', notes: '', reference: '' });
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState('');
   const [points, setPoints] = useState(0);
@@ -78,7 +82,7 @@ function CheckoutForm({ onPlaced }) {
     const controller = new AbortController();
     setQuoting(true);
     const timer = setTimeout(() => {
-      api('/quote', { body: { items, promoCode: promo || null, deliveryMethod: delivery, places, points }, signal: controller.signal })
+      api('/quote', { body: { items, promoCode: promo || null, deliveryMethod: delivery, places, points, guest: guest || undefined }, signal: controller.signal })
         .then((data) => {
           setQuote(data);
           setQuoting(false);
@@ -111,14 +115,15 @@ function CheckoutForm({ onPlaced }) {
 
   const place = async () => {
     const main = delivering ? ship.placeOf(ship.deliveries[0].place) : null;
-    const phone = extras.phone.trim() || main?.phone.trim() || '';
-    const problems = {};
+    const phone = (guest ? contact.phone.trim() : extras.phone.trim() || main?.phone.trim()) || '';
+    const problems = guest ? checkContact(contact) : {};
+    const contactWrong = Object.keys(problems).length > 0;
     if (delivering && !main) problems.address = true;
-    else if (!phone) problems.phone = 'Add a phone number so we can reach you.';
+    else if (!guest && !phone) problems.phone = 'Add a phone number so we can reach you.';
     if (!payment) problems.payment = 'Choose how you’ll pay.';
     setErrors(problems);
     if (Object.keys(problems).length) {
-      document.getElementById(problems.address ? 'delivery' : problems.phone ? 'extras' : 'payment')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById(contactWrong ? 'contact' : problems.address ? 'delivery' : problems.phone ? 'extras' : 'payment')?.scrollIntoView({ behavior: 'smooth', block: contactWrong ? 'start' : 'center' });
       return;
     }
 
@@ -133,13 +138,14 @@ function CheckoutForm({ onPlaced }) {
           paymentMethod: payment,
           destinations: delivering ? ship.destinations() : null,
           phone,
+          guest: guest ? Object.fromEntries(Object.entries(contact).map(([k, v]) => [k, v.trim()])) : undefined,
           deliveryDate: extras.date || null,
           notes: extras.notes.trim() || null,
         },
       });
       orderPlaced();
-      refreshCustomer().catch(() => undefined);
-      onPlaced(order);
+      if (!guest) refreshCustomer().catch(() => undefined);
+      onPlaced({ order, contact: guest ? contact : null, earns: quote?.points?.earns ?? 0 });
       window.scrollTo({ top: 0 });
     } catch (error) {
       const { deliveryDate, ...rest } = error.errors ?? {};
@@ -151,12 +157,30 @@ function CheckoutForm({ onPlaced }) {
     }
   };
 
+  const bindContact = (name) => ({
+    value: contact[name],
+    onChange: (e) => {
+      setContact((prev) => ({ ...prev, [name]: e.target.value }));
+      setErrors((prev) => ({ ...prev, [`guest.${name}`]: undefined }));
+    },
+    error: errors[`guest.${name}`],
+  });
+
   return (
     <div className="pb-8 md:pb-12">
       <PageHeader page="checkout" compact width="max-w-6xl px-4 md:px-6" title="Checkout" subtitle="Check your details and place your order." fallback="cart" showCart={false} />
       <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-8">
         <div className="mt-4 grid gap-5 md:mt-0 lg:grid-cols-[1fr_400px] lg:items-start">
           <div className="min-w-0 space-y-5">
+            {guest ? (
+              <Card id="contact" title="Your details" action={<a href="#login?next=checkout" className="-my-2 inline-flex min-h-11 items-center text-sm text-muted">Have an account?&nbsp;<span className="font-semibold text-brand-700">Sign in</span></a>}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field className="sm:col-span-2" label="Full name" icon={UserRound} autoComplete="name" maxLength={120} {...bindContact('name')} />
+                  <Field label="Email" icon={Mail} type="email" autoComplete="email" inputMode="email" maxLength={190} {...bindContact('email')} />
+                  <Field label="Phone" icon={Phone} type="tel" autoComplete="tel" inputMode="tel" maxLength={30} {...bindContact('phone')} />
+                </div>
+              </Card>
+            ) : null}
             <Card id="delivery" title="Delivery" error={errors.destinations}>
               <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-cream p-1" role="radiogroup" aria-label="Delivery method">
                 {methods.map((m) => {
@@ -192,7 +216,7 @@ function CheckoutForm({ onPlaced }) {
             </Card>
 
             <Card id="extras">
-              <OrderExtras values={extras} errors={errors} pickup={!delivering} onChange={(patch) => { setExtras((prev) => ({ ...prev, ...patch })); setErrors((prev) => ({ ...prev, ...Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])) })); }} />
+              <OrderExtras values={extras} errors={errors} pickup={!delivering} withPhone={!guest} onChange={(patch) => { setExtras((prev) => ({ ...prev, ...patch })); setErrors((prev) => ({ ...prev, ...Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])) })); }} />
             </Card>
           </div>
 
@@ -226,7 +250,7 @@ function CheckoutForm({ onPlaced }) {
               </p>
             ) : null}
 
-            <div className="mt-4 empty:hidden"><UsePoints account={customer.points} rules={shop?.points} quoted={quoting ? null : quote?.points} value={points} onChange={setPoints} money={money} /></div>
+            <div className="mt-4 empty:hidden"><UsePoints account={customer?.points} rules={shop?.points} quoted={quoting ? null : quote?.points} value={points} onChange={setPoints} money={money} /></div>
 
             <dl className={`mt-5 space-y-3 text-[15px] transition-opacity ${quoting ? 'opacity-50' : ''}`} aria-busy={quoting}>
               <Row label="Subtotal" value={totals ? money(totals.subtotal) : '—'} />
@@ -240,7 +264,7 @@ function CheckoutForm({ onPlaced }) {
                 <dd className="font-bold tabular-nums">{totals ? money(totals.grandTotal) : '—'}</dd>
               </div>
               {totals && shop?.pricesIncludeGst && totals.ppnAmount ? <p className="text-right text-xs text-muted">Includes GST of {money(totals.ppnAmount)}</p> : null}
-              <EarnPoints points={quote?.points?.earns} />
+              <EarnPoints points={quote?.points?.earns} guest={guest} />
             </dl>
 
             {quote?.refuse ? <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{quote.refuse}</p> : null}
@@ -271,6 +295,14 @@ function CheckoutForm({ onPlaced }) {
   );
 }
 
+function checkContact({ name, email, phone }) {
+  const problems = {};
+  if (!name.trim()) problems['guest.name'] = 'Enter your name.';
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) problems['guest.email'] = 'Enter a valid email address.';
+  if (!/^[0-9 +()-]{8,30}$/.test(phone.trim())) problems['guest.phone'] = 'Enter a valid phone number.';
+  return problems;
+}
+
 function SummaryLine({ line, quantity }) {
   return (
     <li className="flex items-center gap-3">
@@ -296,10 +328,15 @@ function Row({ label, value, note, tone = '' }) {
   );
 }
 
-function Card({ id, title, error, children }) {
+function Card({ id, title, action, error, children }) {
   return (
     <section id={id} className="min-w-0 scroll-mt-24 rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6" aria-labelledby={title ? `${id}-title` : undefined}>
-      {title ? <h2 id={`${id}-title`} className="mb-4 text-lg font-bold">{title}</h2> : null}
+      {title ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4">
+          <h2 id={`${id}-title`} className="text-lg font-bold">{title}</h2>
+          {action}
+        </div>
+      ) : null}
       {children}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-red-600">
@@ -342,7 +379,38 @@ export function AddressForm({ onSaved, onCancel }) {
   );
 }
 
-function OrderPlaced({ order }) {
+/** The order just placed moves into the account, so all that is missing is a password. */
+function KeepOrder({ contact, earns }) {
+  const { register } = useShop();
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const create = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await register({ ...contact, password, password_confirmation: password });
+    } catch (problem) {
+      setError(problem.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={create} noValidate className="mt-6 rounded-3xl bg-white p-5 text-left ring-1 ring-line">
+      <h2 className="font-bold">Follow this order in an account</h2>
+      <p className="mt-1 text-sm text-muted">Choose a password and we’ll set it up for {contact.email}.{earns ? ` You’ll also earn ${earns.toLocaleString('en-AU')} ${earns === 1 ? 'point' : 'points'} once this order is paid.` : ''}</p>
+      <input type="hidden" name="username" autoComplete="username" value={contact.email} readOnly />
+      <Field className="mt-4" label="Password" icon={LockKeyhole} type="password" autoComplete="new-password" hint="At least 10 characters, with letters and numbers." value={password} onChange={(e) => setPassword(e.target.value)} error={error} />
+      <Button type="submit" className="mt-4 w-full" loading={busy} disabled={!password}>Create account</Button>
+    </form>
+  );
+}
+
+function OrderPlaced({ order, contact, earns }) {
+  const { customer } = useShop();
   return (
     <div className="mx-auto max-w-lg px-5 pb-16 pt-[max(env(safe-area-inset-top),40px)] text-center md:pt-20">
       <div className="mx-auto grid size-24 place-items-center rounded-full bg-[#EEF3E8] text-leaf anim-fade-up">
@@ -350,7 +418,7 @@ function OrderPlaced({ order }) {
       </div>
       <h1 className="mt-6 text-[28px] font-bold tracking-tight">Thank you for your order!</h1>
       <p className="mt-2 text-muted">
-        Order <strong className="text-ink">{order.orderNumber}</strong> is {order.status === 'Awaiting Approval' ? 'waiting for our team to confirm it' : 'being prepared'}. We’ll be in touch about payment and {order.deliveryMethod === 'Store pick-up' ? 'pick-up' : 'delivery'}.
+        Order <strong className="text-ink">{order.orderNumber}</strong> is {order.status === 'Awaiting Approval' ? 'waiting for our team to confirm it' : 'being prepared'}. We’ll be in touch about payment and {order.deliveryMethod === 'Store pick-up' ? 'pick-up' : 'delivery'}{contact ? <> at <span className="break-words">{contact.email}</span></> : null}.
       </p>
       <dl className="mt-8 divide-y divide-line rounded-3xl bg-white text-left ring-1 ring-line">
         {[
@@ -365,8 +433,9 @@ function OrderPlaced({ order }) {
         ))}
       </dl>
       {order.destinations.length > 1 ? <div className="mt-4"><OrderDestinations order={order} money={money} /></div> : null}
+      {customer ? null : <KeepOrder contact={contact} earns={earns} />}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Button onClick={() => go('account', 'orders')}>View my orders</Button>
+        {customer ? <Button onClick={() => go('account', 'orders')}>View my orders</Button> : null}
         <Button variant="outline" onClick={() => go('shop')}>Keep shopping</Button>
       </div>
     </div>
