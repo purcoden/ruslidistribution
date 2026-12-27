@@ -16,22 +16,3 @@ export function withPhotos(svg: string, photos: string[]): string {
     return `><rect ${box(0)} rx="4" fill="#fff" stroke="var(--op-line)"/><image ${box(1.5)} preserveAspectRatio="xMidYMid slice" href="${escape(photo)}"/></g>`;
   });
 }
-
-const KEY = 'order-picture-paused';
-
-/** Whether someone stopped the moving picture in this browser. */
-export const isPaused = () => {
-  try {
-    return localStorage.getItem(KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-
-export const setPaused = (paused: boolean) => {
-  try {
-    localStorage.setItem(KEY, paused ? '1' : '0');
-  } catch {
-    // Private browsing: it lasts until the page is closed.
-  }
-};

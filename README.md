@@ -94,8 +94,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   confirmation PDF. Roles Sales, Finance and Cashier are included.
 - Order progress: Received → Preparing → Packing (or Cooking) → Ready to send → On the way → Delivered, with an animated picture per
   step, on the order's own page: in the admin panel and in all three shops (My Account → Orders → the order). Lists only name the step.
-  The packing and preparing pictures show the ordered goods. They move even where the device asks for less motion; a button pauses
-  them. Pick-up ends with Ready to collect → Collected.
+  The packing and preparing pictures show the ordered goods. They move even where the device asks for less motion; a pause button
+  shows for keyboard users only. Pick-up ends with Ready to collect → Collected.
   Staff press Start packing and Mark as ready; Dispatch and Mark as delivered do the rest. Settings → Web store picks Packing or
   Cooking per company. The customer's page checks for news every 20 seconds while it is open. Till sales have no steps.
 - Prices & credit (B2B): price levels (3 to start, up to 10) with a % off and fixed or % prices per item and unit,

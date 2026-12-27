@@ -6,7 +6,7 @@ import placed from './order-progress/placed.svg?raw';
 import preparing from './order-progress/preparing.svg?raw';
 import ready from './order-progress/ready.svg?raw';
 import way from './order-progress/way.svg?raw';
-import { isPaused, setPaused, withPhotos } from './orderScene';
+import { withPhotos } from './orderScene';
 
 /** Our own drawings, shared with the back office. */
 const SCENES: Record<string, string> = { cooking, done, packing, placed, preparing, ready, way };
@@ -30,7 +30,7 @@ function when(iso: string) {
 
 /** Where an order is: a moving picture of the current step and the steps before and after it. */
 export function OrderProgress({ progress, photos = [], className = '' }: { progress: OrderProgressData; photos?: string[]; className?: string }) {
-  const [paused, setStopped] = useState(isPaused);
+  const [paused, setPaused] = useState(false);
   const goods = photos.join('\n');
   const picture = useMemo(() => ({ __html: withPhotos(SCENES[progress.scene] ?? SCENES.preparing, goods ? goods.split('\n') : []) }), [progress.scene, goods]);
   const since = progress.steps.find((s) => s.key === progress.current)?.at;
@@ -43,10 +43,7 @@ export function OrderProgress({ progress, photos = [], className = '' }: { progr
             type="button"
             className="op-pause"
             aria-label={paused ? 'Play the picture' : 'Pause the picture'}
-            onClick={() => {
-              setPaused(!paused);
-              setStopped(!paused);
-            }}
+            onClick={() => setPaused(!paused)}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paused ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zM13 5h4v14h-4z'} /></svg>
           </button>
