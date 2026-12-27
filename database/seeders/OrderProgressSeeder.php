@@ -32,7 +32,7 @@ use Illuminate\Support\Str;
  *
  * They belong to one demo customer per shop, whose login is printed at the end (SEED_DEMO_PASSWORD in .env, or a random
  * password that changes each run). Running again only adds orders for steps that have none, for example after you moved
- * one along yourself or a day after the finished ones. No emails are sent.
+ * one along yourself. No emails are sent.
  *
  *   php artisan db:seed --class=OrderProgressSeeder
  *   php artisan demo:orders you@example.com    puts them in your own web store account instead
@@ -159,7 +159,7 @@ class OrderProgressSeeder extends Seeder
     }
 
     /**
-     * The orders whose step nobody is at now. My Account shows finished orders for a day, so older ones don't count.
+     * The orders whose step nobody is at now.
      *
      * @return array<string, array{0: string, 1: string, 2: int}>
      */
@@ -168,7 +168,6 @@ class OrderProgressSeeder extends Seeder
         $there = SalesOrder::query()->where('company_id', $company->id)->where('customer_id', $account->customer_id)
             ->whereIn('customer_reference', array_keys(self::ORDERS))->with(['lines', 'deliveryNotes', 'payments.allocations', 'invoices'])->get()
             ->filter(fn (SalesOrder $o) => (OrderProgress::of($o, $company)['current'] ?? null) === self::ORDERS[$o->customer_reference][0])
-            ->reject(fn (SalesOrder $o) => $o->deliveryNotes->max('delivered_at')?->lt(now()->subDay()))
             ->pluck('customer_reference')->all();
 
         return array_diff_key(self::ORDERS, array_flip($there));

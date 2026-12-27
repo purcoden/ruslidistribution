@@ -191,6 +191,8 @@ const destination = (next) => (['checkout', 'wishlist', 'cart'].includes(next) ?
 const goNext = (next) => {
   const product = /^review-(\d+)$/.exec(next ?? '')?.[1];
   if (product) return go('product', product, { review: '1' });
+  const order = /^order-(\d+)$/.exec(next ?? '')?.[1];
+  if (order) return go('order', order);
   return next === 'review' ? go('home', null, { review: '1' }) : go(destination(next));
 };
 

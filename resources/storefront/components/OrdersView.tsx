@@ -7,7 +7,6 @@ import {
   OrderStatus,
 } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
-import { ActiveOrders } from './ActiveOrders';
 import { PageHeader } from './PageHeader';
 
 interface OrdersViewProps {
@@ -155,8 +154,6 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         </div>
       )}
 
-      {!isStaffCashier && <ActiveOrders orders={scopedOrders} onInspectOrder={onInspectOrder} />}
-
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="flex flex-wrap items-center gap-2">
@@ -262,7 +259,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   <th className="py-3 px-4">Payment</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Total</th>
-                  <th className="py-3 px-4 text-right">Invoice</th>
+                  <th className="py-3 px-4 text-right">{isStaffCashier ? 'Invoice' : 'Order'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE6DC] text-sm">
@@ -336,7 +333,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                               className="w-3.5 h-3.5"
                               aria-hidden="true"
                             />
-                            <span>Receipt</span>
+                            <span>{isStaffCashier ? 'Receipt' : 'View order'}</span>
                           </button>
                         </div>
                       </td>
@@ -390,7 +387,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         onClick={() => onInspectOrder(order)}
                         className="px-3 py-1.5 rounded-xl border border-[#D8E0D6] text-xs font-semibold text-[#102A1C] min-h-[38px]"
                       >
-                        View Receipt
+                        {isStaffCashier ? 'View Receipt' : 'View order'}
                       </button>
                     </div>
                   </div>

@@ -55,6 +55,23 @@ final class OrderProgress
         ];
     }
 
+    /** What photos() reads, for eager loading. */
+    public const PHOTO_RELATIONS = ['lines.variant.photo', 'lines.variant.product.mainPhoto'];
+
+    /**
+     * Up to three photos of what was ordered, for the pictures of the goods going into the cart and the box:
+     * one of each product first, then second pieces of the same.
+     *
+     * @return list<string>
+     */
+    public static function photos(SalesOrder $order): array
+    {
+        $order->loadMissing(self::PHOTO_RELATIONS);
+        $lines = $order->lines->map(fn ($l) => [$l->variant?->photo?->url() ?? $l->variant?->product?->photoUrl(), (float) $l->quantity])->filter(fn ($l) => $l[0])->values();
+
+        return collect([0, 1, 2])->flatMap(fn (int $round) => $lines->filter(fn ($l) => $l[1] > $round)->pluck(0))->take(3)->all();
+    }
+
     /** Staff can move the order between the steps before it leaves. */
     public static function movable(SalesOrder $order): bool
     {

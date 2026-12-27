@@ -17,6 +17,7 @@ import type { NewPartnerInput } from './components/PartnersView';
 import { ProductDetailView } from './components/ProductDetailView';
 import { VariantSheet } from './components/VariantSheet';
 import { groupVariants } from './utils/variants';
+import { OrderDetailView } from './components/OrderDetailView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { WishlistView } from './components/WishlistView';
 
@@ -76,7 +77,9 @@ interface SessionResponse {
   shop: ShopInfo;
 }
 
-const PRIVATE_VIEWS: AppView[] = ['checkout', 'orders'];
+const PRIVATE_VIEWS: AppView[] = ['checkout', 'orders', 'order-detail'];
+/** Pages that show orders. */
+const ORDER_VIEWS: AppView[] = ['orders', 'order-detail', 'account'];
 const STAFF_VIEWS: AppView[] = ['pos', 'partners'];
 
 export default function App() {
@@ -100,6 +103,8 @@ export default function App() {
   const [posProducts, setPosProducts] = useState<Product[] | null>(null);
   const [partners, setPartners] = useState<PartnerStore[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(initial.orderId);
 
   const [onlineCart, setOnlineCart] = useState<CartItem[]>(() => load(STORAGE_KEYS.onlineCart, []));
   const [posCart, setPosCart] = useState<CartItem[]>(() => load(STORAGE_KEYS.posCart, []));
@@ -185,13 +190,21 @@ export default function App() {
     } else {
       setOrders([]);
     }
+    setOrdersLoaded(true);
   }, [customer, staff]);
 
   useEffect(() => {
-    if (activeView === 'orders' || activeView === 'account') loadOrders().catch((e: ApiError) => setToast(e.message));
+    if (ORDER_VIEWS.includes(activeView)) loadOrders().catch((e: ApiError) => setToast(e.message));
   }, [activeView, loadOrders]);
 
-  useOrderUpdates(customer && (activeView === 'orders' || activeView === 'account') ? orders : null, loadOrders);
+  useOrderUpdates(customer && ORDER_VIEWS.includes(activeView) ? orders : null, loadOrders);
+
+  /** Customers get the order's own page; staff the receipt, as they follow orders in the admin panel. */
+  const openOrder = (order: Order) => {
+    if (!customer) return setActiveReceiptOrder(order);
+    setSelectedOrderId(order.id);
+    setActiveView('order-detail');
+  };
 
   useEffect(() => {
     if (!staff || !STAFF_VIEWS.includes(activeView)) return;
@@ -229,9 +242,9 @@ export default function App() {
   /** Going through the flavours or sizes of a product doesn't fill up the Back button. */
   const swapping = useRef(false);
   useEffect(() => {
-    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : null, activeView === 'account' ? accountTab : null, swapping.current);
+    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : activeView === 'order-detail' ? selectedOrderId : null, activeView === 'account' ? accountTab : null, swapping.current);
     swapping.current = false;
-  }, [activeView, selectedProductId, accountTab]);
+  }, [activeView, selectedProductId, selectedOrderId, accountTab]);
 
   // Signed-in customers keep their wishlist under My Account; guests use the stand-alone page.
   useEffect(() => {
@@ -247,6 +260,7 @@ export default function App() {
       setActiveView(route.view);
       setAccountTab(route.tab);
       if (route.productId) setSelectedProductId(route.productId);
+      if (route.orderId) setSelectedOrderId(route.orderId);
       if (route.reset) setResetLink(route.reset);
     };
     window.addEventListener('popstate', onPop);
@@ -495,7 +509,8 @@ export default function App() {
     const session = await loadSession();
     setResetLink(null);
     setToast(`Welcome back, ${session.customer?.name ?? ''}`.trim());
-    navigate(previousView === 'checkout' || previousView === 'cart' ? 'cart' : 'account');
+    // A link to an order goes on to that order.
+    if (activeView !== 'order-detail') navigate(previousView === 'checkout' || previousView === 'cart' ? 'cart' : 'account');
   };
 
   const handleLogout = async () => {
@@ -581,8 +596,8 @@ export default function App() {
     clearQuotes();
     loadCatalog().catch(() => undefined);
     refreshCustomer().catch(() => undefined);
-    navigate('orders');
-    setActiveReceiptOrder(order);
+    setOrders((all) => [order, ...all]);
+    openOrder(order);
   };
 
   const handleCompletePosOrder = async (payload: { partnerId: string; tender: PosTender; amount: number; discountPercent: number; notes?: string }) => {
@@ -822,9 +837,23 @@ export default function App() {
           <OrdersView
             orders={orders}
             currentUser={customer ?? staff}
-            onInspectOrder={setActiveReceiptOrder}
+            onInspectOrder={openOrder}
             onBackHome={() => navigate('home')}
             onGoToAccount={() => navigate('account')}
+          />
+        )}
+
+        {effectiveView === 'order-detail' && (
+          <OrderDetailView
+            order={orders.find((o) => o.id === selectedOrderId) ?? null}
+            loading={!ordersLoaded}
+            products={products}
+            onSelectProduct={openProduct}
+            onOpenReceipt={setActiveReceiptOrder}
+            onBack={() => {
+              setAccountTab('orders');
+              navigate('account');
+            }}
           />
         )}
 
@@ -877,7 +906,7 @@ export default function App() {
             onChangePassword={handleChangePassword}
             onAddAddress={handleAddAddress}
             onDefaultAddress={handleDefaultAddress}
-            onInspectOrder={setActiveReceiptOrder}
+            onInspectOrder={openOrder}
             onNavigate={navigateFromChrome}
             tab={accountTab}
             onTabChange={(next) => setAccountTab(next === 'dashboard' ? null : next)}

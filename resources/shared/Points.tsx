@@ -113,23 +113,44 @@ export function UsePoints({ account, rules, quoted, value, onChange, money }: Us
   );
 }
 
-/** Balance and latest changes on the account page. */
-export function PointsCard({ account, rules, money, className = '' }: { account?: PointsAccount | null; rules?: PointsRules | null; money: Money; className?: string }) {
-  if (!account || !rules) return null;
+/** My points: the balance, how points work here and the latest changes. */
+export function PointsPanel({ account, rules, money, titleClass = 'text-xl font-bold' }: { account: PointsAccount; rules: PointsRules; money: Money; titleClass?: string }) {
   const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  const missing = rules.minRedeem - account.balance;
+  const how = [
+    rules.earn ? ['Earn', `${number(rules.earn)} ${rules.earn === 1 ? 'point' : 'points'} for every dollar you spend, added when your invoice is paid.`] : null,
+    ['Use', `${number(rules.perDollar)} points take ${money(1)} off at checkout${rules.maxPercent < 100 ? `, up to ${rules.maxPercent}% of an order` : ''}.`],
+    ['Good to know', NO_CASH],
+  ].filter((row): row is string[] => row !== null);
+
   return (
-    <section aria-labelledby="my-points" className={className}>
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="my-points" className="text-lg font-bold text-ink">Points</h2>
-        <p className="text-sm text-muted"><strong className="text-lg text-ink tabular-nums">{number(account.balance)}</strong> · worth {money(account.worth)}</p>
+    <section aria-labelledby="my-points">
+      <h2 id="my-points" className={titleClass}>My points</h2>
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-2xl bg-brand-50 p-5">
+        <div>
+          <p className="text-[40px] font-bold leading-none tabular-nums text-ink">{number(account.balance)}</p>
+          <p className="mt-2 text-sm text-muted">Worth {money(account.worth)} off your next order</p>
+        </div>
+        <p className="text-sm font-semibold text-brand-800">
+          {missing > 0 ? `${number(missing)} more until you can use them` : account.balance > 0 ? 'Ready to use at checkout' : null}
+        </p>
       </div>
-      <p className="mt-1 text-sm text-muted">
-        {rules.earn ? `${earnRate(rules.earn)}, added when your invoice is paid. ` : ''}{number(rules.perDollar)} points take {money(1)} off{rules.maxPercent < 100 ? `, up to ${rules.maxPercent}% of an order` : ''}. Use them at checkout{rules.minRedeem > 1 ? ` from ${number(rules.minRedeem)} points` : ''}. {NO_CASH}
-      </p>
+
+      <dl className="mt-5 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
+        {how.map(([title, text]) => (
+          <div key={title}>
+            <dt className="font-semibold text-ink">{title}</dt>
+            <dd className="mt-0.5 text-muted">{text}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h3 className="mt-7 font-semibold text-ink">History</h3>
       {account.history.length ? (
-        <ul className="mt-3 max-h-64 divide-y divide-line overflow-y-auto border-t border-line text-sm">
+        <ul className="mt-2 divide-y divide-line border-t border-line text-sm">
           {account.history.map((entry) => (
-            <li key={entry.id} className="flex items-start justify-between gap-4 py-2.5">
+            <li key={entry.id} className="flex items-start justify-between gap-4 py-3">
               <span className="min-w-0">
                 <span className="block font-medium text-ink">{entry.label}</span>
                 <span className="block text-[13px] text-muted">{date(entry.date)}{entry.order ? ` · ${entry.order}` : ''}</span>
@@ -138,7 +159,9 @@ export function PointsCard({ account, rules, money, className = '' }: { account?
             </li>
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <p className="mt-2 border-t border-line pt-3 text-sm text-muted">Nothing yet. Points you earn or use show up here.</p>
+      )}
     </section>
   );
 }

@@ -60,8 +60,7 @@
                                 <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">{{ Money::format($o->total) }}</td>
                                 <td class="px-4 py-2.5">
                                     @if ($progress[$o->id])
-                                        <span class="mb-1.5 block font-medium">{{ $o->status === 'pending' ? $o->statusLabel() : $progress[$o->id]['label'] }}</span>
-                                        <span class="op-mini" aria-hidden="true">@foreach ($progress[$o->id]['steps'] as $step)<i data-state="{{ $step['state'] }}"></i>@endforeach</span>
+                                        <span class="font-medium">{{ $o->status === 'pending' ? $o->statusLabel() : $progress[$o->id]['label'] }}</span>
                                     @else
                                         <x-status :tone="$o->statusTone()">{{ $o->statusLabel() }}</x-status>
                                     @endif
@@ -78,7 +77,6 @@
                                    :status="$o->status !== 'pending' && $progress[$o->id] ? $progress[$o->id]['label'] : $o->statusLabel()" :tone="$o->statusTone()"
                                    :meta="['Ordered '.$o->order_date->format('d/m'), $o->delivery_date ? 'Deliver '.$o->delivery_date->format('d/m') : null]"
                                    :figure="Money::format($o->total)">
-                        @if ($progress[$o->id])<span class="op-mini mt-2" aria-hidden="true">@foreach ($progress[$o->id]['steps'] as $step)<i data-state="{{ $step['state'] }}"></i>@endforeach</span>@endif
                     </x-mobile-card>
                 @endforeach
             </x-card-list>

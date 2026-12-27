@@ -74,12 +74,13 @@ class SalesOrderController extends Controller
     public function show(Request $request, SalesOrder $order): View
     {
         abort_unless($request->user()->can('orders.view'), 403);
-        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name', 'payments.allocations', 'invoices', 'deliveryNotes']);
+        $order->abortUnlessInCurrentCompany()->load(['lines.variant:id,product_id,photo_id', 'destinations', 'customer', 'creator:id,name', 'decider:id,name', 'payments.allocations', 'invoices', 'deliveryNotes']);
         $user = $request->user();
 
         return view('sales.orders.show', [
             'order' => $order,
-            'progress' => OrderProgress::of($order, $this->context->current()),
+            'progress' => $progress = OrderProgress::of($order, $this->context->current()),
+            'photos' => $progress ? OrderProgress::photos($order) : [],
             'notes' => DeliveryNote::query()->where('sales_order_id', $order->id)->with('invoice:id,delivery_note_id,number,total')->orderBy('id')->get(),
             'profile' => CustomerProfile::query()->where('company_id', $order->company_id)->where('customer_id', $order->customer_id)->first(),
             'can' => [

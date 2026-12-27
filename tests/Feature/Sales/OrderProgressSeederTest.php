@@ -72,10 +72,6 @@ class OrderProgressSeederTest extends TestCase
         $this->seed(OrderProgressSeeder::class);
         $this->assertSame(25, SalesOrder::query()->count());
 
-        // Finished orders leave My Account after a day; the seeder brings fresh ones.
-        $this->travel(1)->days();
-        $this->seed(OrderProgressSeeder::class);
-        $this->assertSame(31, SalesOrder::query()->count());
         $this->assertNotInstanceOf(MailFake::class, Mail::getFacadeRoot(), 'Mail works again afterwards.');
     }
 

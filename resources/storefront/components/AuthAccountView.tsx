@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Gift,
   Heart,
   LayoutDashboard,
   LogOut,
@@ -35,14 +36,14 @@ import {
 } from '../utils/wholesale';
 import { useShop } from '../lib/shop';
 import { NewsCheckbox } from '../../shared/Deals';
-import { PointsCard, WelcomePoints } from '../../shared/Points';
-import { ActiveOrders } from './ActiveOrders';
+import { PointsPanel, WelcomePoints } from '../../shared/Points';
 import { TierCard } from './TierCard';
 import { PageHeader } from './PageHeader';
 
 type WooAccountTab =
   | 'dashboard'
   | 'orders'
+  | 'points'
   | 'wishlist'
   | 'downloads'
   | 'addresses'
@@ -100,7 +101,7 @@ interface AuthAccountViewProps {
   wishlistPanel: React.ReactNode;
 }
 
-const ACCOUNT_TABS: WooAccountTab[] = ['dashboard', 'orders', 'wishlist', 'downloads', 'addresses', 'details'];
+const ACCOUNT_TABS: WooAccountTab[] = ['dashboard', 'orders', 'points', 'wishlist', 'downloads', 'addresses', 'details'];
 const toTab = (tab: string | null): WooAccountTab => (ACCOUNT_TABS.includes(tab as WooAccountTab) ? (tab as WooAccountTab) : 'dashboard');
 
 const AU_STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
@@ -444,6 +445,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
         icon: <ShoppingBag className="w-4 h-4" aria-hidden="true" />,
         count: memberOrders.length,
       },
+      ...(currentUser.points && shop?.points
+        ? [{ id: 'points' as const, label: 'My points', icon: <Gift className="w-4 h-4" aria-hidden="true" />, count: currentUser.points.balance }]
+        : []),
       {
         id: 'wishlist',
         label: 'Wishlist',
@@ -633,8 +637,6 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                   </p>
                 </div>
 
-                <ActiveOrders orders={memberOrders} limit={2} onInspectOrder={onInspectOrder} />
-
                 {/* Member Account Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
                   <div className="rounded-2xl bg-[#FAF8F3] border border-[#EFECE4] p-4">
@@ -670,8 +672,6 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
 
                 <TierCard label={currentUser.tierLabel} next={currentUser.nextTier} />
 
-                <PointsCard account={currentUser.points} rules={shop?.points} money={formatCurrency} className="rounded-2xl border border-[#EFECE4] p-4 sm:p-5" />
-
                 {currentUser.onHold && (
                   <p className="text-xs sm:text-sm text-[#92400E] bg-[#FEF3C7] px-4 py-3 rounded-xl">
                     Your account is new or on hold, so we check each order before it’s confirmed. We’ll be in touch if anything is needed.
@@ -697,6 +697,10 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
               </div>
             )}
 
+            {accountTab === 'points' && currentUser.points && shop?.points && (
+              <PointsPanel account={currentUser.points} rules={shop.points} money={formatCurrency} titleClass="font-display text-lg font-bold text-[#0B3E1D]" />
+            )}
+
             {accountTab === 'wishlist' && wishlistPanel}
 
             {accountTab === 'orders' && (
@@ -713,8 +717,6 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                     Open Full Order Ledger →
                   </button>
                 </div>
-
-                <ActiveOrders orders={memberOrders} onInspectOrder={onInspectOrder} />
 
                 {memberOrders.length === 0 ? (
                   <div className="rounded-2xl bg-[#FAF8F3] border border-[#EFECE4] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
