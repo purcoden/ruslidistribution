@@ -1,4 +1,4 @@
-import logoUrl from '../assets/logo.png';
+import { ShopLogo } from '../../shared/ShopLogo';
 import React from 'react';
 import { deliveryLine, useShop } from '../lib/shop';
 import { MapPin, Phone, Truck } from 'lucide-react';
@@ -16,17 +16,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-8 md:gap-8 pb-8 md:pb-10 border-b border-white/15">
           {/* Brand Summary */}
           <div className="col-span-2 md:col-span-4 space-y-3.5 md:pr-4">
-            <div className="flex items-center gap-3">
-              <img
-                src={logoUrl}
-                alt="ANA Food Logo"
-                referrerPolicy="no-referrer"
-                className="h-16 w-12 object-contain"
-              />
-              <span className="font-display text-xl font-bold text-white">
-                ANA Foods
-              </span>
-            </div>
+            <button type="button" onClick={() => onNavigate('home')} aria-label="ANA Food home" className="flex rounded-xl">
+              <ShopLogo shop="food" light />
+            </button>
             <p className="text-sm text-[#D4E3CB] leading-relaxed">
               Official ANA Foods online shop — Authentic Taste From Nature.
               Explore our Bangka fish crackers (getes), white peppercorns,

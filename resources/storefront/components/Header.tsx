@@ -1,4 +1,4 @@
-import { HeaderLogo } from '../../shared/HeaderLogo';
+import { ShopLogo } from '../../shared/ShopLogo';
 import React, { useState } from 'react';
 import {
   ChevronRight,
@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="ANA Food home"
               className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] rounded-xl pr-1"
             >
-              <HeaderLogo shop="food" />
+              <ShopLogo shop="food" />
             </button>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -274,7 +274,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="ANA Food home"
             className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] rounded-xl pr-2"
           >
-            <HeaderLogo shop="food" />
+            <ShopLogo shop="food" />
           </button>
 
           {/* Zone 2: Clean Editorial Center Navigation with Bottom Active Underline */}
