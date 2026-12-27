@@ -189,17 +189,23 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 </span>
               </div>
             )}
-            {order.ppnAmount > 0 && (
+            {(order.pointsAmount ?? 0) > 0 && (
+              <div className="flex justify-between text-[#3D7B1B]">
+                <span>Points ({order.pointsUsed})</span>
+                <span className="tabular-nums">-{formatCurrency(order.pointsAmount ?? 0)}</span>
+              </div>
+            )}
+            {order.ppnAmount - (order.shippingGst ?? 0) > 0.004 && (
               <div className="flex justify-between text-[#5D7064]">
-                <span>GST</span>
+                <span>GST on items</span>
                 <span className="tabular-nums">
-                  {formatCurrency(order.ppnAmount)}
+                  {formatCurrency(order.ppnAmount - (order.shippingGst ?? 0))}
                 </span>
               </div>
             )}
             {order.shippingFee > 0 && (
               <div className="flex justify-between text-[#5D7064]">
-                <span>Delivery</span>
+                <span>Delivery{(order.shippingGst ?? 0) > 0 ? ' (incl. GST)' : ''}</span>
                 <span className="tabular-nums">
                   {formatCurrency(order.shippingFee)}
                 </span>

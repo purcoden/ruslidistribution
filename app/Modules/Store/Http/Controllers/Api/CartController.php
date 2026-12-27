@@ -31,11 +31,18 @@ class CartController extends Controller
             'promoCode' => ['nullable', 'string', 'max:30'],
             'deliveryMethod' => ['nullable', Rule::in(array_keys(CheckoutPricer::DELIVERY_METHODS))],
             'paymentMethod' => ['nullable', Rule::in(array_keys(SalesOrderService::PAYMENT_METHODS))],
+            'points' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            // Where the goods go decides the delivery fee; an address still being chosen is null.
+            'places' => ['nullable', 'array', 'list', 'max:'.ShipTo::MAX],
+            'places.*.addressId' => ['nullable', 'integer'],
+            'places.*.suburb' => ['nullable', 'string', 'max:80'],
+            'places.*.postcode' => ['nullable', 'digits:4'],
         ]);
         $lines = CartLines::toOrderLines($this->context->id(), $data['items']);
         $preview = $this->orders->preview($this->context->current(), $profile->customer, $lines, null, [
             'promo_code' => $data['promoCode'] ?? null, 'delivery_method' => $data['deliveryMethod'] ?? 'delivery', 'payment_method' => $data['paymentMethod'] ?? null,
-        ]);
+            'places' => ShipTo::places($profile->customer, $data['places'] ?? []),
+        ] + (isset($data['points']) ? ['points' => (int) $data['points']] : []));
 
         return response()->json(CartLines::totals($preview, $data['items']) + [
             'refuse' => $preview['refuse'],
@@ -52,6 +59,7 @@ class CartController extends Controller
             'promoCode' => ['nullable', 'string', 'max:30'],
             'deliveryMethod' => ['required', Rule::in(array_keys(CheckoutPricer::DELIVERY_METHODS))],
             'paymentMethod' => ['required', Rule::in(array_keys(StorefrontPresenter::paymentMethods($this->orders, $company, $profile)))],
+            'points' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'phone' => ['nullable', 'string', 'max:30'],
             'deliveryDate' => ['nullable', 'date', 'after_or_equal:tomorrow'],
             'reference' => ['nullable', 'string', 'max:60'],
@@ -71,6 +79,7 @@ class CartController extends Controller
             'delivery_method' => $data['deliveryMethod'],
             'payment_method' => $data['paymentMethod'],
             'promo_code' => $data['promoCode'] ?? null,
+            'points' => (int) ($data['points'] ?? 0),
         ], CartLines::toOrderLines($company->id, $data['items']), null);
         if ($deliver) {
             ShipTo::remember($profile->customer, $company->id, $data['destinations'], $destinations);

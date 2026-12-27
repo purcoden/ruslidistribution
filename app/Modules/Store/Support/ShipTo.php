@@ -58,6 +58,26 @@ final class ShipTo
     }
 
     /**
+     * Suburb and postcode per position, for the delivery fee. Without any the customer's own address is assumed.
+     *
+     * @param  list<array{addressId?: ?int, suburb?: ?string, postcode?: ?string}|null>  $places
+     * @return array<int, array{suburb: ?string, postcode: ?string}>
+     */
+    public static function places(Customer $customer, array $places): array
+    {
+        $addresses = $customer->addresses()->get()->keyBy('id');
+        if ($places === []) {
+            $places = [['addressId' => $addresses->firstWhere('is_default', true)?->id]];
+        }
+
+        return array_map(function (?array $place) use ($addresses) {
+            $address = $addresses->get($place['addressId'] ?? null);
+
+            return ['suburb' => $address->suburb ?? $place['suburb'] ?? null, 'postcode' => $address->postcode ?? $place['postcode'] ?? null];
+        }, $places);
+    }
+
+    /**
      * The recipients as the order keeps them. Every address needs at least one item and every item an address.
      *
      * @param  list<array<string, mixed>>  $destinations

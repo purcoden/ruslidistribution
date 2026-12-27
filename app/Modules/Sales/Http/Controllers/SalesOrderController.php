@@ -127,6 +127,10 @@ class SalesOrderController extends Controller
             'customer_id' => ['required', 'integer'],
             'order_id' => ['nullable', 'integer'],
             'lines' => ['present', 'array', 'max:200'],
+            'address_id' => ['nullable', 'integer'],
+            'destinations' => ['nullable', 'array', 'list', 'max:20'],
+            'destinations.*.suburb' => ['nullable', 'string', 'max:100'],
+            'destinations.*.postcode' => ['nullable', 'string', 'max:10'],
         ]);
 
         $customer = $this->customerOf($request->integer('customer_id'));
@@ -139,7 +143,9 @@ class SalesOrderController extends Controller
             return response()->json(['lines' => [], 'subtotal' => 0, 'gst' => 0, 'total' => 0, 'approval' => [], 'warnings' => [], 'refuse' => null, 'credit' => CreditCheck::position($profile, $this->context->current(), $exceptId)]);
         }
 
-        return response()->json($this->service->preview($this->context->current(), $customer, $lines, $exceptId));
+        return response()->json($this->service->preview($this->context->current(), $customer, $lines, $exceptId, [
+            'places' => SalesOrderService::places($customer, $request->input('destinations') ?? [], $request->integer('address_id') ?: null),
+        ]));
     }
 
     public function customers(Request $request): JsonResponse

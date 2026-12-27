@@ -365,7 +365,7 @@ function Journal() {
 function Promises() {
   const { shop } = useShop();
   const items = [
-    { icon: Truck, title: 'Delivery or pick-up', text: shop?.freeDeliveryOver ? `Free delivery over ${money(shop.freeDeliveryOver)}.` : 'Choose what suits you at checkout.' },
+    { icon: Truck, title: 'Delivery or pick-up', text: shop?.freeDelivery ? `${shop.freeDelivery}.` : 'Choose what suits you at checkout.' },
     { icon: Tag, title: 'Clear prices', text: shop?.pricesIncludeGst ? 'Every price includes GST.' : 'GST shown at checkout.' },
     { icon: Store, title: 'A real store', text: 'Talk to our team in store or by phone.' },
   ];

@@ -72,7 +72,7 @@ class PricingTest extends TestCase
         $food = $this->company('FOOD');
 
         $this->assertSame(['Level 1', 'Level 2', 'Level 3'], PriceLevel::query()->where('company_id', $food->id)->orderBy('sort')->pluck('name')->all());
-        $this->assertSame('14 days', PaymentTerm::defaultFor($food->id)->name);
+        $this->assertSame('0 days', PaymentTerm::defaultFor($food->id)->name);
         $this->assertSame('approve', $food->credit_policy);
     }
 

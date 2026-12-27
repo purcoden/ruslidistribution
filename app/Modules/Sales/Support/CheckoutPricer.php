@@ -9,8 +9,7 @@ use App\Modules\Settings\Models\TaxCode;
 
 /**
  * Prices a whole order: lines (with a promo code or counter discount) plus the delivery fee.
- * Totals include the fee and its GST. Every address is a delivery of its own: it pays the fee unless the
- * goods going there reach the free delivery amount.
+ * Totals include the fee and its GST. Every address is a delivery of its own, with its own fee (DeliveryRules).
  */
 final class CheckoutPricer
 {
@@ -20,7 +19,8 @@ final class CheckoutPricer
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @param  array{promo_code?: ?string, delivery_method?: ?string, discount_percent?: float, discount_source?: string}  $options
+     * @param  array{promo_code?: ?string, delivery_method?: ?string, discount_percent?: float, discount_source?: string, places?: array<int, array{suburb?: ?string, postcode?: ?string}>, points?: int, points_balance?: int}  $options
+     *                                                                                                                                                                                                                                     places: where each destination is, by position. points: how many the customer wants to use of points_balance.
      * @return array<string, mixed>
      */
     public function price(Company $company, ?CustomerProfile $profile, array $lines, ?int $exceptOrderId = null, array $options = [], bool $lockPromo = false): array
@@ -48,12 +48,19 @@ final class CheckoutPricer
         $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, true, $percent, $source, $note);
 
         $method = array_key_exists($options['delivery_method'] ?? '', self::DELIVERY_METHODS) ? $options['delivery_method'] : 'delivery';
-        $deliveries = collect($priced['lines'])->groupBy('destination')->sortKeys()->map(function ($lines) use ($company, $method) {
-            $goods = round($lines->sum('net'), 2);
-            [$fee, $gst] = $this->deliveryFee($company, $method, $goods);
+        $rate = self::gstRate($company);
+        // Goods the way the company shows its prices: with GST in them or without.
+        $shown = $company->prices_include_gst ? 'total' : 'net';
+        $deliveries = collect($priced['lines'])->groupBy('destination')->sortKeys()->map(function ($lines, $i) use ($company, $method, $rate, $shown, $options) {
+            $goods = round($lines->sum($shown), 2);
+            $quote = $method === 'delivery'
+                ? DeliveryRules::quote($company, $goods, $company->isWholesale() ? $lines->sum('cartons') : $lines->sum('quantity'), $options['places'][$i] ?? null)
+                : ['fee' => 0.0, 'km' => null, 'reason' => null];
+            $amounts = OrderPricer::amounts(1, $quote['fee'], $rate, true);
 
-            return ['goods' => $goods, 'fee' => $fee, 'gst' => $gst];
+            return ['goods' => $goods, 'fee' => $amounts['net'], 'gst' => $amounts['gst'], 'km' => $quote['km'], 'reason' => $quote['reason']];
         })->all();
+        [$priced, $points] = $this->usePoints($company, $priced, $shown, (int) ($options['points'] ?? 0), (int) ($options['points_balance'] ?? 0));
         $feeNet = round(array_sum(array_column($deliveries, 'fee')), 2);
         $feeGst = round(array_sum(array_column($deliveries, 'gst')), 2);
 
@@ -67,27 +74,36 @@ final class CheckoutPricer
             'delivery_gst' => $feeGst,
             'deliveries' => $deliveries,
             'discount_percent' => $percent,
+            'points' => $points,
             'promo' => $code === '' ? null : ['code' => $code, 'valid' => $promo !== null, 'label' => $promo?->label(), 'error' => $promoError, 'model' => $promo],
         ]);
     }
 
     /**
-     * Net fee and its GST. The fee is entered the way the company enters prices (with or without GST).
+     * Takes points off the goods, spread over the lines so each keeps its own GST. The delivery fee is paid in money.
      *
-     * @return array{0: float, 1: float}
+     * @param  array<string, mixed>  $priced
+     * @return array{0: array<string, mixed>, 1: array{usable: int, used: int, amount: float}}
      */
-    public function deliveryFee(Company $company, string $method, float $goodsSubtotal): array
+    private function usePoints(Company $company, array $priced, string $shown, int $wanted, int $balance): array
     {
-        $fee = (float) ($company->delivery_fee ?? 0);
-        if ($method !== 'delivery' || $fee <= 0 || $goodsSubtotal <= 0) {
-            return [0.0, 0.0];
+        $goods = array_map(fn ($line) => (float) $line[$shown], $priced['lines']);
+        $usable = Points::usable($company, $balance, array_sum($goods));
+        $used = min(max(0, $wanted), $usable);
+        if ($used < (int) $company->points_min_redeem) {
+            $used = 0;
         }
-        if ($company->free_delivery_over !== null && $goodsSubtotal >= (float) $company->free_delivery_over) {
-            return [0.0, 0.0];
-        }
-        $amounts = OrderPricer::amounts(1, $fee, self::gstRate($company), (bool) $company->prices_include_gst);
+        $amount = Points::worth($company, $used);
 
-        return [$amounts['net'], $amounts['gst']];
+        foreach (Points::spread($amount, $goods) as $i => $share) {
+            $line = $priced['lines'][$i];
+            $priced['lines'][$i] = ['points_discount' => $share] + ($share > 0 ? OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst, $share) : []) + $line;
+        }
+        foreach (['subtotal' => 'net', 'gst' => 'gst', 'total' => 'total'] as $sum => $column) {
+            $priced[$sum] = round(array_sum(array_column($priced['lines'], $column)), 2);
+        }
+
+        return [$priced, ['usable' => $usable, 'used' => $used, 'amount' => $amount]];
     }
 
     public static function gstRate(Company $company): float

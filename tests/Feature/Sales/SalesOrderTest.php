@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\ProductUnit;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
@@ -44,7 +45,7 @@ class SalesOrderTest extends TestCase
         $this->stockIn($this->rice, 'WH', 100, 6);
 
         $this->customer = Customer::query()->create(['type' => 'business', 'name' => 'Corner Cafe', 'email' => 'cafe@example.com']);
-        $this->profile = $this->customer->profiles()->create(['company_id' => $food->id, 'code' => 'C00001']);
+        $this->profile = $this->customer->profiles()->create(['company_id' => $food->id, 'code' => 'C00001', 'payment_term_id' => PaymentTerm::query()->where('company_id', $food->id)->where('name', '14 days')->value('id')]);
     }
 
     private function as(Role $role): User

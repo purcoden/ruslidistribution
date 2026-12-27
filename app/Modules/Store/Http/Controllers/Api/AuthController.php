@@ -8,6 +8,7 @@ use App\Modules\Activity\Support\Notifier;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
+use App\Modules\Sales\Support\Points;
 use App\Modules\Store\Support\Shop;
 use App\Rules\ValidAbn;
 use App\Support\Abn;
@@ -98,10 +99,10 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'We already have these details on file. Please contact us to get your login set up.']);
         }
 
-        DB::transaction(function () use ($data, $email, $abn, $company) {
+        $points = DB::transaction(function () use ($data, $email, $abn, $company) {
             $customer = Customer::query()->create(['type' => 'business', 'name' => $data['storeName'], 'contact_name' => $data['name'], 'abn' => $abn, 'email' => $email, 'phone' => $data['phone']]);
             // New trade customers start on hold: their first orders wait for a person to approve them.
-            $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'hold', 'notes' => 'Registered on the web store.']);
+            $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'hold', 'notes' => 'Registered on the web store.']);
             $customer->addresses()->create([
                 'company_id' => $company->id, 'label' => 'Delivery', 'recipient' => $data['storeName'], 'phone' => $data['phone'], 'address_line' => $data['address'],
                 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => true,
@@ -110,12 +111,14 @@ class AuthController extends Controller
                 'company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email,
                 'city' => "{$data['suburb']}, {$data['state']}", 'password' => $data['password'], 'status' => 'pending',
             ]);
+
+            return Points::welcome($company, $profile);
         });
 
         $this->logger->log(ActivityEvent::CustomerCreated, "Trade account requested on the web store: {$data['storeName']} ({$email}).", [], null, $email, $company->id);
         $this->notifier->withPermission($company->id, 'customers.update', 'New trade account to approve', "{$data['storeName']} registered on the web store.", 'user', route('customers.accounts.index'));
 
-        return response()->json(['ok' => true, 'message' => 'Thanks — we’ll review your details and contact you once your account is approved.']);
+        return response()->json(['ok' => true, 'message' => 'Thanks — we’ll review your details and contact you once your account is approved.'.($points > 0 ? " Your {$points} welcome points are waiting in your account." : '')]);
     }
 
     /**
@@ -141,13 +144,13 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'We already have this email on file. Please contact us and we’ll set up your login.']);
         }
 
-        $account = DB::transaction(function () use ($data, $email, $company) {
+        [$account, $points] = DB::transaction(function () use ($data, $email, $company) {
             $customer = Customer::query()->create(['type' => 'individual', 'name' => $data['name'], 'contact_name' => $data['name'], 'email' => $email, 'phone' => $data['phone']]);
-            $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
+            $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
             $account = CustomerAccount::query()->create(['company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email, 'password' => $data['password']]);
             $account->forceFill(['status' => 'active', 'decided_at' => now()])->save();
 
-            return $account;
+            return [$account, Points::welcome($company, $profile)];
         });
 
         $this->logger->log(ActivityEvent::CustomerCreated, "Shopper signed up on the {$company->name} online shop: {$data['name']} ({$email}).", [], null, $email, $company->id);
@@ -156,7 +159,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $account->forceFill(['last_login_at' => now()])->save();
 
-        return response()->json(['ok' => true, 'signedIn' => true, 'message' => "Welcome to {$company->name}, {$data['name']}."]);
+        return response()->json(['ok' => true, 'signedIn' => true, 'message' => "Welcome to {$company->name}, {$data['name']}.".($points > 0 ? " You’ve got {$points} points to use on your orders." : '')]);
     }
 
     public function forgot(Request $request): JsonResponse

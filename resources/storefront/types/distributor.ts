@@ -1,3 +1,4 @@
+import type { PointsAccount, PointsRules, QuotedPoints } from '../../shared/Points';
 import type { RecentAddress, SavedAddress } from '../../shared/useShipTo';
 
 export type AppView =
@@ -40,6 +41,7 @@ export interface AuthUser {
   paymentMethods?: { id: string; label: string }[];
   addresses?: CustomerAddress[];
   recentAddresses?: RecentAddress[];
+  points?: PointsAccount | null;
   // Staff only
   canSell?: boolean;
   canManagePartners?: boolean;
@@ -63,6 +65,9 @@ export interface ShopInfo {
   gstRate: number;
   deliveryFee: number;
   freeDeliveryOver: number | null;
+  /** "Free delivery within 25 km of … or with 5 or more cartons". */
+  freeDelivery: string | null;
+  points: PointsRules | null;
   deliveryMethods: { id: string; label: string }[];
   promo: FeaturedPromo | null;
   /** Pictures behind each page's title, by page. */
@@ -241,8 +246,13 @@ export interface Order {
   discountPercent: number;
   discountAmount: number;
   promoCode?: string | null;
+  pointsUsed?: number;
+  pointsAmount?: number;
+  /** All GST of the order, the delivery's included. */
   ppnAmount: number;
+  /** With its GST. */
   shippingFee: number;
+  shippingGst?: number;
   grandTotal: number;
   paymentMethod: PaymentMethod;
   deliveryMethod: DeliveryMethod;
@@ -260,9 +270,13 @@ export interface CartTotals {
   tierSavings: number;
   discountAmount: number;
   promoDiscountAmount: number;
+  pointsAmount: number;
   taxableBase: number;
+  /** All GST of the order, the delivery's included. */
   ppnAmount: number;
+  /** With its GST. */
   shippingFee: number;
+  shippingGst: number;
   grandTotal: number;
 }
 
@@ -309,7 +323,8 @@ export interface Quote {
   lines: QuoteLine[];
   totals: CartTotals;
   /** Goods and delivery fee per address of the checkout, by position. */
-  deliveries?: { destination: number; goods: number; fee: number }[];
+  deliveries?: { destination: number; goods: number; fee: number; reason: string | null }[];
+  points?: QuotedPoints | null;
   promo: PromoResult | null;
   refuse?: string | null;
   needsApproval?: boolean;

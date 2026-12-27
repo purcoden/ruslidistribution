@@ -9,6 +9,7 @@ import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { AddressForm } from './CheckoutPage';
 import { OrderDestinations } from '../components/OrderDestinations';
+import { PointsCard } from '../../shared/Points';
 
 const TABS = [
   { id: 'orders', label: 'My orders', icon: Package },
@@ -18,7 +19,7 @@ const TABS = [
 ];
 
 export function AccountPage({ tab }) {
-  const { customer, booted, logout, wishlist } = useShop();
+  const { customer, booted, logout, wishlist, shop } = useShop();
 
   useEffect(() => {
     if (booted && !customer) go('login', null, { next: 'account' });
@@ -39,6 +40,8 @@ export function AccountPage({ tab }) {
             <p className="mt-1 text-xs text-night-400">Customer no. {customer.customerCode}</p>
           </div>
         </div>
+
+        <PointsCard account={customer.points} rules={shop?.points} money={money} className={`${current ? 'hidden md:block' : ''} mt-5 rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6`} />
 
         <div className="mt-5 grid gap-6 md:grid-cols-[260px_1fr] md:items-start">
           <nav aria-label="My account" className={`${current ? 'hidden md:block' : ''} overflow-hidden rounded-[28px] bg-white ring-1 ring-line/70`}>
@@ -158,6 +161,7 @@ function Orders() {
                   <div><dt className="inline text-muted">{order.deliveryMethod}: </dt><dd className="inline font-semibold">{order.destinations.length > 1 ? `${order.destinations.length} addresses` : order.deliveryAddress}</dd></div>
                   {order.shippingFee ? <div><dt className="inline text-muted">Shipping: </dt><dd className="inline font-semibold">{money(order.shippingFee)}</dd></div> : null}
                   {order.discountAmount ? <div><dt className="inline text-muted">Discount: </dt><dd className="inline font-semibold">− {money(order.discountAmount)}{order.promoCode ? ` (${order.promoCode})` : ''}</dd></div> : null}
+                  {order.pointsAmount ? <div><dt className="inline text-muted">Points: </dt><dd className="inline font-semibold">− {money(order.pointsAmount)} ({order.pointsUsed})</dd></div> : null}
                 </dl>
                 {order.invoices.length ? (
                   <div className="mt-4 flex flex-wrap gap-2">

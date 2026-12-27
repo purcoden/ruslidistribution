@@ -49,12 +49,18 @@ final class InvoiceService
                 'delivery_address' => $note->delivery_address, 'customer_reference' => $order->customer_reference, 'created_by' => $user->id,
             ]);
 
-            $lines = $note->lines->map(function ($l, $i) use ($order) {
+            // Points off an order line go with the units: shipped_base already counts the ones on this note.
+            $left = $note->lines->groupBy('sales_order_line_id')->map(fn ($lines) => (float) $lines->sum('quantity_base'));
+            $lines = $note->lines->map(function ($l, $i) use ($order, $left) {
                 $orderLine = $order->lines->firstWhere('id', $l->sales_order_line_id);
+                $from = (float) $orderLine->shipped_base - $left[$orderLine->id];
+                $left[$orderLine->id] -= (float) $l->quantity_base;
 
                 return ['variant_id' => $l->variant_id, 'source_line_id' => null, 'sku' => $l->sku, 'description' => $l->description, 'unit_name' => $l->unit_name,
                     'unit_factor' => $l->unit_factor, 'quantity' => (float) $l->quantity, 'quantity_base' => (float) $l->quantity_base,
-                    'unit_price' => (float) $orderLine->unit_price, 'tax_rate' => (float) $orderLine->tax_rate, 'unit_cost' => (float) $l->unit_cost, 'sort' => $i];
+                    'unit_price' => (float) $orderLine->unit_price, 'tax_rate' => (float) $orderLine->tax_rate,
+                    'points_discount' => Points::share((float) $orderLine->points_discount, $from, $from + (float) $l->quantity_base, (float) $orderLine->quantity_base),
+                    'unit_cost' => (float) $l->unit_cost, 'sort' => $i];
             })->all();
 
             // The delivery fee goes on the first invoice for its address (of the order, when it has a single one).
@@ -63,9 +69,10 @@ final class InvoiceService
                 ->when($note->destination_id, fn ($q, $id) => $q->whereIn('delivery_note_id', DeliveryNote::query()->select('id')->where('destination_id', $id)))->exists();
             if ($firstInvoice && (float) $charge->delivery_fee > 0) {
                 $rate = (float) $charge->delivery_gst > 0 ? CheckoutPricer::gstRate($company) : 0.0;
-                $price = $company->prices_include_gst ? (float) $charge->delivery_fee + (float) $charge->delivery_gst : (float) $charge->delivery_fee;
+                $fee = ['net' => (float) $charge->delivery_fee, 'gst' => (float) $charge->delivery_gst, 'total' => round((float) $charge->delivery_fee + (float) $charge->delivery_gst, 2)];
+                $price = $company->prices_include_gst ? $fee['total'] : $fee['net'];
                 $lines[] = ['variant_id' => null, 'source_line_id' => null, 'sku' => 'DELIVERY', 'description' => 'Delivery', 'unit_name' => 'each', 'unit_factor' => 1,
-                    'quantity' => 1.0, 'quantity_base' => 1.0, 'unit_price' => round($price, 2), 'tax_rate' => $rate, 'unit_cost' => 0.0, 'sort' => count($lines)];
+                    'quantity' => 1.0, 'quantity_base' => 1.0, 'unit_price' => round($price, 2), 'tax_rate' => $rate, 'unit_cost' => 0.0, 'sort' => count($lines)] + $fee;
             }
 
             $this->fill($invoice, $company, $lines);
@@ -101,7 +108,8 @@ final class InvoiceService
                 if ($qty <= 0) {
                     continue;
                 }
-                $left = round((float) $line->quantity - (float) ($credited[$line->id] ?? 0), 3);
+                $before = (float) ($credited[$line->id] ?? 0);
+                $left = round((float) $line->quantity - $before, 3);
                 if ($qty > $left + 0.0005) {
                     $errors["quantities.{$line->id}"] = "{$line->sku}: only ".StockLedger::qty($left).' left to credit.';
 
@@ -109,7 +117,10 @@ final class InvoiceService
                 }
                 $lines[] = ['variant_id' => $line->variant_id, 'source_line_id' => $line->id, 'sku' => $line->sku, 'description' => $line->description, 'unit_name' => $line->unit_name,
                     'unit_factor' => $line->unit_factor, 'quantity' => $qty, 'quantity_base' => round($qty * $line->unit_factor, 3),
-                    'unit_price' => (float) $line->unit_price, 'tax_rate' => (float) $line->tax_rate, 'unit_cost' => (float) $line->unit_cost, 'sort' => count($lines)];
+                    'unit_price' => (float) $line->unit_price, 'tax_rate' => (float) $line->tax_rate, 'unit_cost' => (float) $line->unit_cost, 'sort' => count($lines),
+                    'points_discount' => Points::share((float) $line->points_discount, $before, $before + $qty, (float) $line->quantity),
+                    // A whole line is credited for exactly what it was invoiced at.
+                ] + ($qty === (float) $line->quantity ? ['net' => (float) $line->net, 'gst' => (float) $line->gst, 'total' => (float) $line->total] : []);
             }
             if ($errors) {
                 throw ValidationException::withMessages($errors);
@@ -230,7 +241,7 @@ final class InvoiceService
     }
 
     /**
-     * Writes the lines of a new invoice or credit note and its totals.
+     * Writes the lines of a new invoice or credit note and its totals. A line that already has its amounts keeps them.
      *
      * @param  list<array<string, mixed>>  $lines
      */
@@ -238,11 +249,11 @@ final class InvoiceService
     {
         $totals = ['net' => 0.0, 'gst' => 0.0, 'total' => 0.0];
         foreach ($lines as $line) {
-            $amounts = OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst);
-            InvoiceLine::query()->create($line + $amounts + ['invoice_id' => $invoice->id]);
-            $totals['net'] += $amounts['net'];
-            $totals['gst'] += $amounts['gst'];
-            $totals['total'] += $amounts['total'];
+            $line += OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst, $line['points_discount'] ?? 0);
+            InvoiceLine::query()->create($line + ['invoice_id' => $invoice->id]);
+            $totals['net'] += $line['net'];
+            $totals['gst'] += $line['gst'];
+            $totals['total'] += $line['total'];
         }
         $invoice->update(['subtotal' => round($totals['net'], 2), 'gst' => round($totals['gst'], 2), 'total' => round($totals['total'], 2)]);
     }

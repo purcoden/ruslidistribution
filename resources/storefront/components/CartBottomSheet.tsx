@@ -424,20 +424,20 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({
                   </span>
                 </div>
               )}
+              {totals.ppnAmount - totals.shippingGst > 0.004 && (
+                <div className="flex justify-between text-[#73847A]">
+                  <span>GST on items</span>
+                  <span className="font-semibold text-[#102A1C] tabular-nums">{formatCurrency(totals.ppnAmount - totals.shippingGst)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-[#73847A]">
-                <span>Delivery (estimate)</span>
+                <span>Delivery (estimate{totals.shippingGst > 0 ? ', incl. GST' : ''})</span>
                 <span className="font-semibold text-[#102A1C] tabular-nums">
                   {totals.shippingFee === 0
                     ? 'Free'
                     : formatCurrency(totals.shippingFee)}
                 </span>
               </div>
-              {totals.ppnAmount > 0 && (
-                <div className="flex justify-between text-[#73847A]">
-                  <span>GST</span>
-                  <span className="font-semibold text-[#102A1C] tabular-nums">{formatCurrency(totals.ppnAmount)}</span>
-                </div>
-              )}
               <div className="flex justify-between items-baseline pt-1.5 border-t border-[#EFECE4]">
                 <span className="text-sm font-bold text-[#102A1C]">Total</span>
                 <span className="text-lg font-bold text-[#0B3E1D] tabular-nums">

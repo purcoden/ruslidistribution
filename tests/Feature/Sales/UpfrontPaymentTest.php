@@ -85,6 +85,10 @@ class UpfrontPaymentTest extends TestCase
 
     public function test_the_term_staff_give_a_customer_decides_what_checkout_offers(): void
     {
+        // Without a term of their own customers pay straight away or before delivery.
+        $this->assertSame(['Pay now (0 days)', 'Pay before delivery'], $this->offered());
+
+        $this->giveTerm('14 days');
         $this->assertSame(['On account (14 days)', 'Pay now (0 days)', 'Pay before delivery'], $this->offered());
 
         $this->giveTerm('30 days EOM');

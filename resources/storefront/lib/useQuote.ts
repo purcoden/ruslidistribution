@@ -64,9 +64,11 @@ export const EMPTY_TOTALS: CartTotals = {
   tierSavings: 0,
   discountAmount: 0,
   promoDiscountAmount: 0,
+  pointsAmount: 0,
   taxableBase: 0,
   ppnAmount: 0,
   shippingFee: 0,
+  shippingGst: 0,
   grandTotal: 0,
 };
 

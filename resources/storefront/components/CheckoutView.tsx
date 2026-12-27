@@ -11,6 +11,7 @@ import { EMPTY_TOTALS, useQuote } from '../lib/useQuote';
 import { OrderExtras, type Extras } from '../../shared/OrderExtras';
 import { DeliverTo, type ShipItem } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
+import { UsePoints } from '../../shared/Points';
 import { ApiError } from '../lib/api';
 import { PageHeader } from './PageHeader';
 
@@ -24,6 +25,7 @@ export interface CheckoutPayload {
   reference: string;
   notes: string;
   promoCode: string | null;
+  points: number;
 }
 
 interface CheckoutViewProps {
@@ -74,6 +76,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [extras, setExtras] = useState<Extras>({ phone: currentUser.phone ?? '', date: '', notes: '', reference: '' });
   const [deliveryMethod, setDeliveryMethod] = useState('delivery');
   const [paymentMethod, setPaymentMethod] = useState(payments[0]?.id ?? 'bank_transfer');
+  const [points, setPoints] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -93,8 +96,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     promoCode: promoCode || null,
     deliveryMethod,
     paymentMethod,
+    places: delivering ? ship.whereabouts : [],
+    points,
   });
   const totals = quote?.totals ?? EMPTY_TOTALS;
+  // Why delivery is free, or what would make it so.
+  const deliveryNote = !delivering || !quote ? null : totals.shippingFee > 0 ? shop?.freeDelivery : ship.several ? null : quote.deliveries?.[0]?.reason;
   const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -123,6 +130,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         reference: extras.reference.trim(),
         notes: extras.notes.trim(),
         promoCode: quote?.promo?.valid ? quote.promo.code : null,
+        points: quote?.points?.used ?? 0,
       });
     } catch (error) {
       if (error instanceof ApiError) ship.applyServerErrors(error.errors);
@@ -132,7 +140,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
   };
 
-  const blocked = items.length === 0 || !quote || Boolean(quote.refuse) || submitting || payments.length === 0;
+  const blocked = items.length === 0 || !quote || loading || Boolean(quote.refuse) || submitting || payments.length === 0;
 
   return (
     <>
@@ -162,7 +170,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 items={lines}
                 money={formatCurrency}
                 fees={loading ? undefined : ship.deliveries.map((_, i) => quote?.deliveries?.find((d) => d.destination === i)?.fee)}
-                freeOver={shop?.freeDeliveryOver ? formatCurrency(shop.freeDeliveryOver) : null}
+                freeRule={shop?.freeDelivery}
                 missing={Boolean(errors.address)}
               />
             ) : (
@@ -239,6 +247,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </ul>
           </div>
 
+          <UsePoints account={currentUser.points} rules={shop?.points} quoted={loading ? null : quote?.points} value={points} onChange={setPoints} money={formatCurrency} />
+
           <div className={`space-y-2 text-sm pt-3 border-t border-[#EFECE4] transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
             <div className="flex justify-between text-[#73847A]">
               <span>
@@ -252,18 +262,28 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <span className="font-semibold tabular-nums">-{formatCurrency(totals.promoDiscountAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between text-[#73847A]">
-              <span>{delivering && ship.several ? `Delivery · ${ship.deliveries.length} addresses` : 'Delivery'}</span>
+            {totals.pointsAmount > 0 && (
+              <div className="flex justify-between text-[#3D7B1B]">
+                <span>Points ({quote?.points?.used})</span>
+                <span className="font-semibold tabular-nums">-{formatCurrency(totals.pointsAmount)}</span>
+              </div>
+            )}
+            {totals.ppnAmount - totals.shippingGst > 0.004 && (
+              <div className="flex justify-between text-[#73847A]">
+                <span>GST on items</span>
+                <span className="font-semibold text-[#102A1C] tabular-nums">{formatCurrency(totals.ppnAmount - totals.shippingGst)}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-4 text-[#73847A]">
+              <span>
+                {!delivering ? 'Pick-up' : ship.several ? `Delivery · ${ship.deliveries.length} addresses` : 'Delivery'}
+                {totals.shippingGst > 0 ? ' (incl. GST)' : ''}
+                {deliveryNote ? <span className="block text-xs">{deliveryNote}</span> : null}
+              </span>
               <span className="font-semibold text-[#102A1C] tabular-nums">
                 {totals.shippingFee === 0 ? 'Free' : formatCurrency(totals.shippingFee)}
               </span>
             </div>
-            {totals.ppnAmount > 0 && (
-              <div className="flex justify-between text-[#73847A]">
-                <span>GST</span>
-                <span className="font-semibold text-[#102A1C] tabular-nums">{formatCurrency(totals.ppnAmount)}</span>
-              </div>
-            )}
             <div className="flex justify-between items-baseline pt-3 border-t border-[#EFECE4]">
               <span className="text-sm font-semibold text-[#73847A]">Total</span>
               <span className="text-2xl font-bold text-[#0B3E1D] tabular-nums">{formatCurrency(totals.grandTotal)}</span>

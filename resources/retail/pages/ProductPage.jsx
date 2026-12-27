@@ -166,7 +166,7 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
               <Truck className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
               <span>
                 <strong className="font-semibold">Delivery</strong>
-                <span className="text-muted"> · {shop?.freeDeliveryOver ? `free over ${money(shop.freeDeliveryOver)}` : shop?.deliveryFee ? `${money(shop.deliveryFee)} per order` : 'cost shown at checkout'}</span>
+                <span className="text-muted"> · {shop?.freeDelivery ? shop.freeDelivery.replace(/^Free delivery/, 'free') : shop?.deliveryFee ? `${money(shop.deliveryFee)} per order` : 'cost shown at checkout'}</span>
               </span>
             </li>
             <li className="flex items-center gap-3 p-4 text-sm">

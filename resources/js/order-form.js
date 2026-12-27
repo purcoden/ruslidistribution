@@ -31,6 +31,9 @@ export default (config) => ({
     init() {
         if (this.customer && !this.addressId) this.addressId = String(this.customer.addresses.find((a) => a.default)?.id ?? '');
         if (this.customer && this.lines.length) this.refresh();
+        // The delivery fee can depend on where the goods go.
+        this.$watch('addressId', () => this.refreshSoon());
+        this.$watch('destinations', () => this.refreshSoon());
     },
 
     csrf() {
@@ -165,6 +168,8 @@ export default (config) => ({
         const payload = {
             customer_id: this.customer.id,
             order_id: this.orderId,
+            address_id: this.addressId || null,
+            destinations: this.destinations.map(({ suburb, postcode }) => ({ suburb, postcode })),
             lines: this.lines.map((l) => ({ variant_id: l.variant_id, unit_id: l.unit_id || null, quantity: l.quantity, price: l.price === '' ? null : l.price, destination: this.destinationIndex(l) })),
         };
         this.busy = true;

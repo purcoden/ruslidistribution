@@ -174,9 +174,9 @@ class StoreTest extends TestCase
         $account = $this->activeAccount();
         $this->actingAs($account, 'customer');
 
-        // 2 × $10, plus $15 delivery; GST on both.
+        // 2 × $10 plus GST, and $15 delivery with its GST in it.
         $this->postJson(route('store.api.quote'), $this->cart(2) + ['deliveryMethod' => 'delivery'])->assertOk()
-            ->assertJsonPath('totals.subtotal', 20)->assertJsonPath('totals.shippingFee', 15)->assertJsonPath('totals.grandTotal', 38.5);
+            ->assertJsonPath('totals.subtotal', 20)->assertJsonPath('totals.shippingFee', 15)->assertJsonPath('totals.shippingGst', 1.36)->assertJsonPath('totals.grandTotal', 37);
 
         // 10 reach the break at $9; the promo takes 5% off the goods; pick-up has no fee.
         $quote = $this->postJson(route('store.api.quote'), $this->cart(10) + ['deliveryMethod' => 'pickup', 'promoCode' => 'save5'])->assertOk();

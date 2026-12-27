@@ -8,10 +8,10 @@ export function useShop(): ShopInfo | null {
   return useContext(ShopContext);
 }
 
-/** "Free delivery on orders over A$300.00", from the company's delivery settings. */
+/** "Free delivery within 25 km of Parramatta", from the company's delivery settings. */
 export function deliveryLine(shop: ShopInfo | null): string {
   if (!shop) return 'Delivery or warehouse pick-up';
   if (shop.deliveryFee <= 0) return 'Free delivery to your store';
-  if (shop.freeDeliveryOver) return `Free delivery on orders over ${formatCurrency(shop.freeDeliveryOver)}`;
+  if (shop.freeDelivery) return shop.freeDelivery;
   return `Delivery ${formatCurrency(shop.deliveryFee)} · or pick up free`;
 }
