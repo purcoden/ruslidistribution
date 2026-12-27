@@ -35,6 +35,7 @@ use Illuminate\Support\Str;
  * one along yourself or a day after the finished ones. No emails are sent.
  *
  *   php artisan db:seed --class=OrderProgressSeeder
+ *   php artisan demo:orders you@example.com    puts them in your own web store account instead
  */
 class OrderProgressSeeder extends Seeder
 {
@@ -60,11 +61,20 @@ class OrderProgressSeeder extends Seeder
         private readonly InvoiceService $invoices,
     ) {}
 
-    public function run(): void
+    /** @param  list<string>  $emails  web store accounts to use instead of the demo customer of their shop */
+    public function run(array $emails = []): void
     {
         if (! app()->environment('local')) {
             $this->command?->warn('Demo orders are only added when APP_ENV=local: they take stock and raise invoices.');
 
+            return;
+        }
+
+        $own = CustomerAccount::query()->whereIn('email', array_map(mb_strtolower(...), $emails))->where('status', 'active')->with('customer')->get();
+        foreach (array_udiff($emails, $own->pluck('email')->all(), strcasecmp(...)) as $email) {
+            $this->command?->error("{$email}: no active web store account with this email. Nothing was added.");
+        }
+        if ($own->count() < count($emails)) {
             return;
         }
 
@@ -75,8 +85,14 @@ class OrderProgressSeeder extends Seeder
             $logins = [];
             foreach ([Shop::FOOD, ...array_keys(Shop::RETAIL)] as $shop) {
                 $company = Company::query()->where('code', Shop::companyCode($shop))->first();
-                if ($company && $added = $this->context->using($company, fn () => $this->shop($company, $shop, $password))) {
-                    $logins[] = $added;
+                $accounts = $company ? $own->where('company_id', $company->id) : collect();
+                if (! $company || ($emails && $accounts->isEmpty())) {
+                    continue;
+                }
+                foreach ($accounts->isEmpty() ? [null] : $accounts as $account) {
+                    if ($added = $this->context->using($company, fn () => $this->shop($company, $shop, $password, $account))) {
+                        $logins[] = $added;
+                    }
                 }
             }
         } finally {
@@ -89,7 +105,7 @@ class OrderProgressSeeder extends Seeder
     }
 
     /** @return list<string|int>|null */
-    private function shop(Company $company, string $shop, string $password): ?array
+    private function shop(Company $company, string $shop, string $password, ?CustomerAccount $own): ?array
     {
         $staff = User::query()->role(Role::Administrator->value)->where('active', true)->orderBy('users.id')->first();
         if (! $staff) {
@@ -98,7 +114,7 @@ class OrderProgressSeeder extends Seeder
             return null;
         }
 
-        $account = $this->account($company, $shop, $password);
+        $account = $own ?? $this->account($company, $shop, $password);
         $missing = $this->missing($company, $account);
         $goods = $missing ? $this->goods($company, count($missing)) : collect();
         if ($goods->count() < count($missing)) {
@@ -111,7 +127,7 @@ class OrderProgressSeeder extends Seeder
             DB::transaction(fn () => $this->order($company, $account, $staff, $reference, $goods[$i]));
         }
 
-        return [$company->name, url(Shop::path($shop)).'#account', $account->email, $password, count($missing)];
+        return [$company->name, url(Shop::path($shop)).'#account', $account->email, $own ? '(your own)' : $password, count($missing)];
     }
 
     private function account(Company $company, string $shop, string $password): CustomerAccount
@@ -187,7 +203,7 @@ class OrderProgressSeeder extends Seeder
         [$step, $method, $hours] = self::ORDERS[$reference];
         $customer = $account->customer;
         $order = $this->orders->save($company, null, [
-            'customer' => $customer, 'address_id' => $method === 'delivery' ? $customer->addresses()->where('company_id', $company->id)->value('id') : null,
+            'customer' => $customer, 'address_id' => $method === 'delivery' ? $customer->addresses()->where('company_id', $company->id)->orderByDesc('is_default')->value('id') : null,
             'delivery_method' => $method, 'delivery_date' => null, 'delivery_instructions' => null, 'customer_reference' => $reference, 'notes' => 'Added by OrderProgressSeeder.',
         ], [['variant_id' => $goods['variant']->id, 'quantity' => 1]], $staff)->fresh();
 
