@@ -26,8 +26,8 @@ const LOGOS = {
 };
 
 /** "light" has white and bright lettering, for dark backgrounds. */
-export function ShopLogo({ shop, light = false }: { shop: keyof typeof LOGOS; light?: boolean }) {
+export function ShopLogo({ shop, light = false, size = 'h-14 md:h-16' }: { shop: keyof typeof LOGOS; light?: boolean; size?: string }) {
   const logo = LOGOS[shop];
   const files = light ? logo.light : logo.files;
-  return <img src={files[1]} srcSet={files.map((file, i) => `${file} ${i + 1}x`).join(', ')} width={logo.width} height={64} alt="" className="h-14 w-auto shrink-0 md:h-16" />;
+  return <img src={files[1]} srcSet={files.map((file, i) => `${file} ${i + 1}x`).join(', ')} width={logo.width} height={64} alt="" className={`w-auto shrink-0 ${size}`} />;
 }

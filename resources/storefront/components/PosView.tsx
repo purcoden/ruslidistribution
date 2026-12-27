@@ -1,4 +1,4 @@
-import logoUrl from '../assets/logo.png';
+import { ShopLogo } from '../../shared/ShopLogo';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -163,9 +163,9 @@ export const PosView: React.FC<PosViewProps> = ({
       <div className="min-h-screen bg-[#F5F4EF] flex flex-col items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-md bg-white border border-[#E6E2D6] rounded-[24px] shadow-[0_20px_50px_-20px_rgba(24,33,28,0.14)] overflow-hidden">
           <div className="px-6 pt-7 pb-5 border-b border-[#EFECE4] bg-[#FAF9F5] flex items-center gap-3.5">
-            <img src={logoUrl} alt="ANA Foods" className="w-11 h-14 object-contain shrink-0" />
+            <ShopLogo shop="food" size="h-14" />
             <div className="min-w-0">
-              <h1 className="font-display text-lg font-bold text-[#18211C] leading-tight">ANA Foods - POS SYSTEM</h1>
+              <h1 className="font-display text-lg font-bold text-[#18211C] leading-tight"><span className="sr-only">ANA Food </span>POS System</h1>
               <p className="text-xs text-[#6B746E] mt-0.5">Cashier &amp; warehouse counter</p>
             </div>
           </div>
@@ -568,15 +568,10 @@ export const PosView: React.FC<PosViewProps> = ({
       <header className="sticky top-0 z-30 bg-white border-b border-[#E6E2D6]">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <img
-              src={logoUrl}
-              alt="ANA Foods Logo"
-              referrerPolicy="no-referrer"
-              className="h-10 w-[30px] sm:h-12 sm:w-9 object-contain shrink-0"
-            />
+            <ShopLogo shop="food" size="h-10 sm:h-12" />
             <div className="min-w-0">
               <h1 className="font-display text-[12.5px] sm:text-lg font-bold tracking-tight text-[#18211C] whitespace-nowrap">
-                ANA Foods - POS SYSTEM
+                <span className="sr-only">ANA Food </span>POS System
               </h1>
               <p className="hidden sm:block text-[11px] text-[#6B746E] truncate">
                 Cashier: {currentUser.name}
