@@ -1,4 +1,4 @@
-import type { NewAddress, SavedAddress } from '../../shared/useShipTo';
+import type { RecentAddress, SavedAddress } from '../../shared/useShipTo';
 
 export type AppView =
   | 'home'
@@ -39,7 +39,7 @@ export interface AuthUser {
   overdue?: number;
   paymentMethods?: { id: string; label: string }[];
   addresses?: CustomerAddress[];
-  recentAddresses?: Omit<NewAddress, 'save'>[];
+  recentAddresses?: RecentAddress[];
   // Staff only
   canSell?: boolean;
   canManagePartners?: boolean;

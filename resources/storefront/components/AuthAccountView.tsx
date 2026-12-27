@@ -83,6 +83,7 @@ interface AuthAccountViewProps {
   onUpdateProfile: (input: { name: string; phone: string; city: string }) => Promise<void>;
   onChangePassword: (input: { current_password: string; password: string; password_confirmation: string }) => Promise<void>;
   onAddAddress: (input: AddressInput) => Promise<void>;
+  onDefaultAddress: (id: number) => Promise<void>;
   onInspectOrder: (order: Order) => void;
   onNavigate: (view: AppView) => void;
   /** Section from the address bar ("#account/wishlist"); null opens the dashboard. */
@@ -121,6 +122,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   onUpdateProfile,
   onChangePassword,
   onAddAddress,
+  onDefaultAddress,
   onInspectOrder,
   onNavigate,
   tab,
@@ -205,6 +207,19 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
     setAddrState('NSW');
     setAddrPostcode('');
     setAddrErrors({});
+  };
+
+  const handleDefaultAddress = async (id: number) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onDefaultAddress(id);
+      setAddressSavedMsg('Default address changed. Your next orders go to it.');
+    } catch {
+      setAddressSavedMsg('We couldn’t change your default address. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSaveAddress = async (e: React.FormEvent) => {
@@ -832,8 +847,8 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                     Addresses
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5D7064] mt-0.5">
-                    The following addresses will be used on the checkout page by
-                    default.
+                    Everything in your cart goes to your default address,
+                    unless you change it at checkout.
                   </p>
                 </div>
 
@@ -1016,6 +1031,11 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
                             <p>{address.line}</p>
                             <p className="break-words">{[address.phone, address.email].filter(Boolean).join(' · ')}</p>
                           </address>
+                          {!address.default && (
+                            <button type="button" disabled={busy} onClick={() => handleDefaultAddress(address.id)} aria-label={`Make default, ${address.recipient}, ${address.line}`} className="-mb-2 min-h-11 text-sm font-semibold text-[#3D7B1B] hover:text-[#0B3E1D] disabled:opacity-50">
+                              Make default
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>

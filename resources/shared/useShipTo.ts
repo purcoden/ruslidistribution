@@ -11,6 +11,8 @@ export interface SavedAddress {
   label: string;
   line: string;
   default: boolean;
+  /** Delivered to the account holder, not to someone else. */
+  own: boolean;
   recipient: string;
   phone: string;
   email: string;
@@ -28,6 +30,8 @@ export interface NewAddress {
   instructions: string;
   save: boolean;
 }
+
+export type RecentAddress = Omit<NewAddress, 'save'> & { own: boolean };
 
 export type AddressErrors = Partial<Record<keyof NewAddress, string>>;
 
@@ -61,7 +65,7 @@ interface Person {
   email?: string;
   addresses?: SavedAddress[];
   /** Where earlier orders went, when not saved. Latest first. */
-  recentAddresses?: Omit<NewAddress, 'save'>[];
+  recentAddresses?: RecentAddress[];
 }
 
 const count = (items: Picks) => Object.values(items).reduce((sum, q) => sum + q, 0);
@@ -136,11 +140,13 @@ export function stateOf(postcode: string): string | null {
 export function useShipTo(person: Person, lines: CartLine[]) {
   const saved = person.addresses ?? [];
   const recent = person.recentAddresses ?? [];
-  const [typed, setTyped] = useState<Record<string, NewAddress>>(() => Object.fromEntries(recent.map((a, i) => [`used-${i + 1}`, { ...a, save: false }])));
+  const [typed, setTyped] = useState<Record<string, NewAddress>>(() => Object.fromEntries(recent.map(({ own: _, ...a }, i) => [`used-${i + 1}`, { ...a, save: false }])));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [plan, setPlan] = useState<Delivery[]>(() => {
-    const first = saved.find((a) => a.default) ?? saved[0];
-    return [{ place: first ? `saved-${first.id}` : recent.length ? 'used-1' : null, items: {} }];
+    // The account's own address. Someone else's is never assumed: the customer picks it.
+    const mine = saved.find((a) => a.default) ?? saved.find((a) => a.own);
+    const used = recent.findIndex((a) => a.own);
+    return [{ place: mine ? `saved-${mine.id}` : used >= 0 ? `used-${used + 1}` : null, items: {} }];
   });
 
   const places = useMemo<Place[]>(

@@ -36,6 +36,7 @@ Route::prefix($path)->name('store.')->middleware(['web', 'store.company'])->grou
             Route::patch('/account', [AccountController::class, 'update'])->name('account.update');
             Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10,account-password-')->name('account.password');
             Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10,account-addresses-')->name('account.addresses');
+            Route::put('/account/addresses/{address}/default', [AccountController::class, 'defaultAddress'])->middleware('throttle:30,10,account-addresses-default-')->whereNumber('address')->name('account.addresses.default');
             Route::get('/favorites', [AccountController::class, 'favorites'])->name('favorites');
             Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1,favorites-toggle-')->name('favorites.toggle');
             Route::get('/orders', [AccountController::class, 'orders'])->name('orders');

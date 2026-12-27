@@ -170,7 +170,7 @@ class MultiAddressTest extends TestCase
             $this->postJson(route('grocery.api.checkout'), $this->checkout([$this->item($this->a, 1, 0), $this->item($this->b, 1, 1)], $to))->assertOk();
         }
         $this->assertSame(['Kim Ng', 'Lee Ma'], array_column($recent(), 'recipient'), 'Latest first, once each, without the saved address.');
-        $this->assertSame(self::KIM, array_intersect_key($recent()[0], self::KIM));
+        $this->assertEquals(['own' => false] + self::KIM, $recent()[0]);
 
         $this->postJson(route('grocery.api.checkout'), $this->checkout([$this->item($this->a, 1, 0)], [['save' => true] + self::KIM]))->assertOk();
         $this->actingAs($account->fresh(), 'customer');
@@ -180,6 +180,41 @@ class MultiAddressTest extends TestCase
         $other->profiles()->create(['company_id' => $account->company_id, 'code' => 'C2', 'status' => 'active']);
         $this->flushSession()->actingAs(CustomerAccount::query()->create(['company_id' => $account->company_id, 'customer_id' => $other->id, 'name' => 'Ana', 'email' => 'ana@example.test', 'password' => 'correct-horse-9', 'status' => 'active'])->fresh(), 'customer');
         $this->assertSame([], $recent(), 'Nobody sees another customer’s addresses.');
+    }
+
+    /** @param  array{0: string, 1: string}  $shop */
+    #[DataProvider('shops')]
+    public function test_the_accounts_own_address_is_the_default_and_a_friends_is_not(string $code, string $routes): void
+    {
+        $account = $this->open($code);
+        CustomerAddress::query()->where('customer_id', $account->customer_id)->delete();
+        $me = ['recipient' => ' sam LEE ', 'address' => '4 New St'] + self::KIM;
+        $customer = function () use ($account, $routes) {
+            $this->actingAs($account->fresh(), 'customer');
+
+            return $this->getJson(route("{$routes}.api.session"))->assertOk()->json('customer');
+        };
+        $order = fn (array $to) => $this->postJson(route("{$routes}.api.checkout"), $this->checkout([$this->item($this->a, 1, 0)], [$to]))->assertOk();
+        $defaults = fn () => array_column(array_filter($customer()['addresses'], fn ($a) => $a['default']), 'id');
+
+        // A friend's address first: kept, but not where the next order goes.
+        $order(['save' => true] + self::KIM);
+        $kim = $customer()['addresses'][0];
+        $this->assertSame([false, false], [$kim['default'], $kim['own']]);
+
+        $order($me);
+        $this->assertSame([true], array_column($customer()['recentAddresses'], 'own'));
+        $order(['save' => true] + $me);
+        $mine = $customer()['addresses'][0];
+        $this->assertSame([true, true, '4 New St, Ryde NSW 2112'], [$mine['default'], $mine['own'], $mine['line']]);
+
+        // The customer decides otherwise.
+        $this->putJson(route("{$routes}.api.account.addresses.default", $kim['id']))->assertOk();
+        $this->assertSame([$kim['id']], $defaults());
+
+        $stranger = Customer::query()->create(['type' => 'individual', 'name' => 'Ana Roe'])->addresses()->create(['company_id' => $account->company_id, 'address_line' => '1 Far St', 'suburb' => 'Ryde', 'state' => 'NSW', 'postcode' => '2112', 'is_default' => false]);
+        $this->putJson(route("{$routes}.api.account.addresses.default", $stranger->id))->assertNotFound();
+        $this->assertSame([[$kim['id']], false], [$defaults(), $stranger->fresh()->is_default]);
     }
 
     public function test_staff_dispatch_each_address_on_its_own_with_its_own_invoice(): void
