@@ -11,7 +11,12 @@
 
 @if ($toPay > 0)
     <p style="margin:0 0 20px;">Amount to pay: <strong>{{ Money::format($toPay) }}</strong>.{{ $order->pay_first ? ' We send your order once your payment has arrived.' : '' }}</p>
-    @include('mail.store.bank', ['reference' => $order->number])
+    @if ($payOptions)
+        <p style="margin:0 0 28px;">@foreach ($payOptions as $option)<a href="{{ $option['url'] }}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none;{{ $loop->first ? "background:{$look['colour']};color:#ffffff;" : "border:1px solid {$look['colour']};color:{$look['colour']};" }}">{{ $option['label'] }}</a>@endforeach</p>
+        @if ($order->payment_method === 'wise')<p style="margin:0 0 28px;">Write <strong>{{ $order->number }}</strong> as the reference when you pay with Wise.</p>@endif
+    @else
+        @include('mail.store.bank', ['reference' => $order->number])
+    @endif
 @endif
 
 <h2 style="{{ $h2 }}">[Order {{ $order->number }}] ({{ $order->order_date->format('j F Y') }})</h2>

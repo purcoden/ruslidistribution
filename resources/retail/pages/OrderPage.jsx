@@ -10,6 +10,7 @@ import { OrderStatus, useOrders } from '../lib/orders';
 import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { OrderProgress } from '../../shared/OrderProgress';
+import { PayOptions } from '../../shared/PayOptions';
 import { OrderRefunds } from '../../shared/Refunds';
 
 const CARD = 'rounded-[24px] bg-white p-5 ring-1 ring-line/70 md:p-6';
@@ -116,7 +117,8 @@ function Details({ order }) {
                     <div key={d.label} className="flex justify-between gap-4"><dt className="text-muted">{d.label}</dt><dd className="break-all text-right font-medium">{d.value}</dd></div>
                   ))}
                 </dl>
-              ) : <p className="mt-1 text-muted">We’ll contact you with our bank details.</p>}
+              ) : order.payment.options?.length ? null : <p className="mt-1 text-muted">We’ll contact you with our bank details.</p>}
+              <PayOptions order={order} className="mt-3" />
             </div>
           ) : null}
           {order.invoices.map((inv) => (

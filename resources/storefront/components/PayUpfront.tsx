@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Order } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
+import { PayOptions } from '../../shared/PayOptions';
 
 /** What to transfer for an order paid up front, with each detail ready to copy into a banking app. */
 export const PayUpfront: React.FC<{ order: Order }> = ({ order }) => {
   const [copied, setCopied] = useState<string | null>(null);
   if (!order.payment) return null;
 
-  const { amount, first, details } = order.payment;
+  const { amount, first, details, options } = order.payment;
   const copy = async (label: string, value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -27,7 +28,7 @@ export const PayUpfront: React.FC<{ order: Order }> = ({ order }) => {
       </h3>
       <p className="mt-1 text-[13px] text-[#4F6356]">
         {first ? 'We send your order once this payment arrives.' : 'Please transfer it today.'}
-        {details.length === 0 && ' We’ll contact you with our bank details.'}
+        {details.length === 0 && !options?.length && ' We’ll contact you with our bank details.'}
       </p>
       {details.length > 0 && (
         <dl className="mt-3 divide-y divide-[#DCE8CB] border-t border-[#DCE8CB]">
@@ -44,6 +45,7 @@ export const PayUpfront: React.FC<{ order: Order }> = ({ order }) => {
           ))}
         </dl>
       )}
+      <PayOptions order={order} className="mt-4" />
       <p className="sr-only" role="status">{copied ? `${copied} copied` : ''}</p>
     </section>
   );

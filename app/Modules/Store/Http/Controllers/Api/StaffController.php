@@ -29,7 +29,7 @@ use Illuminate\Validation\Rule;
  */
 class StaffController extends Controller
 {
-    private const TENDERS = ['cash', 'card', 'bank_transfer', 'payid', 'account'];
+    private const TENDERS = ['cash', 'card', 'bank_transfer', 'payid', 'account', 'square'];
 
     public function __construct(
         private readonly CompanyContext $context,
@@ -106,6 +106,7 @@ class StaffController extends Controller
             'tenders' => ['required', 'array', 'min:1', 'max:4'],
             'tenders.*.method' => ['required', Rule::in(self::TENDERS)],
             'tenders.*.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'tenders.*.online_payment' => ['nullable', 'string', 'max:26'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
         $company = $this->context->current();

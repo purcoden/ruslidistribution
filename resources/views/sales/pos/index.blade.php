@@ -6,7 +6,7 @@
 </head>
 <body class="h-dvh overflow-hidden bg-canvas">
 @php use App\Support\Money; @endphp
-<div x-data="pos({ locations: @js($locations->pluck('id')->all()), urls: { items: @js(route('pos.items')), preview: @js(route('pos.preview')), store: @js(route('pos.store')) } })"
+<div x-data="pos({ locations: @js($locations->pluck('id')->all()), urls: { items: @js(route('pos.items')), preview: @js(route('pos.preview')), store: @js(route('pos.store')), card: @js(route('pos.card.store')) } })"
      class="flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
 
     <header class="flex items-center gap-3 border-b border-line bg-white px-3 py-2">
@@ -89,22 +89,31 @@
     </main>
 
     {{-- Payment --}}
-    <div x-show="paying" x-cloak class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" role="dialog" aria-modal="true" aria-label="Take payment" @click.self="paying = false">
+    <div x-show="paying" x-cloak class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" role="dialog" aria-modal="true" aria-label="Take payment" @click.self="closePay()">
         <div class="w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl">
             <p class="text-sm text-muted">Amount due</p><p class="text-3xl font-bold" x-text="money(totals.total)"></p>
-            <div class="mt-4 grid grid-cols-3 gap-2">
-                <template x-for="m in [['cash','Cash'],['card','Card'],['bank_transfer','Transfer']]" :key="m[0]">
-                    <button type="button" @click="method = m[0]" :class="method === m[0] ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-line'" class="min-h-12 rounded-lg border text-sm font-semibold" x-text="m[1]"></button>
+            <div x-show="!card" class="mt-4 grid grid-cols-3 gap-2">
+                <template x-for="m in @js(array_values(array_filter([$counter['scan'] ? ['scan', 'Scan to pay'] : null, $counter['terminal'] ? ['terminal', 'Terminal'] : null, ['cash', 'Cash'], ['card', $counter['scan'] ? 'Other EFTPOS' : 'Card'], ['bank_transfer', 'Transfer']])))" :key="m[0]">
+                    <button type="button" @click="method = m[0]" :aria-pressed="method === m[0]" :class="method === m[0] ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-line'" class="min-h-12 rounded-lg border px-1 text-sm font-semibold" x-text="m[1]"></button>
                 </template>
             </div>
-            <div class="mt-3 flex gap-2">
-                <input type="number" inputmode="decimal" step="0.01" min="0" x-model="given" @keydown.enter.prevent="owing > 0 ? addTender() : complete()" class="min-h-12 w-full rounded-lg border border-line px-3 text-lg" aria-label="Amount received">
-                <button type="button" @click="addTender()" class="min-h-12 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Add</button>
+            {{-- A Square payment the customer is making right now --}}
+            <div x-show="card" x-cloak class="mt-4 text-center" role="status">
+                <template x-if="card?.qr"><img :src="card.qr" alt="QR code to pay by card" class="mx-auto size-64 max-w-full rounded-xl border border-line"></template>
+                <p class="mt-3 font-semibold" x-text="card?.kind === 'scan' ? 'Ask the customer to scan with their phone camera' : 'Ask the customer to tap or insert their card'"></p>
+                <p class="mt-1 text-sm text-muted"><span x-text="money(card?.amount)"></span> · waiting for the payment…</p>
+                <p x-show="card?.test" class="mt-1 text-sm text-amber-800">Test mode: no real money is moved.</p>
+                <button type="button" @click="cancelCard()" :disabled="busy" class="mt-4 min-h-12 w-full rounded-lg border border-line text-sm font-semibold hover:bg-canvas disabled:opacity-50">Cancel card payment</button>
             </div>
-            <ul class="mt-3 text-sm"><template x-for="(t, i) in tenders" :key="i"><li class="flex justify-between py-1"><span class="capitalize" x-text="t.method.replace('_',' ')"></span><span x-text="money(t.amount)"></span></li></template></ul>
+            <div x-show="!card" class="mt-3 flex gap-2">
+                <input type="number" inputmode="decimal" step="0.01" min="0" x-model="given" @keydown.enter.prevent="square ? startCard() : (owing > 0 ? addTender() : complete())" class="min-h-12 w-full rounded-lg border border-line px-3 text-lg" aria-label="Amount received">
+                <button type="button" x-show="!square" @click="addTender()" class="min-h-12 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Add</button>
+            </div>
+            <ul class="mt-3 text-sm"><template x-for="(t, i) in tenders" :key="i"><li class="flex justify-between py-1"><span x-text="t.label"></span><span x-text="money(t.amount)"></span></li></template></ul>
             <p x-show="owing > 0 && tenders.length" class="mt-1 text-sm text-muted">Still to pay <strong x-text="money(owing)"></strong></p>
             <p x-show="change > 0" class="mt-1 text-lg font-bold text-brand-700">Change <span x-text="money(change)"></span></p>
-            <button type="button" @click="complete()" :disabled="busy" class="mt-4 min-h-14 w-full rounded-lg bg-brand-600 text-lg font-bold text-white hover:bg-brand-700 disabled:opacity-50" x-text="busy ? 'Saving…' : 'Complete sale'"></button>
+            <button type="button" x-show="square && !card && owing > 0" @click="startCard()" :disabled="busy" class="mt-4 min-h-14 w-full rounded-lg bg-brand-600 text-lg font-bold text-white hover:bg-brand-700 disabled:opacity-50" x-text="busy ? 'Starting…' : (method === 'scan' ? 'Show QR code' : 'Send to terminal')"></button>
+            <button type="button" x-show="!card && !(square && owing > 0)" @click="complete()" :disabled="busy" class="mt-4 min-h-14 w-full rounded-lg bg-brand-600 text-lg font-bold text-white hover:bg-brand-700 disabled:opacity-50" x-text="busy ? 'Saving…' : 'Complete sale'"></button>
         </div>
     </div>
 

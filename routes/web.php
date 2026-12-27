@@ -35,10 +35,12 @@ use App\Modules\Purchasing\Http\Controllers\ReceiptController;
 use App\Modules\Purchasing\Http\Controllers\SuggestionController;
 use App\Modules\Purchasing\Http\Controllers\SupplierController;
 use App\Modules\Purchasing\Http\Controllers\SupplierReturnController;
+use App\Modules\Sales\Http\Controllers\CounterPaymentController;
 use App\Modules\Sales\Http\Controllers\CustomerPricingController;
 use App\Modules\Sales\Http\Controllers\DeliveryController;
 use App\Modules\Sales\Http\Controllers\InvoiceController;
 use App\Modules\Sales\Http\Controllers\PaymentController;
+use App\Modules\Sales\Http\Controllers\PaymentGatewayController;
 use App\Modules\Sales\Http\Controllers\PaymentTermController;
 use App\Modules\Sales\Http\Controllers\PosController;
 use App\Modules\Sales\Http\Controllers\PriceBreakController;
@@ -47,6 +49,7 @@ use App\Modules\Sales\Http\Controllers\PricingItemController;
 use App\Modules\Sales\Http\Controllers\ReceivablesController;
 use App\Modules\Sales\Http\Controllers\RefundController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
+use App\Modules\Sales\Models\PaymentGateway;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
 use App\Modules\Store\Http\Controllers\Admin\EmailSettingsController;
@@ -247,6 +250,10 @@ Route::prefix('admin-panel')->group(function () {
             Route::post('/preview', [PosController::class, 'preview'])->middleware('throttle:240,1')->name('preview');
             Route::post('/sales', [PosController::class, 'store'])->middleware('throttle:60,1')->name('store');
             Route::get('/receipts/{order}', [PosController::class, 'receipt'])->name('receipt');
+            // Card payments through Square: a QR code to scan, or the Square Terminal.
+            Route::post('/card', [CounterPaymentController::class, 'store'])->middleware('throttle:60,1')->name('card.store');
+            Route::get('/card/{token}', [CounterPaymentController::class, 'show'])->middleware('throttle:240,1')->name('card.show');
+            Route::delete('/card/{token}', [CounterPaymentController::class, 'destroy'])->middleware('throttle:60,1')->name('card.destroy');
         });
 
         Route::prefix('sales')->name('sales.')->group(function () {
@@ -291,6 +298,7 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
             Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
             Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:60,1')->name('payments.store');
+            Route::post('/online-payments/{onlinePayment}/refund', [PaymentController::class, 'sendBack'])->middleware('throttle:20,1')->name('payments.send-back');
 
             Route::get('/receivables', [ReceivablesController::class, 'index'])->name('receivables.index');
             Route::get('/receivables/{customer}/statement', [ReceivablesController::class, 'statement'])->name('receivables.statement');
@@ -367,6 +375,13 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/content/testimonials/{testimonial}/edit', [StoreContentController::class, 'editTestimonial'])->whereNumber('testimonial')->name('content.testimonials.edit');
             Route::put('/content/testimonials/{testimonial}', [StoreContentController::class, 'updateTestimonial'])->whereNumber('testimonial')->name('content.testimonials.update');
             Route::delete('/content/testimonials/{testimonial}', [StoreContentController::class, 'destroyTestimonial'])->whereNumber('testimonial')->name('content.testimonials.destroy');
+
+            Route::get('/online-payments', [PaymentGatewayController::class, 'index'])->name('gateways.index');
+            Route::put('/online-payments/square', [PaymentGatewayController::class, 'square'])->middleware('throttle:20,1')->name('gateways.square');
+            Route::put('/online-payments/paypal', [PaymentGatewayController::class, 'paypal'])->middleware('throttle:20,1')->name('gateways.paypal');
+            Route::put('/online-payments/wise', [PaymentGatewayController::class, 'wise'])->name('gateways.wise');
+            Route::post('/online-payments/square/terminal', [PaymentGatewayController::class, 'pair'])->middleware('throttle:20,1')->name('gateways.pair');
+            Route::delete('/online-payments/{provider}', [PaymentGatewayController::class, 'destroy'])->whereIn('provider', array_keys(PaymentGateway::PROVIDERS))->name('gateways.destroy');
 
             Route::get('/payment-terms', [PaymentTermController::class, 'index'])->name('payment-terms.index');
             Route::get('/payment-terms/create', [PaymentTermController::class, 'create'])->name('payment-terms.create');

@@ -13,12 +13,14 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Inventory\Support\StockLedger;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\Invoice;
+use App\Modules\Sales\Models\PaymentGateway;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Models\Promotion;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\Availability;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\CreditCheck;
+use App\Modules\Sales\Support\OnlinePayments;
 use App\Modules\Sales\Support\OrderProgress;
 use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceResolver;
@@ -325,6 +327,7 @@ final class StorefrontPresenter
             'canManagePartners' => $user->can('customers.create'),
             'canSeeOrders' => $user->can('orders.view'),
             'maxDiscount' => (float) $company->pos_max_discount,
+            'cardAtCounter' => PaymentGateway::counter($company),
             'canOverrideDiscount' => $user->can('orders.approve'),
             'panelUrl' => route('dashboard'),
         ];
@@ -377,7 +380,7 @@ final class StorefrontPresenter
         $paid = $invoices->sum(fn ($i) => (float) $i->amount_paid + (float) $i->amount_credited);
         $billed = $invoices->sum(fn ($i) => (float) $i->total);
         // Paid with the order: what is still to come, and where to send it.
-        $upfront = $order->isOpen() && in_array($order->payment_method, ['pay_now', 'prepaid'], true);
+        $upfront = $order->isOpen() && in_array($order->payment_method, ['pay_now', 'prepaid', ...array_keys(PaymentGateway::PROVIDERS)], true);
         $toPay = $upfront ? $order->outstanding() : 0.0;
         $paidAhead = $upfront && $toPay <= 0.004;
 
@@ -393,7 +396,9 @@ final class StorefrontPresenter
             'paymentStatus' => $paidAhead ? 'paid' : ($invoices->isEmpty() ? ($upfront ? 'awaiting' : 'not_invoiced') : ($billed - $paid <= 0.004 ? 'paid' : ($invoices->contains(fn ($i) => $i->isOverdue()) ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid')))),
             'payment' => $toPay > 0.004 ? [
                 'amount' => $toPay, 'first' => (bool) $order->pay_first,
-                'details' => collect(app(CompanyContext::class)->current()->bankDetails())->map(fn ($value, $label) => ['label' => $label, 'value' => $value])->values()->all(),
+                // The bank account only for those who chose to transfer; the buttons for everyone.
+                'details' => isset(PaymentGateway::PROVIDERS[$order->payment_method]) ? [] : collect(app(CompanyContext::class)->current()->bankDetails())->map(fn ($value, $label) => ['label' => $label, 'value' => $value])->values()->all(),
+                'options' => $staff ? [] : OnlinePayments::options(app(CompanyContext::class)->current(), $order),
             ] : null,
             'partnerId' => $order->customer_id ? (string) $order->customer_id : 'walk-in',
             'storeName' => $order->customer?->name ?? 'Walk-in customer',

@@ -13,6 +13,29 @@
 
     <x-section-tabs group="sales" active="sales.payments.index" />
 
+    @if ($stranded->isNotEmpty())
+        <section class="overflow-hidden rounded-xl border border-amber-300 bg-white" aria-labelledby="stranded-title">
+            <div class="border-b border-amber-200 bg-amber-50 px-4 py-3">
+                <h2 id="stranded-title" class="font-semibold text-amber-950">Paid, but without a sale</h2>
+                <p class="text-sm text-amber-900">The order was called off, or the counter sale wasn’t finished. Send the money back.</p>
+            </div>
+            @error('payment')<p class="px-4 pt-3 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
+            <ul class="divide-y divide-line">
+                @foreach ($stranded as $p)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                        <div class="min-w-0"><p class="font-semibold tabular-nums">{{ Money::format($p->refundable()) }}</p><p class="text-sm text-muted">{{ $p->label() }} · {{ $p->paid_at->format('d/m/Y H:i') }} · @if ($p->order)<a href="{{ route('sales.orders.show', $p->order) }}" class="underline">{{ $p->order->number }}</a>@else{{ $p::KINDS[$p->kind] }}@endif</p></div>
+                        @if ($canCreate)
+                            <form method="POST" action="{{ route('sales.payments.send-back', $p) }}" data-confirm-title="Send back {{ Money::format($p->refundable()) }}?" data-confirm-message="It goes to the card or account it came from. This can’t be undone." data-confirm-ok="Send back" data-loading-text="Sending…" data-error-title="Not sent back">
+                                @csrf
+                                <button class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Send back</button>
+                            </form>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <section class="overflow-hidden rounded-xl border border-line bg-white" aria-label="Payments">
         @if ($payments->isEmpty())
             <p class="px-6 py-12 text-center text-sm text-muted">No payments recorded yet.</p>

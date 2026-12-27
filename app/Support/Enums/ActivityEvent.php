@@ -76,6 +76,7 @@ enum ActivityEvent: string
     case RefundDecided = 'refund.decided';
     case RefundPaid = 'refund.paid';
     case PaymentRecorded = 'payment.recorded';
+    case OnlinePaymentRefunded = 'online_payment.refunded';
     case PosSale = 'pos.sale';
     case PriceLevelSaved = 'price_level.saved';
     case PaymentTermSaved = 'payment_term.saved';
@@ -174,6 +175,7 @@ enum ActivityEvent: string
             self::RefundDecided => 'Refund decided',
             self::RefundPaid => 'Refund paid',
             self::PaymentRecorded => 'Payment recorded',
+            self::OnlinePaymentRefunded => 'Online payment sent back',
             self::PosSale => 'POS sale',
             self::PriceLevelSaved => 'Price level saved',
             self::PaymentTermSaved => 'Payment term saved',

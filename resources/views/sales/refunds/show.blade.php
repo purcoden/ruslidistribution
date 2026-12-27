@@ -65,7 +65,7 @@
         <form method="POST" action="{{ route('sales.refunds.pay', $refund) }}" class="overflow-hidden rounded-xl border border-line bg-white"
               x-data="{ restock: {{ old('restock', $refund->reason === RefundRequest::CHANGED_MIND ? '1' : '0') ? 'true' : 'false' }}, q: @js($lines->mapWithKeys(fn ($l) => [$l['line']->id => (string) $quantity($l)])), each: @js($lines->mapWithKeys(fn ($l) => [$l['line']->id => (float) $l['line']->total / (float) $l['line']->quantity])),
                         get total() { return Object.keys(this.each).reduce((sum, id) => sum + (Number(this.q[id]) || 0) * this.each[id], 0) } }"
-              data-confirm-title="Refund {{ $refund->number }}?" data-confirm-message="A credit note is issued and the payment is recorded. This can’t be undone. Send the money yourself: the app doesn’t move it." data-confirm-ok="Refund" data-loading-text="Refunding…" data-error-title="Check the refund">
+              data-confirm-title="Refund {{ $refund->number }}?" data-confirm-message="A credit note is issued and the payment is recorded. This can’t be undone. {{ $online ? 'A card (Square) or PayPal refund is sent straight away. For any other way, send the money yourself.' : 'Send the money yourself: the app doesn’t move it.' }}" data-confirm-ok="Refund" data-loading-text="Refunding…" data-error-title="Check the refund">
             @csrf
             <div class="border-b border-line px-4 py-3"><h2 class="font-semibold">Pay the refund</h2><p class="text-sm text-muted">{{ $refund->status === 'approved' ? 'The customer knows it is approved.' : 'Do this when the goods are back, or straight away.' }}</p></div>
             <ul class="divide-y divide-line">

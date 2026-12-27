@@ -35,7 +35,7 @@ import {
   stockFor,
   unitLabel,
 } from '../utils/wholesale';
-import { urls } from '../lib/api';
+import { api, urls } from '../lib/api';
 import { EMPTY_TOTALS, quotedLine, useQuote, dealHint, dealNames } from '../lib/useQuote';
 import { LineDeal } from '../../shared/Deals';
 import { SnackArtwork } from './SnackArtwork';
@@ -72,12 +72,27 @@ interface PosViewProps {
     partnerId: string;
     tender: PosTender;
     amount: number;
+    /** The Square payment that covers it. */
+    cardToken?: string;
     discountPercent: number;
     notes?: string;
   }) => Promise<void>;
 }
 
+/** A Square payment the customer is making at the counter. */
+interface CardPayment {
+  token: string;
+  kind: 'scan' | 'terminal';
+  status: 'pending' | 'paid' | 'cancelled';
+  amount: number;
+  detail: string | null;
+  test: boolean;
+  qr: string | null;
+}
+
 const POS_PAYMENTS: { id: PosTender; label: string }[] = [
+  { id: 'scan', label: 'Scan to pay (card)' },
+  { id: 'terminal', label: 'Square Terminal' },
   { id: 'cash', label: 'Cash' },
   { id: 'card', label: 'Card / EFTPOS' },
   { id: 'payid', label: 'PayID / QR' },
@@ -123,6 +138,7 @@ export const PosView: React.FC<PosViewProps> = ({
   const [scanFeedback, setScanFeedback] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [card, setCard] = useState<CardPayment | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const activePartner = partners.find((p) => p.id === posPartnerId);
@@ -227,8 +243,11 @@ export const PosView: React.FC<PosViewProps> = ({
     }
   };
 
+  const square = paymentMethod === 'scan' || paymentMethod === 'terminal';
+  const atCounter = currentUser?.cardAtCounter;
+  const payments = POS_PAYMENTS.filter((pm) => (pm.id === 'scan' ? atCounter?.scan : pm.id === 'terminal' ? atCounter?.terminal : pm.id !== 'account' || activePartner));
+
   const openPayment = () => {
-    if (posItems.length === 0) return;
     if (posItems.length === 0 || !quote) return;
     setPaymentMethod('cash');
     setCashInput(totals.grandTotal.toFixed(2));
@@ -236,21 +255,86 @@ export const PosView: React.FC<PosViewProps> = ({
     setIsPaymentModalOpen(true);
   };
 
+  const cardAnswer = (now: CardPayment) => {
+    if (now.status === 'paid') {
+      setCard(now);
+      void completeSale({ tender: now.kind, amount: now.amount, cardToken: now.token });
+    } else if (now.status === 'cancelled') {
+      setCard(null);
+      setPayError('The card payment was cancelled. No money was taken.');
+    }
+  };
+  const onCardAnswer = useRef(cardAnswer);
+  onCardAnswer.current = cardAnswer;
+
+  // Ask every few seconds whether the customer has paid.
+  const waitingFor = card?.status === 'pending' ? card.token : null;
+  useEffect(() => {
+    if (!waitingFor) return;
+    let stop = false;
+    let timer = 0;
+    const ask = async () => {
+      const now = await api<CardPayment>(`/staff/card/${waitingFor}`).catch(() => null);
+      if (stop) return;
+      if (now && now.status !== 'pending') onCardAnswer.current(now);
+      else timer = window.setTimeout(ask, 2500);
+    };
+    timer = window.setTimeout(ask, 2500);
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [waitingFor]);
+
+  const startCard = async () => {
+    setPaying(true);
+    setPayError(null);
+    try {
+      setCard(await api<CardPayment>('/staff/card', { body: { kind: paymentMethod, amount: totals.grandTotal } }));
+    } catch (error) {
+      setPayError((error as Error).message);
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const cancelCard = async () => {
+    if (!card || paying) return;
+    setPaying(true);
+    try {
+      const now = await api<CardPayment>(`/staff/card/${card.token}`, { method: 'DELETE' });
+      if (now.status === 'pending') {
+        setCard(null);
+        setPayError('Make sure the terminal has stopped before you take the money another way.');
+      } else cardAnswer(now);
+    } catch (error) {
+      setPayError((error as Error).message);
+    } finally {
+      setPaying(false);
+    }
+  };
+
   const handleConfirmPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (paying) return;
     if (paymentMethod === 'cash' && !cashStatus.isSufficient) return;
+    // Card money that is in already only needs the sale saved.
+    if (card?.status === 'paid') return completeSale({ tender: card.kind, amount: card.amount, cardToken: card.token });
+    if (square) return startCard();
+    return completeSale({ tender: paymentMethod, amount: paymentMethod === 'cash' ? cashNumber : totals.grandTotal });
+  };
 
+  const completeSale = async (tender: { tender: PosTender; amount: number; cardToken?: string }) => {
     setPaying(true);
     setPayError(null);
     try {
       await onCompletePosOrder({
         partnerId: activePartner?.id ?? 'walk-in',
-        tender: paymentMethod,
-        amount: paymentMethod === 'cash' ? cashNumber : totals.grandTotal,
+        ...tender,
         discountPercent,
         notes: posNotes.trim() || undefined,
       });
+      setCard(null);
       setIsPaymentModalOpen(false);
       setMobileBillOpen(false);
       setDiscountPercent(0);
@@ -899,6 +983,7 @@ export const PosView: React.FC<PosViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsPaymentModalOpen(false)}
+                hidden={card?.status === 'pending'}
                 aria-label="Cancel payment"
                 className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-[#6B746E] hover:bg-[#FAF9F5]"
               >
@@ -917,12 +1002,33 @@ export const PosView: React.FC<PosViewProps> = ({
                 </p>
               </div>
 
-              <div>
+              {card && (
+                <div className="text-center" role="status">
+                  {card.qr && card.status === 'pending' && <img src={card.qr} alt="QR code to pay by card" className="mx-auto size-60 max-w-full rounded-2xl border border-[#E6E2D6]" />}
+                  <p className="mt-3 text-sm font-semibold text-[#18211C]">
+                    {card.status === 'paid' ? `Paid${card.detail ? ` with ${card.detail}` : ''}` : card.kind === 'scan' ? 'Ask the customer to scan with their phone camera' : 'Ask the customer to tap or insert their card'}
+                  </p>
+                  {card.status === 'pending' && <p className="mt-1 text-xs text-[#6B746E]">Waiting for the payment…</p>}
+                  {card.test && <p className="mt-1 text-xs text-amber-800">Test mode: no real money is moved.</p>}
+                  {card.status === 'pending' && (
+                    <button type="button" onClick={cancelCard} disabled={paying} className="mt-4 min-h-[44px] w-full rounded-xl border border-[#DFDCD2] text-sm font-semibold text-[#18211C] hover:bg-[#FAF9F5] disabled:opacity-40">
+                      Cancel card payment
+                    </button>
+                  )}
+                  {card.status === 'paid' && payError && !paying && (
+                    <button type="button" onClick={() => { setCard(null); setPayError('The card payment is kept under Sales → Payments, where it can be sent back.'); }} className="mt-3 min-h-[44px] text-sm font-semibold text-[#18211C] underline">
+                      Can’t finish this sale? Refund it later
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div hidden={card !== null}>
                 <span className="block text-xs font-semibold text-[#18211C] mb-2">
                   Payment Method
                 </span>
                 <div className="grid grid-cols-2 gap-2">
-                  {POS_PAYMENTS.filter((pm) => pm.id !== 'account' || activePartner).map((pm) => (
+                  {payments.map((pm) => (
                     <button
                       key={pm.id}
                       type="button"
@@ -1031,11 +1137,12 @@ export const PosView: React.FC<PosViewProps> = ({
 
               <button
                 type="submit"
+                hidden={card?.status === 'pending'}
                 disabled={(paymentMethod === 'cash' && !cashStatus.isSufficient) || paying}
                 className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#3D7B1B] text-white font-semibold text-sm hover:bg-[#2E6113] disabled:opacity-40 min-h-[44px]"
               >
                 <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                <span>{paying ? 'Recording sale…' : 'Complete Sale'}</span>
+                <span>{square && !card ? (paying ? 'Starting…' : paymentMethod === 'scan' ? 'Show QR code' : 'Send to terminal') : paying ? 'Recording sale…' : 'Complete Sale'}</span>
               </button>
             </form>
           </div>

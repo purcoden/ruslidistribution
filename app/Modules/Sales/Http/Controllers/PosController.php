@@ -10,6 +10,7 @@ use App\Modules\Inventory\Models\Location;
 use App\Modules\Inventory\Models\StockLevel;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\Payment;
+use App\Modules\Sales\Models\PaymentGateway;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\OrderPricer;
 use App\Modules\Sales\Support\PosService;
@@ -32,7 +33,7 @@ class PosController extends Controller
         return view('sales.pos.index', [
             'locations' => $locations,
             'canSell' => $request->user()->can('pos.create'),
-            'methods' => Payment::METHODS,
+            'counter' => PaymentGateway::counter($this->context->current()),
             'recent' => SalesOrder::query()->forCurrentCompany()->where('channel', 'pos')->latest('id')->limit(8)->get(['id', 'number', 'total', 'created_at']),
         ]);
     }
@@ -113,8 +114,9 @@ class PosController extends Controller
             'lines.*.unit_id' => ['nullable', 'integer'],
             'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'tenders' => [$paying ? 'required' : 'prohibited', 'array', 'min:1', 'max:4'],
-            'tenders.*.method' => ['required', Rule::in(array_keys(Payment::METHODS)), Rule::notIn(['cheque'])],
+            'tenders.*.method' => ['required', Rule::in(['cash', 'card', 'bank_transfer', 'payid', 'square'])],
             'tenders.*.amount' => ['required', 'numeric', 'gt:0', 'max:1000000'],
+            'tenders.*.online_payment' => ['nullable', 'string', 'max:26'],
         ]);
     }
 }

@@ -12,6 +12,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomeStorefrontView } from './components/HomeStorefrontView';
 import { useOrderUpdates } from '../shared/OrderProgress';
+import { goAndPay } from '../shared/PayOptions';
 import { OrdersView } from './components/OrdersView';
 import type { NewPartnerInput } from './components/PartnersView';
 import { ProductDetailView } from './components/ProductDetailView';
@@ -598,15 +599,17 @@ export default function App() {
     refreshCustomer().catch(() => undefined);
     setOrders((all) => [order, ...all]);
     openOrder(order);
+    // The card and PayPal pages come next; Back brings the customer to the order.
+    goAndPay(order, payload.paymentMethod);
   };
 
-  const handleCompletePosOrder = async (payload: { partnerId: string; tender: PosTender; amount: number; discountPercent: number; notes?: string }) => {
+  const handleCompletePosOrder = async (payload: { partnerId: string; tender: PosTender; amount: number; cardToken?: string; discountPercent: number; notes?: string }) => {
     const { order } = await api<{ order: Order }>('/staff/sell', {
       body: {
         items: posCart.map(({ productId, unit, quantity }) => ({ productId: Number(productId), unit, quantity })),
         partnerId: payload.partnerId === 'walk-in' ? null : Number(payload.partnerId),
         discountPercent: payload.discountPercent,
-        tenders: [{ method: payload.tender, amount: payload.amount }],
+        tenders: [{ method: payload.cardToken ? 'square' : payload.tender, amount: payload.amount, online_payment: payload.cardToken }],
         notes: payload.notes ?? null,
       },
     });
