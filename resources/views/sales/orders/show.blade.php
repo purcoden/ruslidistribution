@@ -20,7 +20,8 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('sales.orders.pdf', $order) }}" target="_blank" rel="noopener" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Confirmation PDF</a>
-            @if ($can['dispatch'])<a href="{{ route('sales.orders.dispatch', $order) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Dispatch</a>@endif
+            @if ($can['dispatch'])<a href="{{ route('sales.orders.dispatch', $order) }}" @class(['flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold', 'border border-line bg-white hover:bg-canvas' => $order->awaitsPayment(), 'bg-brand-600 text-white hover:bg-brand-700' => ! $order->awaitsPayment()])>Dispatch</a>@endif
+            @if ($can['pay'] && ! $order->awaitsPayment())<a href="{{ route('sales.payments.create', ['order' => $order->id]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Record payment</a>@endif
             @if ($can['edit'])<a href="{{ route('sales.orders.edit', $order) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Change</a>@endif
             @if ($can['cancel'])
                 <form method="POST" action="{{ route('sales.orders.cancel', $order) }}" data-confirm-title="Cancel {{ $order->number }}?" data-confirm-message="The stock held for this order is freed. Nothing has been delivered yet." data-confirm-ok="Cancel order" data-danger>
@@ -37,6 +38,13 @@
         <p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="status"><strong>Rejected</strong> by {{ $order->decider?->name }}{{ $order->decision_note ? ': '.$order->decision_note : '.' }}</p>
     @elseif ($order->approval_reason)
         <p class="rounded-lg border border-line bg-white px-4 py-3 text-sm text-muted" role="status">Was held for: {{ $order->approval_reason }}. Approved by {{ $order->decider?->name }}.</p>
+    @endif
+
+    @if ($order->awaitsPayment())
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            <p><strong>Paid before delivery:</strong> {{ Money::format($order->outstanding()) }} still to come. Dispatch opens once the payment is recorded.</p>
+            @if ($can['pay'])<a href="{{ route('sales.payments.create', ['order' => $order->id]) }}" class="flex min-h-11 items-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Record payment</a>@endif
+        </div>
     @endif
 
     <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line bg-white p-5 text-sm sm:grid-cols-3">
@@ -92,6 +100,10 @@
             @if ((float) $order->discount_percent > 0)<p class="text-xs text-muted">Includes {{ (float) $order->discount_percent }}% off{{ $order->promo_code ? ' with promo code '.$order->promo_code : '' }}.</p>@endif
             @if ($activeCompany->gst_registered)<div class="flex justify-between"><dt class="text-muted">GST</dt><dd class="tabular-nums">{{ Money::format($order->gst) }}</dd></div>@endif
             <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>
+            @foreach ($order->payments as $payment)
+                <div class="flex justify-between"><dt class="text-muted">Paid {{ $payment->paid_on->format('d/m/Y') }}</dt><dd class="whitespace-nowrap tabular-nums">−{{ Money::format($payment->amount) }}</dd></div>
+            @endforeach
+            @if ($order->payments->isNotEmpty())<div class="flex justify-between font-semibold"><dt>Still to pay</dt><dd class="tabular-nums">{{ Money::format($order->outstanding()) }}</dd></div>@endif
         </dl>
     </section>
 

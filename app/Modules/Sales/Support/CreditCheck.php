@@ -15,13 +15,13 @@ use App\Support\Money;
 final class CreditCheck
 {
     /**
-     * Open orders not yet delivered, incl. GST.
+     * Open orders not yet delivered, incl. GST. Orders paid before delivery give no credit, so they don't count.
      */
     public static function openOrders(CustomerProfile $profile, ?int $exceptOrderId = null): float
     {
         return round(SalesOrderLine::query()
             ->whereHas('order', fn ($q) => $q->where('company_id', $profile->company_id)->where('customer_id', $profile->customer_id)
-                ->whereIn('status', SalesOrder::OPEN)->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId)))
+                ->whereIn('status', SalesOrder::OPEN)->where('pay_first', false)->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId)))
             ->get()->sum(fn (SalesOrderLine $l) => $l->remainingValue()), 2);
     }
 
@@ -30,7 +30,7 @@ final class CreditCheck
      */
     public static function position(CustomerProfile $profile, Company $company, ?int $exceptOrderId = null): array
     {
-        $exposure = round(self::openOrders($profile, $exceptOrderId) + Receivables::owed($profile), 2);
+        $exposure = round(max(0, self::openOrders($profile, $exceptOrderId) - Receivables::heldForOrders($profile, payFirst: false)) + Receivables::owed($profile), 2);
         $limit = $profile->credit_limit !== null ? (float) $profile->credit_limit : null;
 
         return [
@@ -43,11 +43,12 @@ final class CreditCheck
     }
 
     /**
-     * What an order of $total needs: reasons to hold it for approval, warnings, or a refusal.
+     * What an order of $total needs: reasons to hold it for approval, warnings, or a refusal. An order paid before
+     * delivery ($payFirst) isn't held against the credit limit.
      *
      * @return array{approval: list<string>, warnings: list<string>, refuse: ?string}
      */
-    public static function evaluate(CustomerProfile $profile, Company $company, float $total, ?int $exceptOrderId = null): array
+    public static function evaluate(CustomerProfile $profile, Company $company, float $total, ?int $exceptOrderId = null, bool $payFirst = false): array
     {
         $result = ['approval' => [], 'warnings' => [], 'refuse' => null];
 
@@ -63,7 +64,7 @@ final class CreditCheck
         $position = self::position($profile, $company, $exceptOrderId);
         $problems = [];
 
-        if ($position['limit'] !== null && $position['exposure'] + $total > $position['limit'] + 0.004) {
+        if (! $payFirst && $position['limit'] !== null && $position['exposure'] + $total > $position['limit'] + 0.004) {
             $over = round($position['exposure'] + $total - $position['limit'], 2);
             $problems[] = 'Over the credit limit by '.Money::format($over);
         }

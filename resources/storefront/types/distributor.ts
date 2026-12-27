@@ -93,9 +93,9 @@ export type OrderStatus =
   | 'Rejected'
   | 'Cancelled';
 
-export type PaymentStatus = 'not_invoiced' | 'unpaid' | 'partial' | 'paid' | 'overdue';
+export type PaymentStatus = 'not_invoiced' | 'awaiting' | 'unpaid' | 'partial' | 'paid' | 'overdue';
 
-/** Server keys: account, bank_transfer, payid, cod. */
+/** Server keys: account, pay_now, prepaid, cod (older orders also bank_transfer, payid). */
 export type PaymentMethod = string;
 
 /** Server keys: delivery, pickup. */
@@ -144,6 +144,8 @@ export interface Product {
   accentColor: string;
   secondaryColor: string;
   image?: string | null;
+  /** All photos, the main one first. */
+  images?: string[];
   origin?: string | null;
   ingredients?: string | null;
   allergenNote?: string | null;
@@ -219,6 +221,8 @@ export interface Order {
   orderNumber: string;
   invoiceNumber: string;
   paymentStatus: PaymentStatus;
+  /** Still to be paid up front, and where to send it. "first" means the goods wait for it. */
+  payment?: { amount: number; first: boolean; details: { label: string; value: string }[] } | null;
   invoices: OrderInvoice[];
   receiptUrl?: string | null;
   adminUrl?: string | null;

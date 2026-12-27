@@ -36,7 +36,7 @@ class DeliveryController extends Controller
             'notes' => $notes,
             'companies' => collect([$this->context->current()]),
             'filters' => $filters + ['status' => null, 'q' => null, 'company' => null],
-            'ready' => SalesOrder::query()->forCurrentCompany()->where('status', 'confirmed')->where('channel', '!=', 'pos')->with('customer:id,name')
+            'ready' => SalesOrder::query()->forCurrentCompany()->where('status', 'confirmed')->where('channel', '!=', 'pos')->with(['customer:id,name', 'payments.allocations', 'invoices'])
                 ->orderByRaw('delivery_date is null')->orderBy('delivery_date')->orderBy('id')->limit(30)->get(),
         ]);
     }
@@ -59,6 +59,7 @@ class DeliveryController extends Controller
         return view('sales.deliveries.dispatch', [
             'order' => $order, 'lines' => $lines, 'destination' => $destination, 'waiting' => $waiting,
             'locations' => $locations, 'location' => $location, 'stock' => $stock,
+            'owing' => $order->awaitsPayment() ? $order->outstanding() : 0.0, 'canSendUnpaid' => $request->user()->can('orders.approve'), 'canRecordPayment' => $request->user()->can('invoices.create'),
         ]);
     }
 
@@ -69,12 +70,13 @@ class DeliveryController extends Controller
         $data = $request->validate([
             'location_id' => ['required', 'integer'],
             'notes' => ['nullable', 'string', 'max:300'],
+            'unpaid' => ['nullable', 'boolean'],
             'quantities' => ['required', 'array'],
             'quantities.*' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:999999'],
         ], ['location_id.required' => 'Choose where the goods leave from.']);
 
         $location = Location::query()->findOrFail($data['location_id']);
-        $done = $this->service->dispatch($this->context->current(), $order, $location, $data['quantities'], $data['notes'] ?? null, $request->user());
+        $done = $this->service->dispatch($this->context->current(), $order, $location, $data['quantities'], $data['notes'] ?? null, $request->user(), (bool) ($data['unpaid'] ?? false));
 
         $left = $order->fresh('lines')->lines->filter(fn ($l) => $l->destination_id && $l->destination_id !== $done['note']->destination_id && $l->remainingBase() > 0)->unique('destination_id')->count();
 

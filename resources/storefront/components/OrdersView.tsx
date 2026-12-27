@@ -68,7 +68,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       : 'text-[#D97706]';
 
   const paymentNote = (order: Order) =>
-    order.paymentStatus === 'overdue' ? 'Overdue' : order.paymentStatus === 'unpaid' ? 'Unpaid' : order.paymentStatus === 'partial' ? 'Part paid' : order.paymentStatus === 'paid' ? 'Paid' : '';
+    order.paymentStatus === 'overdue' ? 'Overdue' : order.paymentStatus === 'awaiting' ? 'Waiting for your payment' : order.paymentStatus === 'unpaid' ? 'Unpaid' : order.paymentStatus === 'partial' ? 'Part paid' : order.paymentStatus === 'paid' ? 'Paid' : '';
 
   if (!currentUser) {
     return (

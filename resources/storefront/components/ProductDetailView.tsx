@@ -23,6 +23,7 @@ import {
   stockLabel,
 } from '../utils/wholesale';
 import { CardCartButton } from './CardCartButton';
+import { ProductGallery } from './ProductGallery';
 import { SnackArtwork } from './SnackArtwork';
 
 interface ProductDetailViewProps {
@@ -128,19 +129,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           </button>
         </header>
 
-        <div className="flex items-center justify-center py-1">
-          <SnackArtwork
-            style={product.packagingStyle}
-            accentColor={product.accentColor}
-            secondaryColor={product.secondaryColor}
-            brand={product.brand}
-            weightLabel={product.netWeight}
-            imageSrc={product.image}
-            altText={product.name}
-            transparent
-            className="w-full max-w-[340px] aspect-[4/3] rounded-2xl shadow-sm"
-          />
-        </div>
+        <ProductGallery key={product.id} product={product} />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-0.5">
@@ -468,19 +457,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               <span className="font-mono text-[#3D7B1B]">{product.sku}</span>
             </div>
 
-            <div className="flex-1 flex items-center justify-center min-h-[400px]">
-              <SnackArtwork
-                style={product.packagingStyle}
-                accentColor={product.accentColor}
-                secondaryColor={product.secondaryColor}
-                brand={product.brand}
-                weightLabel={product.netWeight}
-                imageSrc={product.image}
-                altText={product.name}
-                transparent
-                className="w-full h-full min-h-[400px] rounded-2xl shadow-sm"
-              />
-            </div>
+            <ProductGallery key={product.id} product={product} className="aspect-square" />
 
             <div className="border-t border-[#CBE0B3]/80 pt-3.5 grid grid-cols-2 gap-3 text-xs text-[#234730]">
               <div>

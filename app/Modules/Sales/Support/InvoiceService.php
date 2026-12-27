@@ -69,6 +69,7 @@ final class InvoiceService
             }
 
             $this->fill($invoice, $company, $lines);
+            $this->useOrderPayments($order, $invoice);
 
             $this->logger->log(ActivityEvent::InvoiceIssued, "Issued tax invoice {$invoice->number} for {$order->number} (".Money::format($invoice->total).', due '.$invoice->due_date->format('d/m/Y').').');
 
@@ -157,15 +158,20 @@ final class InvoiceService
 
     /**
      * Records money received and ties it to invoices. Without allocations it is allocated to the oldest invoices first.
+     * For an order it only goes to that order's invoices; the rest waits for the ones still to come.
      *
      * @param  array{paid_on: string, method: string, amount: float|string, reference: ?string, notes: ?string}  $data
      * @param  array<int, float|string>|null  $allocations  invoice id => amount
      */
-    public function recordPayment(Company $company, Customer $customer, array $data, ?array $allocations, User $user): Payment
+    public function recordPayment(Company $company, Customer $customer, array $data, ?array $allocations, User $user, ?SalesOrder $order = null): Payment
     {
-        return DB::transaction(function () use ($company, $customer, $data, $allocations, $user) {
+        return DB::transaction(function () use ($company, $customer, $data, $allocations, $user, $order) {
+            if ($order) {
+                // Wait for a dispatch that is raising this order's invoice.
+                SalesOrder::query()->whereKey($order->id)->lockForUpdate()->first();
+            }
             $amount = round((float) $data['amount'], 2);
-            $open = Invoice::query()->where('company_id', $company->id)->where('customer_id', $customer->id)->open()->orderBy('due_date')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $open = Invoice::query()->where('company_id', $company->id)->where('customer_id', $customer->id)->when($order, fn ($q) => $q->where('sales_order_id', $order->id))->open()->orderBy('due_date')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
             if ($allocations === null) {
                 $allocations = [];
@@ -194,7 +200,7 @@ final class InvoiceService
             }
 
             $payment = Payment::query()->create([
-                'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'RC'), 'customer_id' => $customer->id, 'paid_on' => $data['paid_on'],
+                'company_id' => $company->id, 'number' => DocumentNumber::next($company, 'RC'), 'customer_id' => $customer->id, 'sales_order_id' => $order?->id, 'paid_on' => $data['paid_on'],
                 'method' => $data['method'], 'amount' => $amount, 'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'created_by' => $user->id,
             ]);
             foreach ($allocations as $invoiceId => $value) {
@@ -203,10 +209,24 @@ final class InvoiceService
             }
 
             $left = round($amount - $allocations->sum(), 2);
-            $this->logger->log(ActivityEvent::PaymentRecorded, "Recorded payment {$payment->number} of ".Money::format($amount)." from {$customer->name}".($allocations->isNotEmpty() ? ' against '.Invoice::query()->whereKey($allocations->keys())->pluck('number')->implode(', ') : '').($left > 0 ? '. '.Money::format($left).' kept as credit' : '').'.');
+            $this->logger->log(ActivityEvent::PaymentRecorded, "Recorded payment {$payment->number} of ".Money::format($amount)." from {$customer->name}".($allocations->isNotEmpty() ? ' against '.Invoice::query()->whereKey($allocations->keys())->pluck('number')->implode(', ') : '').($left > 0 ? '. '.Money::format($left).(' kept '.($order ? "for {$order->number}" : 'as credit')) : '').'.');
 
             return $payment->load('allocations');
         });
+    }
+
+    /**
+     * Pays a new invoice with money already received for its order.
+     */
+    private function useOrderPayments(SalesOrder $order, Invoice $invoice): void
+    {
+        foreach (Payment::query()->where('sales_order_id', $order->id)->with('allocations')->orderBy('id')->lockForUpdate()->get() as $payment) {
+            $take = min($payment->unallocated(), $invoice->balance());
+            if ($take > 0) {
+                PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $invoice->id, 'amount' => $take]);
+                $invoice->increment('amount_paid', $take);
+            }
+        }
     }
 
     /**

@@ -95,7 +95,12 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    ```
 
 3. Run `php artisan storage:link` once, so the web server sends product photos itself. Without it they still show, only slower.
-   Optional: `php artisan db:seed --class=AnaFoodsCatalogSeeder` adds the ANA Foods web store catalogue.
+   Optional: `php artisan db:seed --class=AnaFoodsCatalogSeeder` adds the ANA Foods web store catalogue (8 products
+   with pack and carton prices and a photo gallery), then `php artisan stock:opening --company=FOOD --cartons=20`. Running it
+   again keeps prices and texts, but switches those products on in the store and replaces their photos.
+   ANA Food customers pay now (0 days), before delivery (goods can't be dispatched until the payment is recorded on the
+   order) or on account with the term staff gave them. Choose which are offered, and enter the bank details customers see, in
+   Settings → Payment terms; a customer's own term is in Customers → customer → Prices & credit.
    Optional: `php artisan db:seed --class=AnaFurnitureCatalogSeeder` adds the ANA Furniture demo range (62 products
    across Sofa, Chair, Table, Bed, Storage and Lighting, with up to three real photos each for the gallery, a dozen of them on sale for 30 days; running it again refreshes the photos), four published guides for the shop's Articles section and three
    hidden sample testimonials; then `php artisan stock:opening --company=FURN --cartons=10`. Articles and testimonials are

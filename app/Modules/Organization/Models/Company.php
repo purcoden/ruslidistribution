@@ -48,6 +48,7 @@ class Company extends Model
             'free_delivery_over' => 'decimal:2',
             'pos_max_discount' => 'decimal:2',
             'po_approval_limit' => 'decimal:2',
+            'web_payment_methods' => 'array',
         ];
     }
 
@@ -71,6 +72,18 @@ class Company extends Model
         $locality = trim(implode(' ', array_filter([$this->suburb, $this->state, $this->postcode])));
 
         return array_values(array_filter([$this->address_line, $locality]));
+    }
+
+    /**
+     * Where customers send their money, label => value. Empty until staff fill it in (Settings → Payment terms).
+     *
+     * @return array<string, string>
+     */
+    public function bankDetails(): array
+    {
+        return array_filter([
+            'Account name' => $this->bank_account_name, 'BSB' => $this->bank_bsb, 'Account number' => $this->bank_account_number, 'PayID' => $this->payid,
+        ]);
     }
 
     public function memberships(): HasMany

@@ -85,17 +85,20 @@ class StoreAdminTest extends TestCase
     {
         Storage::fake('public');
         $this->seed(AnaFoodsCatalogSeeder::class);
+        $food = $this->company('FOOD');
+        // Hidden from the store, or with old photos: running it again puts that right without adding products.
+        Product::query()->where('company_id', $food->id)->update(['web_visible' => false]);
         $this->seed(AnaFoodsCatalogSeeder::class);
 
-        $food = $this->company('FOOD');
         $this->assertSame(8, Product::query()->where('company_id', $food->id)->count());
         $variant = ProductVariant::query()->where('sku', 'ANF-GTS-120L')->firstOrFail();
         $this->assertTrue($variant->product->featured);
-        $this->assertSame(1, $variant->product->photos()->count());
+        $this->assertSame(3, $variant->product->photos()->count());
         $this->assertSame([1.0, 5.0, 15.0], PriceBreak::query()->where('variant_id', $variant->id)->orderBy('min_quantity')->pluck('min_quantity')->map(fn ($v) => (float) $v)->all());
 
         $catalog = $this->getJson(route('store.api.catalog'))->assertOk();
         $this->assertCount(8, $catalog->json('products'));
         $this->assertSame('Long Fish Crackers (Getes) — 120g', collect($catalog->json('products'))->firstWhere('sku', 'ANF-GTS-120L')['name']);
+        $this->assertCount(3, collect($catalog->json('products'))->firstWhere('sku', 'ANF-GTS-120L')['images']);
     }
 }

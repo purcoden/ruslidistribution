@@ -15,6 +15,7 @@ use App\Modules\Sales\Models\DeliveryNoteLine;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Support\Enums\ActivityEvent;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,19 +34,25 @@ final class DeliveryService
 
     /**
      * @param  array<int, float|string>  $quantities  order line id => quantity to send now, in the line's unit
+     * @param  bool  $unpaid  send an order that should be paid first anyway (needs orders.approve)
      * @return array{note: DeliveryNote, invoice: Invoice}
      */
-    public function dispatch(Company $company, SalesOrder $order, Location $location, array $quantities, ?string $notes, User $user): array
+    public function dispatch(Company $company, SalesOrder $order, Location $location, array $quantities, ?string $notes, User $user, bool $unpaid = false): array
     {
         if (! $location->servesCompany($company->id)) {
             throw ValidationException::withMessages(['location_id' => "{$location->name} doesn't hold stock for {$company->name}."]);
         }
 
-        $result = DB::transaction(function () use ($company, $order, $location, $quantities, $notes, $user) {
+        $result = DB::transaction(function () use ($company, $order, $location, $quantities, $notes, $user, $unpaid) {
             $order = SalesOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail()->load(['lines.variant.product', 'destinations']);
 
             if ($order->status !== 'confirmed') {
                 throw ValidationException::withMessages(['order' => "{$order->number} is {$order->statusLabel()} and can't be dispatched."]);
+            }
+
+            $owing = $order->awaitsPayment() ? $order->outstanding() : 0.0;
+            if ($owing > 0 && ! ($unpaid && $user->can('orders.approve'))) {
+                throw ValidationException::withMessages(['order' => "{$order->number} is paid before delivery and ".Money::format($owing).' is still to come. Record the payment first.']);
             }
 
             $send = [];
@@ -102,11 +109,11 @@ final class DeliveryService
 
             $invoice = $this->invoices->issueForDelivery($company, $order, $note, $user);
 
-            return [$note, $invoice, $order];
+            return [$note, $invoice, $order, $owing];
         });
 
-        [$note, $invoice, $order] = $result;
-        $this->logger->log(ActivityEvent::DeliveryDispatched, "Dispatched {$note->number} for {$order->number} from {$location->name} ({$note->lines()->count()} lines)".($order->status === 'completed' ? '. Order complete' : '. Part of the order is still to send').'.');
+        [$note, $invoice, $order, $owing] = $result;
+        $this->logger->log(ActivityEvent::DeliveryDispatched, "Dispatched {$note->number} for {$order->number} from {$location->name} ({$note->lines()->count()} lines)".($order->status === 'completed' ? '. Order complete' : '. Part of the order is still to send').($owing > 0 ? '. Sent before '.Money::format($owing).' was paid' : '').'.');
 
         if ($order->created_by && $order->created_by !== $user->id && ($creator = User::query()->find($order->created_by))) {
             $this->notifier->user($creator, 'Order dispatched', "{$user->name} dispatched {$note->number} for {$order->number}.", 'order', route('sales.orders.show', $order), $company->id);

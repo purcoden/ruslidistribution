@@ -13,6 +13,16 @@
         <p class="text-muted">{{ $order->customer?->name }}{{ ! $destination && $order->delivery_address ? ' · '.$order->delivery_address : '' }}</p>
     </header>
 
+    @if ($owing > 0)
+        <div class="grid gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            <p><strong>Paid before delivery:</strong> {{ \App\Support\Money::format($owing) }} is still to come, so this order can’t leave yet.
+                @if ($canRecordPayment)<a href="{{ route('sales.payments.create', ['order' => $order->id]) }}" class="font-semibold underline">Record the payment</a>@endif</p>
+            @if ($canSendUnpaid)
+                <label class="flex items-center gap-2.5 font-medium"><input type="checkbox" name="unpaid" value="1" class="size-4 rounded border-line text-brand-600" @checked(old('unpaid'))> Send it unpaid. This is noted in the activity log.</label>
+            @endif
+        </div>
+    @endif
+
     @if ($waiting->count() > 1)
         <nav class="grid gap-2" aria-label="Addresses still to send">
             <p class="text-sm text-muted">This order goes to {{ $order->destinations->count() }} addresses. Each one gets its own delivery note and invoice.</p>

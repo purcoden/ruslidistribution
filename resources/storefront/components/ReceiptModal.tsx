@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Check, Copy, FileText, Printer, X } from 'lucide-react';
 import { Order, ShopInfo } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
+import { PayUpfront } from './PayUpfront';
 import { ReceiptDestinations } from './ReceiptDestinations';
 
 interface ReceiptModalProps {
@@ -44,6 +45,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       ),
       `---`,
       `Grand Total: ${formatCurrency(order.grandTotal)}`,
+      ...(order.payment ? [`To pay now: ${formatCurrency(order.payment.amount)}`, ...order.payment.details.map((d) => `${d.label}: ${d.value}`), `Reference: ${order.orderNumber}`] : []),
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -106,6 +108,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               </p>
             </div>
           </div>
+
+          {order.payment && <PayUpfront order={order} />}
 
           {/* Store Info */}
           <div className="grid grid-cols-2 gap-4 text-xs">

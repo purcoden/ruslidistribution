@@ -35,6 +35,48 @@
         </ul>
     </section>
 
+    <section class="rounded-xl border border-line bg-white" aria-labelledby="web-pay-title">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="web-pay-title" class="font-semibold">Paying in the web store</h2>
+            <p class="text-sm text-muted">What customers can choose at checkout, and where they send the money.</p>
+        </div>
+        @if ($company->bankDetails() === [])
+            <p class="mx-5 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900" role="status">Add your bank account or PayID. Until then customers don’t see where to pay.</p>
+        @endif
+        @if ($canUpdate)
+            <form method="POST" action="{{ route('settings.payment-terms.web') }}" class="grid gap-5 p-5" data-no-confirm data-loading-text="Saving…" data-error-title="Check the details">
+                @csrf @method('PUT')
+                <fieldset class="divide-y divide-line rounded-lg border border-line">
+                    <legend class="sr-only">Ways to pay</legend>
+                    @foreach ($webChoices as $key => $label)
+                        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">
+                            <span><span class="block text-sm font-medium">{{ $label }}</span><span class="block text-[13px] text-muted">{{ [
+                                'account' => 'Uses the customer’s payment term. Not offered to customers whose term is paid before delivery.',
+                                'pay_now' => 'The customer transfers when they order. The invoice is due the day it’s issued.',
+                                'prepaid' => 'The goods can’t be dispatched until you record the payment.',
+                                'bank_transfer' => 'The invoice is due the day it’s issued.',
+                                'payid' => 'The invoice is due the day it’s issued.',
+                                'cod' => 'The driver collects the money.',
+                            ][$key] }}</span></span>
+                            <input type="checkbox" name="web_payment_methods[]" value="{{ $key }}" class="switch shrink-0" @checked(in_array($key, old('web_payment_methods', $webMethods), true))>
+                        </label>
+                    @endforeach
+                </fieldset>
+                @error('web_payment_methods')<p class="-mt-3 text-sm text-red-700">{{ $message }}</p>@enderror
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-field name="bank_account_name" label="Account name" :value="$company->bank_account_name" maxlength="120" autocomplete="off" />
+                    <x-field name="payid" label="PayID" :value="$company->payid" maxlength="120" autocomplete="off" hint="Email, phone or ABN registered with your bank." />
+                    <x-field name="bank_bsb" label="BSB" :value="$company->bank_bsb" maxlength="7" inputmode="numeric" autocomplete="off" />
+                    <x-field name="bank_account_number" label="Account number" :value="$company->bank_account_number" maxlength="14" inputmode="numeric" autocomplete="off" />
+                </div>
+                <p class="-mt-2 text-[13px] text-muted">Shown to customers after they order and printed on unpaid invoices.</p>
+                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save</button></div>
+            </form>
+        @else
+            <p class="px-5 py-4 text-sm">{{ collect($webChoices)->only($webMethods)->implode(', ') }}</p>
+        @endif
+    </section>
+
     <section class="rounded-xl border border-line bg-white" aria-labelledby="credit-title">
         <div class="border-b border-line px-5 py-4">
             <h2 id="credit-title" class="font-semibold">Over the credit limit</h2>

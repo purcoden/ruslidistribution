@@ -115,7 +115,7 @@ class AccountController extends Controller
         $profile = $this->profile($request);
         $tier = StorefrontPresenter::tier($profile);
         $orders = SalesOrder::query()->forCurrentCompany()->where('customer_id', $profile->customer_id)
-            ->with(['lines', 'destinations', 'customer', 'deliveryNotes'])->latest('id')->limit(100)->get();
+            ->with(['lines', 'destinations', 'customer', 'deliveryNotes', 'payments.allocations', 'invoices'])->latest('id')->limit(100)->get();
         $invoices = Invoice::query()->forCurrentCompany()->where('customer_id', $profile->customer_id)->where('type', 'invoice')
             ->whereIn('sales_order_id', $orders->modelKeys())->get()->groupBy('sales_order_id');
 
