@@ -7,7 +7,7 @@ export interface Route {
   productId: string | null;
   orderId: string | null;
   reset: { token: string; email: string } | null;
-  /** Section of My Account, e.g. "wishlist" in "#account/wishlist", or "register". */
+  /** Section of My Account, e.g. "wishlist" in "#account/wishlist". */
   tab: string | null;
 }
 
@@ -25,8 +25,6 @@ export function readRoute(): Route {
     const email = params.get('email');
     return { view: 'account', productId: null, orderId: null, reset: token && email ? { token, email } : null, tab: null };
   }
-  // Where shared links lead.
-  if (head === 'register') return { view: 'account', productId: null, orderId: null, reset: null, tab: 'register' };
   const view = VIEWS.includes(head as AppView) && head !== 'product-detail' ? (head as AppView) : 'home';
   return { view, productId: null, orderId: null, reset: null, tab: view === 'account' && arg ? arg : null };
 }

@@ -70,8 +70,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   Customers see their balance and history under My Account → My points.
   Purchases earn points too when "Points per $1 of goods" is above 0. They arrive once the invoice is paid in full, at the rate of the
   day it was made, and a credit note takes its share back.
-- **Referrals** (Settings → Web store → Referrals, off in every shop until you turn them on): each customer has a code and a link under
-  My Account → Refer friends. When someone who joined with it buys, the referrer gets points once the invoice is paid in full, for every
+- **Referrals** (Settings → Web store → Referrals, off in every shop until you turn them on): every registered customer has a code under
+  My Account → Refer friends, which friends type in when they sign up. When someone who joined with it buys, the referrer gets points once the invoice is paid in full, for every
   purchase, online, by phone or at the till. Set points per $1 for up to 5 levels: level 2 is the person who referred the referrer, and so on.
   Joining is free and signing people up earns nothing. Returned goods take the points back. Rates and referrers are fixed on the invoice when it
   is raised, and points round down per invoice. Customers → Referrals lists who brings in the most; the customer page shows their network and

@@ -198,7 +198,6 @@ class ReferralTest extends TestCase
             ->assertJsonPath('code', $this->ben->referral_code)
             ->assertJsonPath('levels', [['level' => 1, 'rate' => 0.5, 'people' => 1, 'points' => 0], ['level' => 2, 'rate' => 0.25, 'people' => 1, 'points' => 25]])
             ->assertJsonCount(1, 'friends')->assertJsonPath('friends.0.name', 'Cat C.')->assertJsonPath('friends.0.bought', false);
-        $this->assertStringEndsWith('?ref='.$this->ben->referral_code, $response->json('link'));
         $this->assertStringNotContainsString('Cole', $response->content());
 
         $session = $this->getJson(route('grocery.api.session'))->assertJsonPath('customer.points.history.0.points', 25)
