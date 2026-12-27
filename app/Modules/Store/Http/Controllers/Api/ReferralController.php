@@ -6,12 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Support\Referrals;
 use App\Modules\Store\Http\Controllers\Api\Concerns\UsesCustomer;
-use App\Modules\Store\Support\Shop;
 use App\Support\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** The signed-in customer's own code, link and the people they brought in. */
+/** The signed-in customer's own code and the people they brought in. */
 class ReferralController extends Controller
 {
     use UsesCustomer;
@@ -26,7 +25,6 @@ class ReferralController extends Controller
 
         return response()->json([
             'code' => $profile->referral_code,
-            'link' => url(Shop::path(Shop::key())).'?ref='.$profile->referral_code,
             'levels' => Referrals::network($company, $profile),
             // Their own friends only, and no more than a first name: what people buy is their business.
             'friends' => Referrals::friends($profile, 50)->map(fn (CustomerProfile $f) => [

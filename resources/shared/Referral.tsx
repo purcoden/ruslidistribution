@@ -1,65 +1,18 @@
 import { useEffect, useId, useState } from 'react';
-import { Check, Copy, Share2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { NO_CASH, type PointsRules } from './Points';
 
-// Customers bring in customers: the link they share, the code field when signing up, and their page in My Account.
+// Customers bring in customers: the code field when signing up, and their page in My Account.
 
 interface Referrals {
   code: string;
-  link: string;
   levels: { level: number; rate: number; people: number; points: number }[];
   friends: { id: number; name: string; joined: string | null; bought: boolean }[];
 }
 
-// The three shops share one address, so each keeps its own code.
-const KEY = `referral:${window.location.pathname.split('/')[1]}`;
-const DAYS_30 = 30 * 24 * 60 * 60 * 1000;
-
-/** Remembers the code of a shared link ("?ref=ABC2345") for 30 days and takes it out of the address bar. Call once at start. */
-export function rememberReferral() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get('ref');
-  if (code === null) return;
-  if (/^[a-z0-9]{4,12}$/i.test(code)) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ code: code.toUpperCase(), at: Date.now() }));
-    } catch {
-      // Private browsing: they can still type the code.
-    }
-  }
-  params.delete('ref');
-  const rest = params.toString();
-  window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
-}
-
-export function savedReferral(): string {
-  try {
-    const { code, at } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return code && Date.now() - at < DAYS_30 ? code : '';
-  } catch {
-    return '';
-  }
-}
-
-export function forgetReferral() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing was kept.
-  }
-}
-
-/** On the sign-up form. One line until someone has a code; open straight away for people who came through a link. */
+/** On the sign-up form. */
 export function ReferralField({ value, onChange, error }: { value: string; onChange: (code: string) => void; error?: string }) {
-  const [open, setOpen] = useState(Boolean(value));
   const id = useId();
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-sm font-semibold text-brand-700 hover:text-brand-900">
-        Have a referral code?
-      </button>
-    );
-  }
   return (
     <div>
       <label htmlFor={id} className="block text-[13px] font-semibold text-ink">Referral code (optional)</label>
@@ -67,16 +20,17 @@ export function ReferralField({ value, onChange, error }: { value: string; onCha
         id={id}
         value={value}
         maxLength={12}
+        placeholder="e.g. ABC2345"
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
         aria-invalid={Boolean(error)}
         aria-describedby={`${id}-note`}
         onChange={(e) => onChange(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-        className={`mt-1.5 h-12 w-full rounded-xl border bg-white px-4 text-base font-semibold tracking-wider focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${error ? 'border-red-500' : 'border-line'}`}
+        className={`mt-1.5 h-12 w-full rounded-xl border bg-white px-4 text-base tracking-wider placeholder:tracking-normal placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${error ? 'border-red-500' : 'border-line'}`}
       />
       {error ? <p role="alert" className="mt-1 text-[13px] text-red-700">{error}</p> : null}
-      <p id={`${id}-note`} className="mt-1.5 text-[13px] text-muted">The person who gave it to you gets points when you buy. They see your first name, not your orders.</p>
+      <p id={`${id}-note`} className="mt-1.5 text-[13px] text-muted">Got one from a friend? They get points when you buy. They see your first name, not your orders.</p>
     </div>
   );
 }
@@ -85,7 +39,7 @@ const number = (n: number) => n.toLocaleString('en-AU');
 const people = (n: number) => `${number(n)} ${n === 1 ? 'person' : 'people'}`;
 const WHO = ['Friends you refer', 'People they refer'];
 
-/** Refer friends: the link to share, what it gives and who joined. */
+/** Refer friends: the code to share, what it gives and who joined. */
 export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-bold' }: { load: () => Promise<Referrals>; rules: PointsRules; money: (value: number) => string; titleClass?: string }) {
   const [data, setData] = useState<Referrals | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,39 +59,34 @@ export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-b
     return () => clearTimeout(timer);
   }, [copied]);
 
-  const link = data ? `${data.link}#register` : '';
   const copy = async () => {
+    if (!data) return;
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(data.code);
       setCopied(true);
     } catch {
-      setError('Copying didn’t work here. Select the link and copy it yourself.');
+      setError('Copying didn’t work here. Select the code and copy it yourself.');
     }
   };
 
   return (
     <section aria-labelledby="refer-friends">
       <h2 id="refer-friends" className={titleClass}>Refer friends</h2>
-      <p className="mt-1 text-sm text-muted">Share your link. When someone who joins with it shops with us, you get points, every time they buy.</p>
+      <p className="mt-1 text-sm text-muted">Share your code. When someone who joins with it shops with us, you get points, every time they buy.</p>
       {error ? <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
-      {!data && !error ? <p role="status" className="py-10 text-center text-sm text-muted">Loading your link…</p> : null}
+      {!data && !error ? <p role="status" className="py-10 text-center text-sm text-muted">Loading your code…</p> : null}
 
       {data ? (
         <>
           <div className="mt-4 rounded-2xl bg-brand-50 p-4 sm:p-5">
-            <label htmlFor="referral-link" className="text-[13px] font-semibold text-ink">Your link</label>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              <input id="referral-link" readOnly value={link} onFocus={(e) => e.target.select()} className="h-11 min-w-0 flex-1 basis-56 rounded-xl border border-line bg-white px-3 text-sm text-ink" />
-              <button type="button" onClick={copy} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 sm:flex-none">
-                {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />} <span aria-live="polite">{copied ? 'Copied' : 'Copy link'}</span>
+            <p id="referral-code-label" className="text-[13px] font-semibold text-ink">Your referral code</p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+              <p aria-labelledby="referral-code-label" className="select-all text-3xl font-bold tracking-[0.12em] text-ink">{data.code}</p>
+              <button type="button" onClick={copy} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">
+                {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />} <span aria-live="polite">{copied ? 'Copied' : 'Copy code'}</span>
               </button>
-              {'share' in navigator ? (
-                <button type="button" onClick={() => navigator.share({ url: link }).catch(() => {})} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-brand-50 sm:flex-none">
-                  <Share2 className="size-4" aria-hidden="true" /> Share
-                </button>
-              ) : null}
             </div>
-            <p className="mt-3 text-sm text-muted">Or give them your code: <strong className="tracking-wider text-ink">{data.code}</strong></p>
+            <p className="mt-3 text-sm text-muted">Friends type it in when they create an account.</p>
           </div>
 
           <table className="mt-6 w-full text-left text-sm">
@@ -178,7 +127,7 @@ export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-b
               ))}
             </ul>
           ) : (
-            <p className="mt-2 border-t border-line pt-3 text-sm text-muted">Nobody yet. Send your link to a friend to start.</p>
+            <p className="mt-2 border-t border-line pt-3 text-sm text-muted">Nobody yet. Give your code to a friend to start.</p>
           )}
         </>
       ) : null}

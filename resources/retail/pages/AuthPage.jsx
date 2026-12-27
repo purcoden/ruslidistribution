@@ -8,7 +8,7 @@ import { useShop } from '../lib/shop';
 import { brand, SHOP_KEY } from '../lib/brand';
 import { NewsCheckbox } from '../../shared/Deals';
 import { WelcomePoints } from '../../shared/Points';
-import { ReferralField, forgetReferral, savedReferral } from '../../shared/Referral';
+import { ReferralField } from '../../shared/Referral';
 import { ShopLogo } from '../../shared/ShopLogo';
 import { money } from '../lib/format';
 
@@ -227,12 +227,11 @@ function LoginForm({ next }) {
 
 function RegisterForm({ next }) {
   const { register, shop } = useShop();
-  const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '', news: false, referral: savedReferral() });
+  const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '', news: false, referral: '' });
   const submit = (e) => {
     e.preventDefault();
     form.run(async (v) => {
       await register(v);
-      forgetReferral();
       goNext(next);
     });
   };

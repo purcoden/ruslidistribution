@@ -38,7 +38,7 @@ import {
 import { useShop } from '../lib/shop';
 import { NewsCheckbox } from '../../shared/Deals';
 import { PointsPanel, WelcomePoints } from '../../shared/Points';
-import { ReferralField, ReferralPanel, forgetReferral, savedReferral } from '../../shared/Referral';
+import { ReferralField, ReferralPanel } from '../../shared/Referral';
 import { TierCard } from './TierCard';
 import { PageHeader } from './PageHeader';
 
@@ -143,7 +143,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   wishlistPanel,
 }) => {
   const shop = useShop();
-  const [authMode, setAuthMode] = useState<AuthMode>(resetLink ? 'reset' : tab === 'register' ? 'register' : 'login');
+  const [authMode, setAuthMode] = useState<AuthMode>(resetLink ? 'reset' : 'login');
   const [busy, setBusy] = useState(false);
   const [registeredMessage, setRegisteredMessage] = useState('');
   const [resetPassword, setResetPassword] = useState('');
@@ -203,7 +203,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
   const [regNews, setRegNews] = useState(false);
-  const [regReferral, setRegReferral] = useState(savedReferral);
+  const [regReferral, setRegReferral] = useState('');
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
 
   // Forgot password state
@@ -383,7 +383,6 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
         news: regNews,
         referral: regReferral || null,
       });
-      forgetReferral();
       setRegReferral('');
       setRegErrors({});
       setRegPassword('');
