@@ -22,6 +22,7 @@ import {
   roundCents,
   stockLabel,
 } from '../utils/wholesale';
+import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
 
 interface ProductDetailViewProps {
@@ -410,28 +411,19 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
                   <div className="flex items-center justify-between gap-1 px-0.5 pb-0.5">
                     {canSeePrices ? (
-                      <>
-                        <span className="text-[11px] font-bold text-[#182B21] tabular-nums whitespace-nowrap">
-                          {formatCurrency(relPrice)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(rel.id, 'carton', 1)}
-                          aria-label={`Quick add ${rel.name}`}
-                          className="w-6 h-6 rounded-full bg-[#5E9921] hover:bg-[#3D7B1B] text-white inline-flex items-center justify-center shrink-0 shadow-[0_4px_10px_-2px_rgba(94,153,33,0.45)]"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      </>
+                      <span className="text-[11px] font-bold text-[#182B21] tabular-nums whitespace-nowrap">
+                        {formatCurrency(relPrice)}
+                      </span>
                     ) : (
                       <button
                         type="button"
                         onClick={onGoToAccount}
-                        className="text-[10px] font-semibold text-[#3D7B1B] hover:underline truncate"
+                        className="min-w-0 text-left text-[10px] leading-tight font-semibold text-[#3D7B1B] hover:underline"
                       >
                         Sign in for price
                       </button>
                     )}
+                    <CardCartButton product={rel} onAddToCart={onAddToCart} size="sm" />
                   </div>
                 </article>
               );
@@ -804,29 +796,20 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       {canSeePrices ? (
-                        <>
-                          <span className="text-sm font-bold text-[#102A1C] tabular-nums whitespace-nowrap">
-                            {formatCurrency(relPrice)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onAddToCart(rel.id, 'carton', 1)}
-                            aria-label={`Quick add ${rel.name}`}
-                            className="w-8 h-8 rounded-full bg-[#5E9921] hover:bg-[#3D7B1B] text-white inline-flex items-center justify-center shrink-0 shadow-[0_4px_10px_-2px_rgba(94,153,33,0.45)]"
-                          >
-                            <Plus className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                        </>
+                        <span className="text-sm font-bold text-[#102A1C] tabular-nums whitespace-nowrap">
+                          {formatCurrency(relPrice)}
+                        </span>
                       ) : (
                         <button
                           type="button"
                           onClick={onGoToAccount}
-                          className="w-full py-1.5 px-2.5 rounded-xl bg-[#F4F8EE] hover:bg-[#EAF3DD] text-[#0B3E1D] text-xs font-semibold inline-flex items-center justify-between gap-1.5"
+                          className="flex-1 min-w-0 min-h-8 py-1.5 px-2.5 rounded-xl text-left leading-tight bg-[#F4F8EE] hover:bg-[#EAF3DD] text-[#0B3E1D] text-xs font-semibold inline-flex items-center justify-between gap-1.5"
                         >
                           <span>Sign in for price</span>
-                          <Lock className="w-3.5 h-3.5 text-[#3D7B1B]" aria-hidden="true" />
+                          <Lock className="hidden sm:block w-3.5 h-3.5 text-[#3D7B1B]" aria-hidden="true" />
                         </button>
                       )}
+                      <CardCartButton product={rel} onAddToCart={onAddToCart} size="sm" />
                     </div>
                   </article>
                 );

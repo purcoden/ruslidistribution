@@ -46,6 +46,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Import: products (variants, units, barcodes, categories, brands), suppliers and customers from an .xlsx or .csv
   template, with a preview of every problem per row and all-or-nothing saving.
 - Daily low-stock and weekly expiry summaries in the notification bell.
+- Add to cart from every product card in the three web stores. Products with a colour or size ask for it in a small sheet
+  first; ANA Food adds one carton and asks guests to sign in.
 - Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): at checkout each item, or part of its
   quantity, goes to its own recipient (name, phone, email, address). Every address pays its own delivery fee (free delivery
   is judged per address) and gets its own delivery note and invoice. Quantity prices still go by the whole order.

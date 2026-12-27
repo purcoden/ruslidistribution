@@ -270,7 +270,7 @@ export default function App() {
   const addToOnlineCart = (productId: string, unit: WholesaleUnit, qty: number): boolean => {
     if (!customer) {
       setCartAlert({
-        kind: 'error',
+        kind: 'signin',
         title: 'Sign in to order',
         message: 'Sign in with your trade account to see prices and add products to your cart.',
         action: { label: 'Sign in', run: () => navigate('account') },
@@ -299,7 +299,9 @@ export default function App() {
         message:
           room > 0
             ? `Only ${room} more ${plural(name, room)} of ${product.name} can be added.`
-            : `Your cart already holds all the stock we have of ${product.name}.`,
+            : packsInCart > 0
+              ? `Your cart already holds all the stock we have of ${product.name}.`
+              : `There isn’t a full ${name} of ${product.name} left. Open the product to order less.`,
       });
       return false;
     }

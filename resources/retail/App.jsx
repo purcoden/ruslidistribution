@@ -3,6 +3,7 @@ import { BottomNav } from './components/BottomNav';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { MobileHeader } from './components/MobileHeader';
+import { OptionSheet } from './components/OptionSheet';
 import { ConfirmDialog, Toast } from './components/Overlays';
 import { Button, Spinner } from './components/ui';
 import { useRoute } from './lib/route';
@@ -98,6 +99,7 @@ function Shell() {
       </main>
       {AUTH.includes(page) ? null : <Footer />}
       {NO_TABS.includes(page) ? null : <BottomNav page={page} />}
+      <OptionSheet />
       <Toast />
       <ConfirmDialog />
     </div>

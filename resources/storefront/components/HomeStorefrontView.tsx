@@ -12,8 +12,7 @@ import {
   Search,
   Store,
   Wheat,
-  Plus,
-} from 'lucide-react';
+  } from 'lucide-react';
 import heroAnaBasketImg from '../assets/images/hero_ana_basket_closeup.jpg';
 import {
   AppView,
@@ -33,6 +32,7 @@ import {
 import { DistributorShowcaseSections } from './DistributorShowcaseSections';
 import { HomePromoCountdownSection } from './HomePromoCountdownSection';
 import { HomeTopProductSection } from './HomeTopProductSection';
+import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
 
 interface HomeStorefrontViewProps {
@@ -102,7 +102,6 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
   onNavigate,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
   const canSeePrices = canViewWholesalePricing(currentUser);
 
@@ -122,14 +121,6 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
     () => products.filter((p) => p.bestSeller && p.id !== topProduct?.id).slice(0, 2),
     [products, topProduct]
   );
-
-  const handleQuickAdd = (product: Product) => {
-    if (!onAddToCart(product.id, 'carton', 1)) return;
-    setJustAddedId(product.id);
-    setTimeout(() => {
-      setJustAddedId((curr) => (curr === product.id ? null : curr));
-    }, 800);
-  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -330,7 +321,6 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {featuredProducts.map((product) => {
               const price = getUnitPrice(product, 'carton', 1, customerTier);
-              const added = justAddedId === product.id;
 
               return (
                 <article
@@ -365,43 +355,30 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
 
                   <div className="flex items-center justify-between gap-2 pt-0.5">
                     {canSeePrices ? (
-                      <>
-                        <div>
-                          <p className="text-[15px] sm:text-base font-bold text-[#102A1C] tabular-nums">
-                            {formatCurrency(price)}
-                          </p>
-                          <p className="text-[11px] text-[#3D7B1B] font-medium">
-                            {customerTier === 'grosir'
-                              ? 'Wholesale / carton'
-                              : 'Reseller / carton'}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickAdd(product)}
-                          aria-label={`Quick add ${product.name}`}
-                          className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-white shadow-sm shadow-[#3D7B1B]/25 transition-colors shrink-0 ${
-                            added
-                              ? 'bg-[#6FA207]'
-                              : 'bg-[#3D7B1B] hover:bg-[#2E6113]'
-                          }`}
-                        >
-                          <Plus className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </>
+                      <div>
+                        <p className="text-[15px] sm:text-base font-bold text-[#102A1C] tabular-nums">
+                          {formatCurrency(price)}
+                        </p>
+                        <p className="text-[11px] text-[#3D7B1B] font-medium">
+                          {customerTier === 'grosir'
+                            ? 'Wholesale / carton'
+                            : 'Reseller / carton'}
+                        </p>
+                      </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => onNavigate('account')}
-                        className="w-full py-2 px-3 rounded-xl bg-[#F4F8EE] hover:bg-[#EAF3DD] text-[#0B3E1D] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-between gap-2 transition-colors"
+                        className="flex-1 min-w-0 min-h-10 py-1.5 px-3 rounded-xl text-left leading-tight bg-[#F4F8EE] hover:bg-[#EAF3DD] text-[#0B3E1D] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-between gap-2 transition-colors"
                       >
-                        <span className="truncate">Sign in for price</span>
+                        <span>Sign in for price</span>
                         <Lock
-                          className="w-3.5 h-3.5 text-[#3D7B1B] shrink-0"
+                          className="hidden sm:block w-3.5 h-3.5 text-[#3D7B1B] shrink-0"
                           aria-hidden="true"
                         />
                       </button>
                     )}
+                    <CardCartButton product={product} onAddToCart={onAddToCart} />
                   </div>
                 </article>
               );
