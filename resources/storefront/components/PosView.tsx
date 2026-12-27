@@ -729,7 +729,7 @@ export const PosView: React.FC<PosViewProps> = ({
                   No products found for &ldquo;{searchQuery.trim()}&rdquo;
                 </p>
                 <p className="text-xs text-[#6B746E]">
-                  Try another keyword (such as fish, pepper, shallots, or SKU)
+                  Try another product name, category, or SKU
                   or reset the category filter.
                 </p>
                 <button

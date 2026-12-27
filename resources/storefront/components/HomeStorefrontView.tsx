@@ -65,21 +65,21 @@ const QUICK_CATEGORIES: {
   },
   {
     id: 'Spices & Peppercorns',
-    label: 'White Pepper',
+    label: 'Spices',
     bg: 'bg-[#EAF3DD]',
     iconColor: 'text-[#3D7B1B]',
     icon: 'spice',
   },
   {
     id: 'Potato Chips & Snacks',
-    label: 'Shrimp Chips',
+    label: 'Chips & Snacks',
     bg: 'bg-[#FFF0E5]',
     iconColor: 'text-[#C2410C]',
     icon: 'chips',
   },
   {
     id: 'Crispy Shallots & Pantry',
-    label: 'Fried Shallots',
+    label: 'Pantry',
     bg: 'bg-[#FEF5E1]',
     iconColor: 'text-[#9A3412]',
     icon: 'shallot',
@@ -111,8 +111,12 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
   const deals = (useShop()?.deals ?? []).filter((d) => products.some((p) => p.deals?.some((x) => x.id === d.id)));
 
   const quickCategories = useMemo(() => {
-    const names = new Set(products.map((p) => p.category));
-    return QUICK_CATEGORIES.filter((c) => c.id === 'All' || names.has(c.id));
+    const sizes = new Map<string, number>();
+    products.forEach((p) => sizes.set(p.category, (sizes.get(p.category) ?? 0) + 1));
+    // The biggest categories of the catalogue; ones without a look of their own get a plain tile.
+    const tiles = [...sizes].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name]) =>
+      QUICK_CATEGORIES.find((c) => c.id === name) ?? { id: name, label: name, bg: 'bg-[#F3F1EA]', iconColor: 'text-[#5D7064]', icon: 'all' as const });
+    return [...tiles, ...QUICK_CATEGORIES.filter((c) => c.id === 'All')];
   }, [products]);
 
   const featuredProducts = useMemo(
@@ -169,7 +173,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search fish crackers, white pepper, fried shallots, or SKU..."
+              placeholder="Search products, categories, or SKU..."
               aria-label="Search ANA Foods products"
               className="w-full pl-11 pr-4 py-2.5 text-sm rounded-full bg-white shadow-[0_6px_20px_-6px_rgba(16,42,28,0.08)] text-[#102A1C] placeholder:text-[#8A9990] focus:outline-none focus:ring-2 focus:ring-[#3D7B1B] min-h-[46px]"
             />
@@ -189,18 +193,18 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
         >
           <div className="md:col-span-6 space-y-3 sm:space-y-4 z-10">
             <p className="text-xs font-semibold text-[#0D6E48]">
-              Meet ANA Foods · Authentic Taste From Nature
+              Meet ANA Foods
             </p>
             <h1
               className="font-display text-2xl sm:text-3xl lg:text-[2.45rem] font-bold text-[#0B3E1D] leading-tight"
               style={{ textWrap: 'balance' }}
             >
-              An Authentic Bangka &amp; Indonesian Food Brand, Direct to Australia
+              Good Food for Every Kitchen
             </h1>
             <p className="text-xs sm:text-sm lg:text-[15px] text-[#32523F] max-w-xl leading-relaxed">
               {canSeePrices && currentUser
-                ? `ANA Foods is an own-brand Indonesian specialty food producer bringing Bangka mackerel crackers, pure white peppercorns, and crispy pantry staples to Australian stores. Signed in as ${currentUser.storeName} (${currentUser.tierLabel || getPriceModeLabel(customerTier)}).`
-                : 'ANA Foods is an own-brand Indonesian specialty food producer rooted in Bangka heritage—crafting real mackerel fish crackers (getes), pure white peppercorns, crispy fried shallots, and shrimp chips, distributed fresh across Australia by Rusli Distributions Pty Ltd.'}
+                ? `Snacks, spices and pantry food at your own trade prices. Signed in as ${currentUser.storeName} (${currentUser.tierLabel || getPriceModeLabel(customerTier)}).`
+                : 'Snacks, spices and pantry food for homes, shops and restaurants, by the pack or carton. Delivered from our NSW warehouse by Rusli Distributions Pty Ltd.'}
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
@@ -232,7 +236,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
             <div className="w-full max-w-[460px] md:max-w-[590px] aspect-[4/3] overflow-hidden flex items-end justify-center [mask-image:radial-gradient(ellipse_49%_78%_at_52%_68%,black_58%,transparent_99%)]">
               <img
                 src={heroAnaBasketImg}
-                alt="Two-tone caramel and green shopping basket packed with ANA Foods Long Fish Crackers, White Peppercorns, and Fried Shallots"
+                alt="Shopping basket filled with ANA Foods products"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-bottom"
               />
@@ -311,7 +315,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
               >
                 {renderCategoryIcon(cat.icon, cat.iconColor)}
               </span>
-              <span className="text-xs font-semibold text-[#102A1C] whitespace-nowrap">
+              <span className="text-xs font-semibold text-[#102A1C] leading-tight">
                 {cat.label}
               </span>
             </button>
@@ -325,10 +329,10 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold text-[#102A1C]">
-                Signature ANA Foods Range
+                Featured Products
               </h2>
               <p className="text-xs text-[#73847A]">
-                Customer favourites across Bangka fish crackers, white peppercorns, fried shallots &amp; shrimp potato chips
+                A few picks from across our range
               </p>
             </div>
             <button
@@ -468,7 +472,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
                   Reseller &amp; Specialty Grocers
                 </h3>
                 <p className="text-xs text-[#5D7064] mt-0.5">
-                  Ideal for Asian grocers, local delis, and online pantry sellers
+                  Ideal for grocers, local delis, and online pantry sellers
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full bg-[#EAF3DD] text-[#0B3E1D] text-xs font-bold shrink-0">
@@ -501,7 +505,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
                   aria-hidden="true"
                 />
                 <span>
-                  Mix fish crackers, white peppercorns &amp; shallots from 1 carton
+                  Mix any products from 1 carton
                 </span>
               </li>
             </ul>

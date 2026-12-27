@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#FAF8F3">
-    <title>{{ $company->name }} — Authentic Taste From Nature</title>
-    <meta name="description" content="Official {{ $company->name }} online shop for Bangka fish crackers, white peppercorns, crispy fried shallots and shrimp potato chips. Sign in for trade pricing.">
-    <meta property="og:title" content="{{ $company->name }} — Authentic Taste From Nature">
+    <title>{{ $company->name }} — Good Food for Every Kitchen</title>
+    <meta name="description" content="Official {{ $company->name }} online shop: food for homes, shops and kitchens, by the pack or carton. Sign in for trade pricing.">
+    <meta property="og:title" content="{{ $company->name }} — Good Food for Every Kitchen">
     <meta property="og:type" content="website">
     @include('partials.favicon', ['icon' => 'ana-food'])
     @viteReactRefresh

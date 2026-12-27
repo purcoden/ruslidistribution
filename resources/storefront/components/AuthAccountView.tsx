@@ -1221,16 +1221,15 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
               Sign In for Reseller &amp; Wholesale Prices
             </h1>
             <p className="text-sm text-[#395746] leading-relaxed">
-              Browse ANA Foods fish crackers, white peppercorns, fried shallots,
-              and potato chips freely anytime, then sign in to unlock reseller
-              or wholesale pricing.
+              Browse the full ANA Foods range anytime, then sign in to see
+              your reseller or wholesale prices.
             </p>
           </div>
 
           <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-[0_10px_24px_-8px_rgba(11,62,29,0.2)] bg-[#144B27]">
             <img
               src={friedShallotsImg}
-              alt="ANA Foods Crispy Fried Shallots Bawang Goreng 200g"
+              alt="ANA Foods crispy fried shallots"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />

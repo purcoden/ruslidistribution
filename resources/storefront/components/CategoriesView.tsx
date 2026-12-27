@@ -54,37 +54,13 @@ const PRODUCTS_PER_PAGE = 20;
 /** Not a real category: everything in a running promotion. */
 export const PROMOTIONS = 'Promotions';
 
-const KNOWN_CATEGORIES: {
-  id: ProductCategory;
-  shortLabel: string;
-  subtitle: string;
-  bgTint: string;
-}[] = [
-  {
-    id: 'Fish Crackers (Getes)',
-    shortLabel: 'Fish Crackers (Getes)',
-    subtitle: 'Bangka Long Fish Crackers & Fish Ball Crackers (120g & 250g)',
-    bgTint: 'bg-[#FFF5E8]',
-  },
-  {
-    id: 'Spices & Peppercorns',
-    shortLabel: 'Spices & Peppercorns',
-    subtitle: '100% Bangka White Peppercorns 600g, 6kg Box & Ground Pepper 75g',
-    bgTint: 'bg-[#EEF6E1]',
-  },
-  {
-    id: 'Potato Chips & Snacks',
-    shortLabel: 'Potato Chips & Snacks',
-    subtitle: 'Crispy Dried Shrimp Potato Chips (Keripik Kentang Ebi) 200g',
-    bgTint: 'bg-[#FFF0E5]',
-  },
-  {
-    id: 'Crispy Shallots & Pantry',
-    shortLabel: 'Crispy Shallots & Pantry',
-    subtitle: 'Golden Indonesian Fried Shallots (Bawang Goreng) 200g',
-    bgTint: 'bg-[#FEF7E8]',
-  },
-];
+/** Tints for the first categories; any other gets a neutral one. */
+const TINTS: Record<string, string> = {
+  'Fish Crackers (Getes)': 'bg-[#FFF5E8]',
+  'Spices & Peppercorns': 'bg-[#EEF6E1]',
+  'Potato Chips & Snacks': 'bg-[#FFF0E5]',
+  'Crispy Shallots & Pantry': 'bg-[#FEF7E8]',
+};
 
 export const CategoriesView: React.FC<CategoriesViewProps> = ({
   products,
@@ -136,23 +112,15 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     [filteredProducts, currentPage]
   );
 
-  // Categories come from the catalogue; the four house ranges keep their own wording and tint.
   const CATEGORY_META = useMemo(() => {
     const names = [...new Set(products.map((p) => p.category))];
-    return names.map(
-      (name) =>
-        KNOWN_CATEGORIES.find((c) => c.id === name) ?? {
-          id: name,
-          shortLabel: name,
-          subtitle: `${products.filter((p) => p.category === name).length} products`,
-          bgTint: 'bg-[#F3F1EA]',
-        }
-    );
+    return names.map((name) => ({
+      id: name,
+      shortLabel: name,
+      subtitle: products.filter((p) => p.category === name).slice(0, 3).map((p) => p.name).join(', '),
+      bgTint: TINTS[name] ?? 'bg-[#F3F1EA]',
+    }));
   }, [products]);
-
-  const activeCategoryMeta = CATEGORY_META.find(
-    (c) => c.id === selectedCategory
-  );
 
   const handleDirectorySearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,7 +145,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
               Direct From Our Range
             </p>
             <h2 className="font-display text-lg sm:text-2xl font-bold text-[#3D2514] leading-snug">
-              Mix &amp; Match Bangka Crackers, Spices &amp; Pantry Packs
+              Mix &amp; Match Snacks, Spices &amp; Pantry Food
             </h2>
             <p className="text-xs sm:text-sm text-[#6E503B]">
               Mix any products in one order. Sign in to see your reseller or
@@ -189,7 +157,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
             <div className="w-full max-w-[200px] sm:max-w-[250px] aspect-[4/3] rounded-2xl overflow-hidden shadow-[0_10px_24px_-8px_rgba(61,37,20,0.22)] bg-[#144B27]">
               <img
                 src={whitePeppercornsImg}
-                alt="ANA Foods 100% Bangka White Peppercorns 600g"
+                alt="ANA Foods white peppercorns"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -250,8 +218,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                   All ANA Foods Products
                 </h3>
                 <p className="text-xs text-[#DCEAD2] line-clamp-2">
-                  View every Bangka fish cracker, spice, fried shallot, and
-                  shrimp chip SKU in one list.
+                  See everything we sell in one list.
                 </p>
                 <p className="text-xs font-semibold text-[#C8F26B] pt-0.5 tabular-nums">
                   View {products.length} products →
@@ -342,7 +309,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         page="categories"
         eyebrow={`${filteredProducts.length} ${filteredProducts.length === 1 ? 'product' : 'products'}`}
         title={selectedCategory === 'All' ? 'All ANA Foods Products' : selectedCategory}
-        subtitle={selectedCategory === PROMOTIONS ? 'Taken off in your cart, no code needed. One promotion per item.' : activeCategoryMeta ? activeCategoryMeta.subtitle : 'Complete range of ANA Foods Bangka snacks, spices, and pantry items'}
+        subtitle={selectedCategory === PROMOTIONS ? 'Taken off in your cart, no code needed. One promotion per item.' : selectedCategory === 'All' ? 'Everything we sell, in one list.' : undefined}
         onBack={onBackToCategories}
         backLabel="Back to categories"
       >

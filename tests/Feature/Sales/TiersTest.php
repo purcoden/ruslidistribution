@@ -7,11 +7,13 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Organization\Models\Company;
+use App\Modules\Sales\Mail\TierUpMail;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\PriceLevel;
 use App\Support\Enums\ActivityEvent;
 use App\Support\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\BuildsStock;
 use Tests\Concerns\BuildsTenants;
 use Tests\TestCase;
@@ -151,6 +153,49 @@ class TiersTest extends TestCase
         $this->flushSession()->actingAs($this->userWith(['FOOD' => Role::Warehouse]))->post(route('company.switch'), ['company_id' => $this->food->id]);
         $this->tiers(1, 2)->assertForbidden();
         $this->post(route('settings.price-levels.move-up'))->assertForbidden();
+    }
+
+    public function test_customers_get_an_email_when_they_move_up(): void
+    {
+        Mail::fake();
+        $this->level(2)->update(['discount_percent' => 5]);
+        $this->tiers(1, 3)->assertSessionHasNoErrors();
+        $this->pay($this->invoice());
+        Mail::assertQueued(TierUpMail::class, function (TierUpMail $m) {
+            $html = unserialize(serialize($m))->render();
+            $this->assertStringContainsString('moved up to <strong>Level 2</strong>', $html);
+            $this->assertStringContainsString('5% off base prices', $html);
+
+            return $m->hasTo('cafe@example.test');
+        });
+
+        // By hand: up tells them, down or unchanged doesn't.
+        $by = fn (?int $n) => $this->put(route('customers.pricing.update', $this->customer), ['price_level_id' => $n ? $this->level($n)->id : '', 'level_locked' => '1'])->assertSessionHasNoErrors();
+        $by(2);
+        $by(1);
+        Mail::assertQueuedCount(1);
+        $by(3);
+        Mail::assertQueuedCount(2);
+
+        // From no level to the one everybody starts on is no news.
+        $by(null);
+        $by(1);
+        Mail::assertQueuedCount(2);
+
+        $this->food->fresh()->update(['email_settings' => ['off' => ['tier']]]);
+        $by(3);
+        Mail::assertQueuedCount(2);
+    }
+
+    public function test_only_trade_companies_have_the_tier_email(): void
+    {
+        $this->sku('FOOD', 'RICE', ['name' => 'Rice', 'type' => 'stock', 'active' => true], ['price' => 10]);
+        $this->sku('SHOP', 'TEA', ['name' => 'Tea', 'type' => 'stock', 'active' => true], ['price' => 3]);
+        $this->get(route('settings.emails'))->assertOk()->assertSee('Moved up a tier');
+        $this->get(route('settings.emails.preview', 'tier'))->assertOk()->assertSee('Welcome to Level 3');
+        $this->post(route('company.switch'), ['company_id' => $this->company('SHOP')->id]);
+        $this->get(route('settings.emails'))->assertOk()->assertDontSee('Moved up a tier');
+        $this->get(route('settings.emails.preview', 'tier'))->assertNotFound();
     }
 
     public function test_customers_see_how_far_the_next_level_is(): void

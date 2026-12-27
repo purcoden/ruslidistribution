@@ -6,13 +6,16 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Inventory\Mail\StockAlertMail;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Mail\InvoiceMail;
 use App\Modules\Sales\Mail\OrderReceivedMail;
 use App\Modules\Sales\Mail\PaymentReminderMail;
+use App\Modules\Sales\Mail\TierUpMail;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\InvoiceLine;
+use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderDestination;
 use App\Modules\Sales\Models\SalesOrderLine;
@@ -33,6 +36,7 @@ final class MailSamples
             'order' => new OrderReceivedMail(self::order($company)),
             'invoice' => new InvoiceMail(self::invoice($company, 'INV-SAMPLE', 7)),
             'reminder' => new PaymentReminderMail(new Collection([self::invoice($company, 'INV-SAMPLE', -4)])),
+            'tier' => self::tier($company),
             'products' => self::products($company),
             'stock' => new StockAlertMail($company, self::variants($company)->take(3)->values()->map(fn (ProductVariant $v, $i) => (object) [
                 'variant_id' => $v->id, 'name' => $v->product->name, 'sku' => $v->sku, 'unit' => $v->product->units->first()?->name ?? 'units', 'location' => 'Main warehouse',
@@ -92,6 +96,16 @@ final class MailSamples
         ])->setRelations([
             'company' => $company, 'customer' => self::customer(), 'order' => null, 'original' => null, 'lines' => new Collection(array_map(fn ($l) => (new InvoiceLine)->forceFill($l), $lines)),
         ]);
+    }
+
+    /** The company's highest level, as it is set up now. */
+    private static function tier(Company $company): TierUpMail
+    {
+        $level = PriceLevel::query()->where('company_id', $company->id)->where('active', true)->orderByDesc('sort')->orderByDesc('id')->first()
+            ?? new PriceLevel(['name' => 'Level 2', 'discount_percent' => 5]);
+        $profile = (new CustomerProfile(['company_id' => $company->id]))->setRelation('company', $company)->setRelation('customer', self::customer());
+
+        return new TierUpMail($profile, $level, $level->prices()->distinct()->count('variant_id'));
     }
 
     private static function products(Company $company): NewProductsMail

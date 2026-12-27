@@ -3,7 +3,7 @@ import { useShop } from '../lib/shop';
 import {
   ArrowRight,
   CheckCircle2,
-  Quote,
+  
 } from 'lucide-react';
 import shrimpPotatoChipsImg from '../assets/images/shrimp_chips.jpg';
 import { AppView, AuthUser } from '../types/distributor';
@@ -18,49 +18,49 @@ interface AboutViewProps {
 const STORY_CHAPTERS = [
   {
     step: '01',
-    year: 'Origin · Bangka, Indonesia',
-    title: 'Rooted in Bangka Island Flavours',
+    year: 'What we do',
+    title: 'Food People Cook and Share',
     summary:
-      'Every ANA Foods signature recipe begins with honest ingredients — real mackerel paste for our Bangka fish crackers (getes) and 100% pure Muntok white peppercorns.',
+      'We bring together snacks, spices and pantry food that work in any kitchen, whatever is on the menu.',
   },
   {
     step: '02',
-    year: 'Signature Range',
-    title: 'Focused on Own-Brand Quality',
+    year: 'Our range',
+    title: 'Growing With Our Customers',
     summary:
-      'Instead of reselling dozens of unrelated brands, we craft and curate our own focused line: Long & Fish Ball Getes Crackers, White Peppercorns, Crispy Fried Shallots, and Dried Shrimp Potato Chips.',
+      'We keep adding new products and categories. Tell us what your customers ask for and we’ll look into it.',
   },
   {
     step: '03',
     year: 'Distributed in Australia',
     title: 'Handled by Rusli Distributions Pty Ltd',
     summary:
-      'All ANA Foods packs are imported and distributed directly from our Hornsby, NSW facility — preserving airtight crunch, true aroma, and clear ingredient labelling.',
+      'Our products are stocked at and sent from our Hornsby, NSW facility, delivered to you or ready for pick-up.',
   },
   {
     step: '04',
     year: '2026 · Member Storefront',
     title: 'Browse Like an Online Shop, Unlock Member Pricing',
     summary:
-      'Anyone can inspect pack sizes, nutrition facts, and flavours openly online, then sign in with a trade account for your own carton prices.',
+      'Anyone can look through products, ingredients and pack sizes online, then sign in with a trade account for your own carton prices.',
   },
 ];
 
 const CURATION_PROMISES = [
   {
     index: '01',
-    title: 'Authentic Bangka & Indonesian Ingredients',
-    copy: 'From 25% mackerel paste in every Getes cracker pouch to 100% single-origin white peppercorns and pure fried red shallots with zero flour fillers.',
+    title: 'Know What You’re Buying',
+    copy: 'Product pages show ingredients, allergens, origin and pack size wherever we have them, so you can decide before you order.',
   },
   {
     index: '02',
-    title: 'Sealed Small-Batch Packaging',
-    copy: 'Every stand-up pouch and shaker jar carries clear allergen notices, batch lot tracking, and moisture-barrier sealing from production to your pantry.',
+    title: 'Local Stock',
+    copy: 'Orders are packed at our NSW warehouse. You can see what’s in stock before you order, and follow your order in your account.',
   },
   {
     index: '03',
     title: 'Flexible Cartons for Stores & Kitchens',
-    copy: 'Order single cartons across crackers, white pepper, or crispy shallots — your trade price applies automatically, with delivery or warehouse pick-up.',
+    copy: 'Order single cartons from any category. Your trade price applies automatically, with delivery or warehouse pick-up.',
   },
 ];
 
@@ -72,21 +72,19 @@ export const AboutView: React.FC<AboutViewProps> = ({
   const shop = useShop();
   return (
     <>
-    <PageHeader page="about" eyebrow="Our story" title="Crafted From Bangka Traditions, Packed Under Our Own Name" onBack={onBackHome} backLabel="Back to home" />
+    <PageHeader page="about" eyebrow="Our story" title="Good Food for Every Kitchen" onBack={onBackHome} backLabel="Back to home" />
     <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-10 space-y-10 sm:space-y-14">
       {/* 1. Editorial Split Story Header */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-7 bg-white rounded-[28px] p-6 sm:p-10 shadow-[0_10px_30px_-10px_rgba(16,42,28,0.08)] flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <h2 className="font-display text-xl sm:text-3xl font-bold text-[#0B3E1D] leading-snug">
-              Authentic Taste From Nature
+              Food for Homes, Shops and Restaurants
             </h2>
             <p className="text-sm sm:text-base text-[#4B6356] leading-relaxed max-w-2xl">
-              ANA Foods brings our own line of authentic Indonesian and Bangka
-              specialties — crispy fish crackers (getes), fragrant Muntok white
-              peppercorns, golden bawang goreng shallots, and dried shrimp
-              potato chips — directly to homes, Asian grocers, and wholesalers
-              via Rusli Distributions Pty Ltd.
+              ANA Foods supplies snacks, spices and pantry food to homes, grocers,
+              restaurants and wholesalers. We’re part of Rusli Distributions Pty
+              Ltd, and our range keeps growing.
             </p>
           </div>
 
@@ -115,7 +113,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
           <div className="w-full aspect-[4/3] lg:h-full min-h-[240px] rounded-2xl overflow-hidden bg-[#144B27]">
             <img
               src={shrimpPotatoChipsImg}
-              alt="ANA Foods Dried Shrimp Potato Chips Keripik Kentang Ebi 200g"
+              alt="ANA Foods potato chips"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
@@ -133,9 +131,9 @@ export const AboutView: React.FC<AboutViewProps> = ({
         className="border-y border-[#E6E2D8] py-6 grid grid-cols-2 lg:grid-cols-4 gap-6"
       >
         {[
-          { value: 'Own Brand', label: 'Every product packed & labelled by ANA Foods' },
-          { value: '4 Categories', label: 'Getes, White Pepper, Shrimp Chips & Shallots' },
-          { value: '100% Pure', label: 'No fillers in our Bangka peppercorns or shallots' },
+          { value: 'Open Shop', label: 'Browse every product without an account' },
+          { value: 'Mix & Match', label: 'Any products together in one order' },
+          { value: 'Trade Prices', label: 'Your own price level once you sign in' },
           { value: 'NSW', label: 'Local stock, delivery or warehouse pick-up' },
         ].map((item) => (
           <div key={item.value} className="space-y-1">
@@ -155,31 +153,30 @@ export const AboutView: React.FC<AboutViewProps> = ({
               The ANA Foods Promise
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold leading-snug">
-              Made From Natural Ingredients, Sealed for Peak Crispness
+              Simple to Choose, Simple to Order
             </h2>
             <p className="text-sm text-[#DCEAD2] leading-relaxed max-w-xl">
-              From real Bangka mackerel paste and garlic in every Long and Fish
-              Ball Getes pouch, to aromatic Muntok white peppercorns and 91.7%
-              real potato slices in our Keripik Kentang Ebi — our name stands on
-              every label we ship.
+              See what’s in each product and what’s in stock, order by the pack or
+              carton, and follow it to your door. If something isn’t right, talk
+              to our team.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/15">
             <div>
               <p className="font-display text-lg sm:text-2xl font-bold text-[#A8D946] tabular-nums">
-                25% Fish
+                Pack or Carton
               </p>
               <p className="text-[11px] sm:text-xs text-[#DCEAD2]">
-                Mackerel paste in Getes
+                Order the size you need
               </p>
             </div>
             <div>
               <p className="font-display text-lg sm:text-2xl font-bold text-[#A8D946] tabular-nums">
-                100% Pure
+                Live Stock
               </p>
               <p className="text-[11px] sm:text-xs text-[#DCEAD2]">
-                Bangka white pepper
+                Shown on every product
               </p>
             </div>
             <div>
@@ -211,14 +208,14 @@ export const AboutView: React.FC<AboutViewProps> = ({
 
           <article className="flex-1 bg-white rounded-[24px] p-6 border border-[#E6E2D8] space-y-2.5">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#3D7B1B]">
-              Direct Importer Support
+              Direct Support
             </p>
             <h3 className="font-display text-xl font-bold text-[#0B3E1D]">
               Direct Supply From One Carton to Master Boxes
             </h3>
             <p className="text-xs sm:text-sm text-[#5D7064] leading-relaxed">
-              Mix 120g and 250g fish crackers, 600g white peppercorns, 75g spice
-              shakers, crispy shallots, and potato chips in one unified order.
+              Mix snacks, spices and pantry food in one order, from a single
+              carton to bulk supply.
             </p>
           </article>
         </div>
@@ -229,15 +226,14 @@ export const AboutView: React.FC<AboutViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#3D7B1B]">
-              Our Craft
+              How We Work
             </p>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B3E1D]">
               Four Pillars Behind ANA Foods
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#5D7064] max-w-md">
-            Crafted from Indonesian &amp; Bangka harvests, distributed locally
-            with full care.
+            What you can expect from us, whatever you order.
           </p>
         </div>
 
@@ -269,11 +265,10 @@ export const AboutView: React.FC<AboutViewProps> = ({
       {/* 5. Curation Team Note + Quality Commitments */}
       <section className="bg-white rounded-[26px] p-6 sm:p-9 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5 space-y-4">
-          <Quote className="w-7 h-7 text-[#8DBA18]" aria-hidden="true" />
+          
           <p className="font-display text-lg sm:text-xl font-bold text-[#0B3E1D] leading-snug">
-            “Putting the ANA Foods name on every pouch means standing behind the
-            exact origin, crunch, and purity inside — from Bangka white pepper
-            to every batch of getes crackers.”
+            Good food should be easy to find, clear about what’s in it, and
+            simple to order.
           </p>
           <div className="text-xs text-[#5D7064]">
             <p className="font-bold text-[#0B3E1D]">{shop?.legalName ?? 'Rusli Distributions Pty Ltd'}</p>

@@ -188,7 +188,7 @@ export const HomePromoCountdownSection: React.FC<
                     {product.name}
                   </h3>
                   <p className="text-xs text-[#6E503B] tabular-nums">
-                    {product.netWeight} · {product.origin ?? 'Indonesia'}
+                    {[product.netWeight, product.origin].filter(Boolean).join(' · ')}
                   </p>
                   <p className="text-xs text-[#5D7064] line-clamp-2 pt-0.5">
                     {product.description}

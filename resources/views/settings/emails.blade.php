@@ -21,7 +21,7 @@
         <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="emails-title">
             <h2 id="emails-title" class="border-b border-line px-5 py-4 font-semibold">Emails</h2>
             <ul class="divide-y divide-line">
-                @foreach (EmailSettings::KINDS as $kind => [$label, $about])
+                @foreach (EmailSettings::kinds($company) as $kind => [$label, $about])
                     <li class="flex items-center gap-4 px-5 py-3.5">
                         <div class="min-w-0 flex-1">
                             <label for="on-{{ $kind }}" class="font-medium">{{ $label }}</label>
@@ -64,7 +64,7 @@
         <form method="POST" action="{{ route('settings.emails.test') }}" class="grid items-start gap-4 rounded-xl border border-line bg-white p-5 sm:grid-cols-[12rem_1fr_auto]" data-no-confirm data-loading-text="Sending…" data-error-title="Could not send it">
             @csrf
             <h2 class="font-semibold sm:col-span-3">Send yourself an example</h2>
-            <x-select name="kind" label="Email" required :options="array_map(fn ($k) => $k[0], EmailSettings::KINDS)" />
+            <x-select name="kind" label="Email" required :options="array_map(fn ($k) => $k[0], EmailSettings::kinds($company))" />
             <x-field name="to" label="To" type="email" required :value="auth()->user()->email" />
             <button class="min-h-11 rounded-lg border border-line px-5 text-sm font-semibold hover:bg-canvas sm:mt-[1.65rem]">Send</button>
         </form>

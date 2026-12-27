@@ -83,7 +83,7 @@
             <input type="checkbox" name="featured" value="1" class="switch" @checked(old('featured', $source?->featured ?? false))>
         </label>
         <div class="grid gap-4 sm:grid-cols-2">
-            <x-field name="origin" label="Origin" :value="$source?->origin" maxlength="80" placeholder="e.g. Bangka, Indonesia" />
+            <x-field name="origin" label="Origin" :value="$source?->origin" maxlength="80" placeholder="e.g. Australia" />
             <x-field name="allergens" label="Allergens" :value="$source?->allergens" maxlength="160" placeholder="e.g. Contains fish, wheat" />
         </div>
         <x-textarea name="ingredients" label="Ingredients" :value="$source?->ingredients" rows="2" maxlength="2000" />

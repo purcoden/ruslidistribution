@@ -79,13 +79,13 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'about',
       label: 'About Us',
-      subtitle: 'Our Bangka heritage & Hornsby depot',
+      subtitle: 'Who we are & where we deliver from',
       icon: <Info className="w-4 h-4" aria-hidden="true" />,
     },
     {
       id: 'categories',
       label: 'Categories',
-      subtitle: 'Fish crackers, white pepper & shallots',
+      subtitle: 'Browse the full range',
       icon: <LayoutGrid className="w-4 h-4" aria-hidden="true" />,
     },
     {

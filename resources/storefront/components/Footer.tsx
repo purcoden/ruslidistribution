@@ -20,10 +20,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <ShopLogo shop="food" light />
             </button>
             <p className="text-sm text-[#D4E3CB] leading-relaxed">
-              Official ANA Foods online shop — Authentic Taste From Nature.
-              Explore our Bangka fish crackers (getes), white peppercorns,
-              fried shallots &amp; dried shrimp potato chips, and sign in to
-              unlock reseller or wholesale pricing.
+              The official ANA Foods online shop. Good food for every
+              kitchen, by the pack or carton. Sign in to see your reseller or
+              wholesale prices.
             </p>
           </div>
 

@@ -4,11 +4,14 @@ namespace App\Modules\Sales\Support;
 
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Mail\InvoiceMail;
 use App\Modules\Sales\Mail\OrderReceivedMail;
 use App\Modules\Sales\Mail\PaymentReminderMail;
+use App\Modules\Sales\Mail\TierUpMail;
 use App\Modules\Sales\Models\Invoice;
+use App\Modules\Sales\Models\PriceLevel;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Support\Mail\EmailSettings;
 use Illuminate\Support\Facades\Mail;
@@ -39,6 +42,15 @@ final class CustomerMail
         rescue(function () use ($company, $invoice) {
             if (EmailSettings::for($company)->on('invoice') && ($to = self::address($invoice->loadMissing('customer')->customer, $company->id))) {
                 self::invoice($invoice, $to);
+            }
+        });
+    }
+
+    public static function movedUp(Company $company, CustomerProfile $profile, PriceLevel $level): void
+    {
+        rescue(function () use ($company, $profile, $level) {
+            if (EmailSettings::for($company)->on('tier') && ($to = self::address($profile->loadMissing('customer')->customer, $company->id))) {
+                Mail::to($to)->send(new TierUpMail($profile->withoutRelations(), $level->withoutRelations(), $level->prices()->distinct()->count('variant_id')));
             }
         });
     }

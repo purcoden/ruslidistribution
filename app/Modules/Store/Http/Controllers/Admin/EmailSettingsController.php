@@ -46,14 +46,14 @@ class EmailSettingsController extends Controller
         $company = $this->context->current();
         $request->merge(['staff' => array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string) $request->input('staff')) ?: [])))]);
         $data = $request->validate([
-            'on' => ['nullable', 'array'], 'on.*' => [Rule::in(array_keys(EmailSettings::KINDS))],
+            'on' => ['nullable', 'array'], 'on.*' => [Rule::in(array_keys(EmailSettings::kinds($company)))],
             'staff' => ['array', 'max:20'], 'staff.*' => ['email', 'max:190'],
             'before' => ['nullable', 'integer', 'min:1', 'max:60'], 'after' => ['required', 'integer', 'min:1', 'max:90'],
             'every' => ['required', 'integer', 'min:1', 'max:90'], 'most' => ['required', 'integer', 'min:1', 'max:20'],
         ], ['staff.*.email' => '“:input” is not an email address.'], ['before' => 'days before', 'after' => 'days after', 'every' => 'days between', 'most' => 'number of reminders']);
 
         $company->update(['email_settings' => [
-            'off' => array_values(array_diff(array_keys(EmailSettings::KINDS), $data['on'] ?? [])),
+            'off' => array_values(array_diff(array_keys(EmailSettings::kinds($company)), $data['on'] ?? [])),
             'staff' => array_values(array_unique(array_map('mb_strtolower', $data['staff'] ?? []))),
             'before' => isset($data['before']) ? (int) $data['before'] : null, 'after' => (int) $data['after'], 'every' => (int) $data['every'], 'most' => (int) $data['most'],
         ]]);
@@ -65,7 +65,7 @@ class EmailSettingsController extends Controller
     public function preview(Request $request, string $kind): Response
     {
         abort_unless($request->user()->can('pricing.view'), 403);
-        abort_unless(isset(EmailSettings::KINDS[$kind]), 404);
+        abort_unless(isset(EmailSettings::kinds($this->context->current())[$kind]), 404);
         abort_unless($this->hasProducts(), 404, 'Add a product first: the example uses your own products.');
 
         return response(MailSamples::make($kind, $this->context->current())->render());
@@ -74,7 +74,7 @@ class EmailSettingsController extends Controller
     public function test(Request $request): RedirectResponse
     {
         abort_unless($request->user()->can('pricing.update'), 403);
-        $data = $request->validate(['kind' => ['required', Rule::in(array_keys(EmailSettings::KINDS))], 'to' => ['required', 'email', 'max:190']], [], ['to' => 'email address']);
+        $data = $request->validate(['kind' => ['required', Rule::in(array_keys(EmailSettings::kinds($this->context->current())))], 'to' => ['required', 'email', 'max:190']], [], ['to' => 'email address']);
         if (! $this->hasProducts()) {
             throw ValidationException::withMessages(['kind' => 'Add a product first: the example uses your own products.']);
         }

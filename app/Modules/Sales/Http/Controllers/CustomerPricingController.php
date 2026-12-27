@@ -81,6 +81,7 @@ class CustomerPricingController extends Controller
         ], ['credit_limit.decimal' => 'Use up to 2 decimal places.']);
         $lines = PriceLines::validated($request, $companyId, true);
 
+        $levelBefore = $profile->price_level_id;
         $profile->fill($data);
         $changes = ChangeSummary::of($profile, [
             'price_level_id' => 'price level', 'level_locked' => 'level locked', 'payment_term_id' => 'payment term',
@@ -103,6 +104,8 @@ class CustomerPricingController extends Controller
                 $price->save();
             }
         });
+
+        Tiers::announce($this->context->current(), $profile, $levelBefore);
 
         if (count($lines) !== $before) {
             $changes[] = 'special prices '.$before.' → '.count($lines);
