@@ -7,6 +7,7 @@ use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\CheckoutPricer;
 use App\Modules\Sales\Support\SalesOrderService;
+use App\Modules\Store\Support\PageHeaders;
 use App\Modules\Store\Support\Shop;
 use App\Modules\Store\Support\StaffGate;
 use App\Modules\Store\Support\StorefrontPresenter;
@@ -64,6 +65,8 @@ class SessionController extends Controller
                 'freeDeliveryOver' => $company->free_delivery_over !== null ? (float) $company->free_delivery_over : null,
                 'deliveryMethods' => collect(CheckoutPricer::DELIVERY_METHODS)->map(fn ($label, $id) => ['id' => $id, 'label' => $retail && $id === 'pickup' ? 'Pick up from our store' : $label])->values(),
                 'retail' => $retail,
+                // Pictures behind the title of each page.
+                'pageImages' => PageHeaders::for($company->id, Shop::key()),
                 'promo' => $promo ? [
                     'code' => $promo->code,
                     'label' => $promo->label(),

@@ -33,6 +33,7 @@ import {
   validateLoginForm,
   validateRegisterForm,
 } from '../utils/wholesale';
+import { PageHeader } from './PageHeader';
 
 type WooAccountTab =
   | 'dashboard'
@@ -456,22 +457,9 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
     ];
 
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-24 md:py-8 space-y-6">
-        <div className="md:hidden flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            aria-label="Back to home"
-            className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C]"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <h1 className="font-display text-lg font-bold text-[#102A1C]">
-            My Account
-          </h1>
-          <div className="w-10 h-10" aria-hidden="true" />
-        </div>
-
+      <>
+      <PageHeader page="account" compact width="max-w-5xl px-4 sm:px-6" title="My Account" onBack={() => onNavigate('home')} backLabel="Back to home" />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
         {/* Account Banner Header */}
         <div className="bg-gradient-to-br from-[#E2F0CF] to-[#F7FAF1] rounded-[24px] shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
@@ -1179,6 +1167,7 @@ export const AuthAccountView: React.FC<AuthAccountViewProps> = ({
           </section>
         </div>
       </div>
+      </>
     );
   }
 

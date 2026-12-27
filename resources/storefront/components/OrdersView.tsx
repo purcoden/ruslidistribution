@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, FileText, Lock, Package, Search } from 'lucide-react';
+import { FileText, Lock, Package, Search } from 'lucide-react';
 import {
   AuthUser,
   Order,
@@ -7,6 +7,7 @@ import {
   OrderStatus,
 } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
+import { PageHeader } from './PageHeader';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -71,22 +72,9 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
   if (!currentUser) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-4 md:py-10 pb-24 md:pb-12 space-y-6">
-        <div className="md:hidden flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackHome}
-            aria-label="Back to home"
-            className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C]"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <h1 className="font-display text-lg font-bold text-[#102A1C]">
-            My Orders
-          </h1>
-          <div className="w-10 h-10" aria-hidden="true" />
-        </div>
-
+      <>
+      <PageHeader page="orders" compact title="My Orders" subtitle="Follow your deliveries and open your tax invoices." onBack={onBackHome} backLabel="Back to home" />
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 md:py-10 pb-24 md:pb-12 space-y-6">
         <div className="bg-white rounded-[24px] p-8 sm:p-10 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] text-center space-y-4">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EAF3DD] text-[#3D7B1B] flex items-center justify-center">
             <Lock className="w-7 h-7" aria-hidden="true" />
@@ -118,38 +106,22 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </div>
         </div>
       </div>
+      </>
     );
   }
 
   return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 md:py-8 pb-24 md:pb-12 space-y-6">
-      {/* Mobile Header (< + Centered Title) */}
-      <div className="md:hidden flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackHome}
-          aria-label="Back to home"
-          className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C]"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        </button>
-        <h1 className="font-display text-lg font-bold text-[#102A1C]">
-          {isStaffCashier ? 'Order & POS Ledger' : 'My Orders'}
-        </h1>
-        <div className="w-10 h-10" aria-hidden="true" />
-      </div>
-
-      <div className="hidden md:block">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#102A1C]">
-          {isStaffCashier ? 'Order & POS History' : 'My Orders'}
-        </h1>
-        <p className="text-sm text-[#73847A] mt-1">
-          {isStaffCashier
-            ? 'Track all online wholesale orders and POS cashier receipts in one transaction ledger.'
-            : `Track ANA Foods orders placed by ${currentUser.storeName} and open your tax invoices.`}
-        </p>
-      </div>
-
+    <>
+    <PageHeader
+        page="orders"
+        compact
+        title={isStaffCashier ? 'Order & POS History' : 'My Orders'}
+        subtitle={isStaffCashier
+          ? 'Track all online wholesale orders and POS cashier receipts in one transaction ledger.'
+          : `Track ANA Foods orders placed by ${currentUser.storeName} and open your tax invoices.`}
+        onBack={onBackHome} backLabel="Back to home"
+      />
+    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 md:py-8 pb-24 md:pb-12 space-y-6">
       {/* Staff-only 4-Column KPI Strip */}
       {isStaffCashier && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
@@ -426,5 +398,6 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         </>
       )}
     </div>
+    </>
   );
 };

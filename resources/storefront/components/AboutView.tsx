@@ -1,13 +1,13 @@
 import React from 'react';
 import { useShop } from '../lib/shop';
 import {
-  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Quote,
 } from 'lucide-react';
 import shrimpPotatoChipsImg from '../assets/images/shrimp_chips.jpg';
 import { AppView, AuthUser } from '../types/distributor';
+import { PageHeader } from './PageHeader';
 
 interface AboutViewProps {
   currentUser: AuthUser | null;
@@ -71,36 +71,16 @@ export const AboutView: React.FC<AboutViewProps> = ({
 }) => {
   const shop = useShop();
   return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 pb-24 md:py-10 space-y-10 sm:space-y-14">
-      {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackHome}
-          aria-label="Back to home"
-          className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C]"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        </button>
-        <span className="font-display text-base font-bold text-[#102A1C]">
-          Our Story
-        </span>
-        <div className="w-10 h-10" aria-hidden="true" />
-      </div>
-
+    <>
+    <PageHeader page="about" eyebrow="Our story" title="Crafted From Bangka Traditions, Packed Under Our Own Name" onBack={onBackHome} backLabel="Back to home" />
+    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-10 space-y-10 sm:space-y-14">
       {/* 1. Editorial Split Story Header */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-7 bg-white rounded-[28px] p-6 sm:p-10 shadow-[0_10px_30px_-10px_rgba(16,42,28,0.08)] flex flex-col justify-between gap-6">
           <div className="space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#3D7B1B]">
-              ANA Foods · Authentic Taste From Nature
-            </p>
-            <h1
-              className="font-display text-2xl sm:text-4xl lg:text-[42px] font-bold text-[#0B3E1D] leading-[1.15]"
-              style={{ textWrap: 'balance' }}
-            >
-              Crafted From Bangka Traditions, Packed Under Our Own Name
-            </h1>
+            <h2 className="font-display text-xl sm:text-3xl font-bold text-[#0B3E1D] leading-snug">
+              Authentic Taste From Nature
+            </h2>
             <p className="text-sm sm:text-base text-[#4B6356] leading-relaxed max-w-2xl">
               ANA Foods brings our own line of authentic Indonesian and Bangka
               specialties — crispy fish crackers (getes), fragrant Muntok white
@@ -340,5 +320,6 @@ export const AboutView: React.FC<AboutViewProps> = ({
         </div>
       </section>
     </div>
+    </>
   );
 };

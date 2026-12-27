@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { ArticleBody, ArticleCard, ArticleMeta } from '../components/Articles';
 import { SafeImage } from '../components/SafeImage';
+import { PageHeader } from '../components/PageHeader';
 import { EmptyState, PageBar, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { banners } from '../lib/demoImages';
@@ -31,14 +32,8 @@ export function ArticlesPage({ query }) {
 
   return (
     <div className="pb-12">
-      <PageBar title="Articles" showCart={false} />
+      <PageHeader page="articles" eyebrow="Journal" title="Ideas and guides for your home" barTitle="Articles" subtitle={brand.articlesText} showCart={false} />
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <header className="hidden pb-2 pt-10 md:block">
-          <p className="text-sm font-semibold text-brand-700">Journal</p>
-          <h1 className="mt-1 text-4xl font-bold tracking-tight">Ideas and guides for your home</h1>
-          <p className="mt-2 max-w-xl text-muted">{brand.articlesText}</p>
-        </header>
-
         {topics.length > 1 ? (
           <nav aria-label="Topics" className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:mt-6 md:px-0">
             {['', ...topics].map((t) => (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Heart, Lock, ShoppingBag, Trash2 } from 'lucide-react';
+import { Heart, Lock, ShoppingBag, Trash2 } from 'lucide-react';
 import {
   AuthUser,
   CustomerTier,
@@ -13,6 +13,7 @@ import {
 } from '../utils/wholesale';
 import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
+import { PageHeader } from './PageHeader';
 
 interface WishlistViewProps {
   products: Product[];
@@ -45,7 +46,11 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
   const wishlistProducts = products.filter((p) => favoriteIds.includes(p.id));
 
   return (
-    <div className={embedded ? 'space-y-5' : 'max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 md:py-8 pb-24 md:pb-12 space-y-6'}>
+    <>
+      {embedded ? null : (
+        <PageHeader page="wishlist" compact title="My Wishlist" subtitle={`${wishlistProducts.length} ${wishlistProducts.length === 1 ? 'saved product' : 'saved products'}`} onBack={onBackHome} backLabel="Back to home" />
+      )}
+    <div className={embedded ? 'space-y-5' : 'max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 md:py-8 pb-24 md:pb-12 space-y-6'}>
       {embedded ? (
         <div>
           <h2 className="font-display text-xl font-bold text-[#102A1C]">Wishlist</h2>
@@ -53,30 +58,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
             {wishlistProducts.length} {wishlistProducts.length === 1 ? 'saved product' : 'saved products'}
           </p>
         </div>
-      ) : (
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackHome}
-          aria-label="Back to home"
-          className="md:hidden w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C]"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        </button>
-
-        <div className="text-center md:text-left flex-1 md:flex-none">
-          <h1 className="font-display text-lg sm:text-2xl font-bold text-[#102A1C]">
-            My Wishlist
-          </h1>
-          <p className="text-xs text-[#73847A] tabular-nums">
-            {wishlistProducts.length}{' '}
-            {wishlistProducts.length === 1 ? 'saved product' : 'saved products'}
-          </p>
-        </div>
-
-        <div className="w-10 h-10 md:hidden" aria-hidden="true" />
-      </div>
-      )}
+      ) : null}
 
       {wishlistProducts.length === 0 ? (
         <div className={`bg-white rounded-[24px] p-10 text-center space-y-4 max-w-xl mx-auto ${embedded ? 'border border-[#EFECE4]' : 'shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)]'}`}>
@@ -174,5 +156,6 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
         </div>
       )}
     </div>
+    </>
   );
 };

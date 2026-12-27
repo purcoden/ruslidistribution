@@ -27,6 +27,7 @@ import {
 } from '../utils/wholesale';
 import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
+import { PageHeader } from './PageHeader';
 
 interface CategoriesViewProps {
   products: Product[];
@@ -160,30 +161,9 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   /* ==================== STEP 1: CATEGORY DIRECTORY ONLY (NO PRODUCT LIST) ==================== */
   if (!showProducts) {
     return (
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 pb-24 md:py-8 space-y-6">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackHome}
-            aria-label="Back to home"
-            className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C] hover:bg-[#F2F5F0]"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
-
-          <div className="text-center">
-            <h1 className="font-display text-lg sm:text-2xl font-bold text-[#102A1C]">
-              Product Categories
-            </h1>
-            <p className="hidden sm:block text-xs text-[#5D7064]">
-              Select a category below to open its full ANA Foods product list
-            </p>
-          </div>
-
-          <div className="w-10 h-10" aria-hidden="true" />
-        </div>
-
+      <>
+      <PageHeader page="categories" title="Product Categories" subtitle="Choose a category to see its full ANA Foods product list." onBack={onBackHome} backLabel="Back to home" />
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
         {/* Warm Cream Promo Banner */}
         <div className="bg-gradient-to-r from-[#FCEAD9] via-[#FDF2E7] to-[#FFF9F3] rounded-[24px] shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] p-5 sm:p-6 grid grid-cols-12 items-center gap-4">
           <div className="col-span-7 space-y-1.5">
@@ -330,42 +310,26 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           </div>
         </section>
       </div>
+      </>
     );
   }
 
   /* ==================== STEP 2: SELECTED CATEGORY PRODUCT LISTING ==================== */
   return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 pb-24 md:py-8 space-y-6">
-      {/* Top Bar returning to Category Directory */}
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackToCategories}
-          aria-label="Back to categories"
-          className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] text-xs font-semibold text-[#102A1C] hover:bg-[#EAF3DD] hover:text-[#0B3E1D] transition-colors shrink-0 whitespace-nowrap"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Categories</span>
+    <>
+    <PageHeader
+        page="categories"
+        eyebrow={`${filteredProducts.length} ${filteredProducts.length === 1 ? 'product' : 'products'}`}
+        title={selectedCategory === 'All' ? 'All ANA Foods Products' : selectedCategory}
+        subtitle={activeCategoryMeta ? activeCategoryMeta.subtitle : 'Complete range of ANA Foods Bangka snacks, spices, and pantry items'}
+        onBack={onBackToCategories}
+        backLabel="Back to categories"
+      >
+        <button type="button" onClick={onBackToCategories} className="hidden min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-[#EAF3DD] md:inline-flex">
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All categories
         </button>
-
-        <div className="text-center min-w-0">
-          <h1 className="font-display text-base sm:text-2xl font-bold text-[#102A1C] truncate">
-            {selectedCategory === 'All'
-              ? 'All ANA Foods Products'
-              : selectedCategory}
-          </h1>
-          <p className="hidden sm:block text-xs text-[#5D7064] truncate">
-            {activeCategoryMeta
-              ? activeCategoryMeta.subtitle
-              : 'Complete range of ANA Foods Bangka snacks, spices, and pantry items'}
-          </p>
-        </div>
-
-        <span className="text-xs font-semibold text-[#3D7B1B] tabular-nums shrink-0 whitespace-nowrap">
-          {filteredProducts.length} SKUs
-        </span>
-      </div>
-
+      </PageHeader>
+    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
       {/* Filter & Sort Controls for the Selected Category */}
       <section aria-label="Filter category products" className="space-y-3">
         <div className="flex items-center gap-2.5">
@@ -595,5 +559,6 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         )}
       </section>
     </div>
+    </>
   );
 };

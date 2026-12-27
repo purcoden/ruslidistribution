@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { EllipsisVertical, Lock, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
-import { Button, EmptyState, PageBar, PageTitle, Stepper } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
+import { Button, EmptyState, Stepper } from '../components/ui';
 import { optionText } from '../lib/catalog';
 import { money, plural } from '../lib/format';
 import { go, href } from '../lib/route';
@@ -21,16 +22,14 @@ export function CartPage() {
 
   return (
     <div className="pb-10">
-      <PageBar title="My Cart" right={<CartMenu disabled={!cart.length} onEmpty={clearCart} />} />
-      <div className="mx-auto max-w-6xl px-5 md:px-6">
-        <PageTitle title="My Cart" subtitle={plural(cartCount, 'item')}>
-          {cart.length ? (
-            <Button variant="ghost" size="sm" onClick={clearCart}>
-              <Trash2 className="size-4" aria-hidden="true" /> Empty cart
-            </Button>
-          ) : null}
-        </PageTitle>
-
+      <PageHeader page="cart" compact width="max-w-6xl px-5 md:px-6" title="My Cart" subtitle={plural(cartCount, 'item')} right={<CartMenu disabled={!cart.length} onEmpty={clearCart} />}>
+        {cart.length ? (
+          <button type="button" onClick={clearCart} className="hidden h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-ink transition hover:bg-brand-50 md:inline-flex">
+            <Trash2 className="size-4" aria-hidden="true" /> Empty cart
+          </button>
+        ) : null}
+      </PageHeader>
+      <div className="mx-auto max-w-6xl px-5 md:px-6 md:pt-8">
         {cart.length === 0 ? (
           <EmptyState title="Your cart is empty" message="Find something you love and it will appear here." action={<Button onClick={() => go('shop')}>Start shopping</Button>} />
         ) : (

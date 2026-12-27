@@ -1,6 +1,5 @@
 import { ArrowRight, MapPin, Store, Truck } from 'lucide-react';
-import { banners } from '../lib/demoImages';
-import { PageBar } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
 import { assets } from '../lib/api';
 import { money } from '../lib/format';
 import { useShop } from '../lib/shop';
@@ -11,22 +10,12 @@ export function AboutPage() {
   const name = shop?.name ?? brand.name;
   return (
     <div className="pb-12">
-      <PageBar title="About us" />
+      <PageHeader page="about" eyebrow={`About ${name}`} title={brand.aboutTitle} barTitle="About us" subtitle={brand.aboutText(name)}>
+        <a href="#shop" className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-ink transition hover:bg-brand-50">
+          Browse the range <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+        </a>
+      </PageHeader>
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <section className="mt-4 grid items-center gap-8 overflow-hidden rounded-[32px] bg-brand-100 p-6 md:mt-10 md:grid-cols-2 md:p-14">
-          <div className="anim-fade-up">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-800">About {name}</p>
-            <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">{brand.aboutTitle}</h1>
-            <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-ink/75">
-              {brand.aboutText(name)}
-            </p>
-            <a href="#shop" className="group mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white hover:bg-black">
-              Browse the range <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
-            </a>
-          </div>
-          <img src={banners.main} alt="" className="aspect-[4/3] w-full rounded-[24px] object-cover object-center" />
-        </section>
-
         <section aria-label="How we work" className="mt-6 grid gap-4 md:mt-10 md:grid-cols-3">
           {[
             { icon: brand.icon, title: brand.rangeTitle, text: categories.length ? `Shop ${categories.slice(0, 4).join(', ').toLowerCase()}${categories.length > 4 ? ' and more' : ''}.` : brand.rangeText },

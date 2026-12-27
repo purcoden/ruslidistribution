@@ -1,4 +1,5 @@
 import { confirmIos, showErrorIos } from './ios-alert';
+import { shrinkImage } from './shrink-image';
 
 const MAX_SIDE = 1600;
 let seq = 0;
@@ -20,31 +21,6 @@ const blankVariant = (from = {}) => ({
     barcodes: {},
     internal: null,
 });
-
-/**
- * Shrinks a photo taken with a phone camera before upload, so it fits the server's upload limit
- * and loads quickly. Files that are already small, or can't be decoded, are sent as they are.
- */
-async function shrink(file) {
-    if (!file.type.startsWith('image/') || file.size < 600_000) return file;
-
-    try {
-        const bitmap = await createImageBitmap(file);
-        const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
-        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close?.();
-
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-        if (!blob || blob.size >= file.size) return file;
-
-        return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-    } catch {
-        return file;
-    }
-}
 
 /**
  * Product form: units, attributes → variants, barcodes per unit, and photos. All rows are rendered
@@ -183,7 +159,7 @@ export default (initial = {}) => ({
             showErrorIos('Too many photos', `A product can have ${this.maxPhotos} photos.`);
         }
         for (const file of files.slice(0, Math.max(0, room))) {
-            const shrunk = await shrink(file);
+            const shrunk = await shrinkImage(file, MAX_SIDE);
             this.newPhotos.push({ key: key('p'), file: shrunk, url: URL.createObjectURL(shrunk) });
         }
         this.syncFiles();

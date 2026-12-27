@@ -46,6 +46,7 @@ use App\Modules\Sales\Http\Controllers\ReceivablesController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
+use App\Modules\Store\Http\Controllers\Admin\PageHeaderController;
 use App\Modules\Store\Http\Controllers\Admin\StoreContentController;
 use App\Modules\Store\Http\Controllers\Admin\StoreSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -316,6 +317,10 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/content/articles/{article}/edit', [StoreContentController::class, 'editArticle'])->whereNumber('article')->name('content.articles.edit');
             Route::put('/content/articles/{article}', [StoreContentController::class, 'updateArticle'])->whereNumber('article')->name('content.articles.update');
             Route::delete('/content/articles/{article}', [StoreContentController::class, 'destroyArticle'])->whereNumber('article')->name('content.articles.destroy');
+            Route::get('/content/pages/{page}', [PageHeaderController::class, 'edit'])->name('content.pages.edit');
+            Route::post('/content/pages/{page}', [PageHeaderController::class, 'store'])->name('content.pages.store');
+            Route::patch('/content/page-images/{image}', [PageHeaderController::class, 'move'])->whereNumber('image')->name('content.page-images.move');
+            Route::delete('/content/page-images/{image}', [PageHeaderController::class, 'destroy'])->whereNumber('image')->name('content.page-images.destroy');
             Route::post('/content/testimonials', [StoreContentController::class, 'storeTestimonial'])->name('content.testimonials.store');
             Route::get('/content/testimonials/{testimonial}/edit', [StoreContentController::class, 'editTestimonial'])->whereNumber('testimonial')->name('content.testimonials.edit');
             Route::put('/content/testimonials/{testimonial}', [StoreContentController::class, 'updateTestimonial'])->whereNumber('testimonial')->name('content.testimonials.update');

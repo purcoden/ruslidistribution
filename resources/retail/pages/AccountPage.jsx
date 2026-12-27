@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Heart, KeyRound, LogOut, MapPin, Package, Plus, UserRound } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
-import { Button, EmptyState, Field, PageBar, Spinner } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
+import { Button, EmptyState, Field, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { initials, money, plural, shortDate } from '../lib/format';
 import { go, href } from '../lib/route';
@@ -28,8 +29,8 @@ export function AccountPage({ tab }) {
 
   return (
     <div className="pb-10">
-      <PageBar title={current?.label ?? 'My Account'} fallback={current ? 'account' : 'home'} />
-      <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-10">
+      <PageHeader page="account" compact width="max-w-6xl px-4 md:px-6" title="My Account" subtitle={current?.label} barTitle={current?.label ?? 'My Account'} fallback={current ? 'account' : 'home'} />
+      <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-8">
         <div className={`${current ? 'hidden md:flex' : 'flex'} mt-4 items-center gap-4 rounded-[28px] bg-ink p-5 text-white md:mt-0 md:p-7`}>
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-brand-500 text-xl font-bold">{initials(customer.name)}</span>
           <div className="min-w-0">

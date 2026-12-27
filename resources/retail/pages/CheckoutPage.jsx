@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, Lock, MapPin, Store, Tag, Truck, X } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
 import { OrderDestinations } from '../components/OrderDestinations';
-import { Button, EmptyState, Field, PageBar, PageTitle } from '../components/ui';
+import { PageHeader } from '../components/PageHeader';
+import { Button, EmptyState, Field } from '../components/ui';
 import { api } from '../lib/api';
 import { optionText } from '../lib/catalog';
 import { money } from '../lib/format';
@@ -27,7 +28,7 @@ export function CheckoutPage() {
   if (!cart.length) {
     return (
       <>
-        <PageBar title="Checkout" fallback="cart" showCart={false} />
+        <PageHeader page="checkout" compact width="max-w-6xl px-4 md:px-6" title="Checkout" fallback="cart" showCart={false} />
         <EmptyState title="Your cart is empty" message="Add something to your cart to check out." action={<Button onClick={() => go('shop')}>{brand.browse}</Button>} />
       </>
     );
@@ -151,9 +152,8 @@ function CheckoutForm({ onPlaced }) {
 
   return (
     <div className="pb-8 md:pb-12">
-      <PageBar title="Checkout" fallback="cart" showCart={false} />
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <PageTitle title="Checkout" subtitle="Check your details and place your order." />
+      <PageHeader page="checkout" compact width="max-w-6xl px-4 md:px-6" title="Checkout" subtitle="Check your details and place your order." fallback="cart" showCart={false} />
+      <div className="mx-auto max-w-6xl px-4 md:px-6 md:pt-8">
         <div className="mt-4 grid gap-5 md:mt-0 lg:grid-cols-[1fr_400px] lg:items-start">
           <div className="min-w-0 space-y-5">
             <Card id="delivery" title="Delivery" error={errors.destinations}>

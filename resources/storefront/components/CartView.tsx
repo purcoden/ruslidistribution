@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   Lock,
   Minus,
@@ -23,6 +22,7 @@ import {
 } from '../utils/wholesale';
 import { EMPTY_TOTALS, quotedLine, useQuote } from '../lib/useQuote';
 import { SnackArtwork } from './SnackArtwork';
+import { PageHeader } from './PageHeader';
 
 interface CartViewProps {
   items: CartItem[];
@@ -90,42 +90,29 @@ export const CartView: React.FC<CartViewProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-24 md:pb-8 space-y-6">
-      {/* Screen 5 Mobile Header: < Back | Centered My Cart + count | Trash */}
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackHome}
-          aria-label="Back to home"
-          className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#102A1C] hover:bg-[#F2F5F0]"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        </button>
-
-        <div className="text-center">
-          <h1 className="font-display text-lg sm:text-2xl font-bold text-[#102A1C]">
-            My Cart
-          </h1>
-          <p className="text-xs text-[#73847A] tabular-nums">
-            {itemCount} {itemCount === 1 ? 'item' : 'items'}
-            {currentUser?.tierLabel ? ` · ${currentUser.tierLabel}` : ''}
-          </p>
-        </div>
-
+    <>
+    <PageHeader
+        page="cart"
+        compact
+        width="max-w-5xl px-4 sm:px-6"
+        title="My Cart"
+        subtitle={`${itemCount} ${itemCount === 1 ? 'item' : 'items'}${currentUser?.tierLabel ? ` · ${currentUser.tierLabel}` : ''}`}
+        onBack={onBackHome} backLabel="Back to home"
+        corner={
+          items.length > 0 ? (
+            <button type="button" onClick={onClearCart} aria-label="Clear cart" className="grid size-11 place-items-center rounded-full bg-white text-ink shadow-sm hover:text-[#DC2626]">
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : null
+        }
+      >
         {items.length > 0 ? (
-          <button
-            type="button"
-            onClick={onClearCart}
-            aria-label="Clear cart"
-            className="w-10 h-10 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(16,42,28,0.1)] inline-flex items-center justify-center text-[#73847A] hover:text-[#DC2626]"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
+          <button type="button" onClick={onClearCart} className="hidden min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink transition-colors hover:text-[#DC2626] md:inline-flex">
+            <Trash2 className="w-4 h-4" aria-hidden="true" /> Clear cart
           </button>
-        ) : (
-          <div className="w-10 h-10" aria-hidden="true" />
-        )}
-      </div>
-
+        ) : null}
+      </PageHeader>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-6">
       {!canSeePrices ? (
         <div className="bg-white rounded-[24px] p-10 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] text-center space-y-4">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EAF3DD] text-[#3D7B1B] flex items-center justify-center">
@@ -282,7 +269,7 @@ export const CartView: React.FC<CartViewProps> = ({
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value)}
                   placeholder="Enter promo code"
-                  className="flex-1 px-4 py-2.5 text-sm uppercase rounded-full bg-[#FAF8F3] border border-[#E6E3DA] focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
+                  className="min-w-0 flex-1 px-4 py-2.5 text-sm uppercase rounded-full bg-[#FAF8F3] border border-[#E6E3DA] focus:outline-none focus:ring-2 focus:ring-[#3D7B1B]"
                 />
                 <button
                   type="submit"
@@ -369,5 +356,6 @@ export const CartView: React.FC<CartViewProps> = ({
         </div>
       )}
     </div>
+    </>
   );
 };
