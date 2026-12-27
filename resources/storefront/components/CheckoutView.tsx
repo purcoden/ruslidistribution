@@ -3,14 +3,15 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  MapPin,
   Truck,
-  Wallet,
 } from 'lucide-react';
 import { AuthUser, CartItem, Product, ShopInfo } from '../types/distributor';
 import { formatCurrency, unitLabel } from '../utils/wholesale';
 import { EMPTY_TOTALS, useQuote } from '../lib/useQuote';
+import { OrderExtras, type Extras } from '../../shared/OrderExtras';
+import { DeliverTo, type ShipItem } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
-import { ShipLine, ShipToSection } from './ShipToSection';
 import { ApiError } from '../lib/api';
 
 export interface CheckoutPayload {
@@ -42,12 +43,6 @@ const PAYMENT_HINTS: Record<string, string> = {
   cod: 'Pay when the stock arrives',
 };
 
-const tomorrow = () => {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-};
-
 export const CheckoutView: React.FC<CheckoutViewProps> = ({
   items,
   products,
@@ -58,17 +53,25 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   onPlaceOrder,
 }) => {
   const payments = currentUser.paymentMethods ?? [];
-  const lines = useMemo<ShipLine[]>(
-    () => items.map((item) => ({ ...item, key: `${item.productId}-${item.unit}`, product: products.find((p) => p.id === item.productId) })),
+  const lines = useMemo<(ShipItem & CartItem & { product?: Product })[]>(
+    () =>
+      items.map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        return {
+          ...item,
+          key: `${item.productId}-${item.unit}`,
+          product,
+          name: product?.name ?? 'Item',
+          detail: unitLabel(product, item.unit),
+          image: product?.image ? <img src={product.image} alt="" className="w-full h-full object-cover" /> : null,
+        };
+      }),
     [items, products]
   );
   const ship = useShipTo({ name: currentUser.storeName, phone: currentUser.phone, email: currentUser.email, addresses: currentUser.addresses }, lines);
-  const [phone, setPhone] = useState(currentUser.phone ?? '');
+  const [extras, setExtras] = useState<Extras>({ phone: currentUser.phone ?? '', date: '', notes: '', reference: '' });
   const [deliveryMethod, setDeliveryMethod] = useState('delivery');
   const [paymentMethod, setPaymentMethod] = useState(payments[0]?.id ?? 'bank_transfer');
-  const [deliveryDate, setDeliveryDate] = useState('');
-  const [reference, setReference] = useState('');
-  const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -90,19 +93,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   });
   const totals = quote?.totals ?? EMPTY_TOTALS;
   const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
-  const pickupAddress = shop?.address ?? '';
-  const freeOver = shop?.freeDeliveryOver;
-  const fee = shop?.deliveryFee ?? 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     const errs: Record<string, string> = {};
-    if (delivering && ship.validate()) errs.address = ship.several ? 'Check the addresses above.' : 'Fill in the delivery address.';
-    if (phone.replace(/[^\d+]/g, '').length < 8) errs.phone = 'Add a phone number we can reach you on.';
+    const main = delivering ? ship.placeOf(ship.deliveries[0].place) : null;
+    const phone = extras.phone.trim() || main?.phone.trim() || '';
+    if (delivering && !main) errs.address = 'missing';
+    else if (phone.replace(/[^\d+]/g, '').length < 8) errs.phone = 'Add a phone number we can reach you on.';
     if (Object.keys(errs).length) {
       setErrors(errs);
-      document.getElementById(errs.address ? 'co-ship-to' : 'co-phone')?.scrollIntoView({ behavior: 'smooth', block: errs.address ? 'start' : 'center' });
+      document.getElementById(errs.address ? 'co-delivery' : 'co-extras')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     setSubmitting(true);
@@ -113,10 +115,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         paymentMethod,
         items: quoted.map(({ productId, unit, quantity, destination }) => ({ productId: Number(productId), unit, quantity, destination: destination ?? 0 })),
         destinations: delivering ? ship.destinations() : null,
-        phone: phone.trim(),
-        deliveryDate,
-        reference: reference.trim(),
-        notes: notes.trim(),
+        phone,
+        deliveryDate: extras.date,
+        reference: extras.reference.trim(),
+        notes: extras.notes.trim(),
         promoCode: quote?.promo?.valid ? quote.promo.code : null,
       });
     } catch (error) {
@@ -127,10 +129,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
   };
 
-  const cardClass = (on: boolean) =>
-    `p-3.5 rounded-2xl border text-left transition-colors flex items-start gap-3 ${
-      on ? 'border-[#3D7B1B] bg-[#EFF7E5]' : 'border-[#EAE6DC] bg-white'
-    }`;
+  const blocked = items.length === 0 || !quote || Boolean(quote.refuse) || submitting || payments.length === 0;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-24 md:pb-8 space-y-6">
@@ -151,134 +150,75 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
       <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 min-w-0 space-y-4">
-          {/* Delivery method */}
-          <section className="bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] space-y-3">
-            <h2 className="font-display text-base font-bold text-[#102A1C]">Delivery Options</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button type="button" onClick={() => setDeliveryMethod('delivery')} className={cardClass(deliveryMethod === 'delivery')} aria-pressed={deliveryMethod === 'delivery'}>
-                <Truck className="w-5 h-5 text-[#3D7B1B] shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-[#102A1C]">Delivery</p>
-                  <p className="text-xs text-[#73847A] mt-0.5">
-                    {fee > 0
-                      ? `${formatCurrency(fee)} fee${freeOver ? ` · free over ${formatCurrency(freeOver)}` : ''}`
-                      : 'No delivery fee'}
-                  </p>
-                </div>
-              </button>
-              <button type="button" onClick={() => setDeliveryMethod('pickup')} className={cardClass(deliveryMethod === 'pickup')} aria-pressed={deliveryMethod === 'pickup'}>
-                <Building2 className="w-5 h-5 text-[#3D7B1B] shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-[#102A1C]">Warehouse pick-up</p>
-                  <p className="text-xs text-[#73847A] mt-0.5">{pickupAddress || 'We’ll tell you when it’s ready'}</p>
-                </div>
-              </button>
+          <section id="co-delivery" className="scroll-mt-24 bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)]" aria-labelledby="co-delivery-title">
+            <h2 id="co-delivery-title" className="font-display text-lg font-bold text-ink mb-4">Delivery</h2>
+            <div className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-cream p-1" role="radiogroup" aria-label="Delivery method">
+              {([['delivery', 'Deliver', Truck], ['pickup', 'Pick up', Building2]] as const).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={deliveryMethod === id}
+                  onClick={() => setDeliveryMethod(id)}
+                  className={`flex min-h-12 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold transition ${deliveryMethod === id ? 'bg-white text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink'}`}
+                >
+                  <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" /> {label}
+                </button>
+              ))}
             </div>
+            {delivering ? (
+              <DeliverTo
+                ship={ship}
+                items={lines}
+                money={formatCurrency}
+                fees={loading ? undefined : ship.deliveries.map((_, i) => quote?.deliveries?.find((d) => d.destination === i)?.fee)}
+                freeOver={shop?.freeDeliveryOver ? formatCurrency(shop.freeDeliveryOver) : null}
+                missing={Boolean(errors.address)}
+              />
+            ) : (
+              <p className="flex items-start gap-3 text-sm text-muted">
+                <MapPin className="mt-0.5 w-5 h-5 shrink-0 text-brand-700" aria-hidden="true" />
+                <span>
+                  <strong className="block text-[15px] text-ink">Free pick-up from our warehouse</strong> {shop?.address ? `${shop.address}. ` : ''}We’ll tell you when it’s ready.
+                </span>
+              </p>
+            )}
           </section>
 
-          {delivering && <ShipToSection ship={ship} lines={lines} freeOver={freeOver} error={Object.values(ship.errors).some((e) => Object.keys(e).length) ? errors.address : undefined} />}
-
-          <section className="bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] space-y-3">
-            <h2 className="font-display text-base font-bold text-[#102A1C]">Contact and Timing</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="co-phone" className="block text-xs font-semibold text-[#102A1C] mb-1">
-                  Your phone
-                </label>
-                <input
-                  id="co-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    if (errors.phone) setErrors({ ...errors, phone: '' });
-                  }}
-                  autoComplete="tel"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6]"
-                />
-                {errors.phone && <p className="text-xs text-[#DC2626] mt-1">{errors.phone}</p>}
-              </div>
-              <div>
-                <label htmlFor="co-date" className="block text-xs font-semibold text-[#102A1C] mb-1">
-                  {delivering ? 'Preferred delivery date' : 'Preferred pick-up date'}
-                </label>
-                <input
-                  id="co-date"
-                  type="date"
-                  min={tomorrow()}
-                  value={deliveryDate}
-                  onChange={(e) => setDeliveryDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6] bg-white"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Payment */}
-          <section className="bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)] space-y-3">
-            <h2 className="font-display text-base font-bold text-[#102A1C]">Payment Method</h2>
-            <div className="space-y-2" role="radiogroup" aria-label="Payment method">
+          <section className="bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)]" aria-labelledby="co-payment-title">
+            <h2 id="co-payment-title" className="font-display text-lg font-bold text-ink mb-4">Payment</h2>
+            <div className="divide-y divide-line rounded-2xl ring-1 ring-line" role="radiogroup" aria-label="Payment method">
               {payments.map((opt) => {
                 const on = paymentMethod === opt.id;
                 return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setPaymentMethod(opt.id)}
-                    className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
-                      on ? 'border-[#3D7B1B] bg-[#EFF7E5]' : 'border-[#EAE6DC] bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Wallet className="w-4 h-4 text-[#3D7B1B] shrink-0" aria-hidden="true" />
-                      <div>
-                        <p className="text-sm font-bold text-[#102A1C]">{opt.label}</p>
-                        <p className="text-xs text-[#73847A]">{PAYMENT_HINTS[opt.id] ?? ''}</p>
-                      </div>
-                    </div>
-                    <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${on ? 'border-[#3D7B1B]' : 'border-[#CBD5CE]'}`}>
-                      {on && <span className="w-2.5 h-2.5 rounded-full bg-[#3D7B1B]" />}
+                  <button key={opt.id} type="button" role="radio" aria-checked={on} onClick={() => setPaymentMethod(opt.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
+                    <span className={`w-5 h-5 rounded-full ring-2 flex items-center justify-center shrink-0 ${on ? 'ring-brand-700' : 'ring-line'}`}>
+                      {on && <span className="w-2.5 h-2.5 rounded-full bg-brand-700" />}
+                    </span>
+                    <span>
+                      <span className="block text-[15px] font-semibold text-ink">{opt.label}</span>
+                      {on && PAYMENT_HINTS[opt.id] && <span className="block text-[13px] text-muted">{PAYMENT_HINTS[opt.id]}</span>}
                     </span>
                   </button>
                 );
               })}
             </div>
-
             {paymentMethod === 'cod' && delivering && ship.several && (
-              <p className="text-xs text-[#73847A]">Whoever is at each address pays the driver for the items delivered there.</p>
+              <p className="mt-3 text-[13px] text-muted">Whoever is at each address pays the driver for the items delivered there.</p>
             )}
+          </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div>
-                <label htmlFor="co-ref" className="block text-xs font-semibold text-[#102A1C] mb-1">
-                  Your PO / reference (optional)
-                </label>
-                <input
-                  id="co-ref"
-                  type="text"
-                  maxLength={60}
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6]"
-                />
-              </div>
-              <div>
-                <label htmlFor="co-notes" className="block text-xs font-semibold text-[#102A1C] mb-1">
-                  Order notes (optional)
-                </label>
-                <input
-                  id="co-notes"
-                  type="text"
-                  maxLength={500}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Morning delivery before 11:00 am"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D8E0D6]"
-                />
-              </div>
-            </div>
+          <section id="co-extras" className="bg-white rounded-[22px] p-5 shadow-[0_8px_24px_-6px_rgba(16,42,28,0.08)]" aria-label="Date, PO number or note">
+            <OrderExtras
+              values={extras}
+              errors={errors}
+              pickup={!delivering}
+              withReference
+              onChange={(patch) => {
+                setExtras((prev) => ({ ...prev, ...patch }));
+                setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in patch))));
+              }}
+            />
           </section>
         </div>
 
@@ -287,38 +227,26 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <h2 className="font-display text-lg font-bold text-[#102A1C]">Order Summary</h2>
 
           <div className="space-y-4 text-sm max-h-72 overflow-y-auto pr-1">
-            {(delivering && ship.several ? ship.stops : [null]).map((stop, at) => {
-              const fee = quote?.deliveries?.find((d) => d.destination === at)?.fee;
-              const here = shipped.map((item, i) => ({ item, line: quote?.lines[i] })).filter(({ item }) => stop === null || item.destination === at);
-              return (
-                <div key={stop?.key ?? 'all'} className="space-y-2">
-                  {stop && (
-                    <div className="flex items-baseline justify-between gap-3 text-xs">
-                      <h3 className="font-bold text-[#0B3E1D] truncate min-w-0">{at + 1}. {ship.describe(stop).title}</h3>
-                      <span className="text-[#73847A] shrink-0">
-                        {here.length === 0 ? 'No items yet' : fee === undefined ? '' : fee ? `Delivery ${formatCurrency(fee)}` : 'Free delivery'}
+            <ul className="space-y-2">
+              {lines.map((item) => {
+                // An item sent to several addresses is quoted once per address, at the same price.
+                const priced = shipped.flatMap((s, i) => (s.key === item.key && quote?.lines[i] ? [quote.lines[i]] : []));
+                return (
+                  <li key={item.key} className="flex justify-between gap-3">
+                    <span className="text-[#4F6356] min-w-0">
+                      <span className="block truncate text-[#102A1C] font-medium">{item.name}</span>
+                      <span className="text-xs tabular-nums">
+                        {item.quantity} × {item.detail}
+                        {priced.length ? ` @ ${formatCurrency(priced[0].unitPrice)}` : ''}
                       </span>
-                    </div>
-                  )}
-                  <ul className="space-y-2">
-                    {here.map(({ item, line }) => (
-                      <li key={item.key} className="flex justify-between gap-3">
-                        <span className="text-[#4F6356] min-w-0">
-                          <span className="block truncate text-[#102A1C] font-medium">{item.product?.name ?? 'Item'}</span>
-                          <span className="text-xs tabular-nums">
-                            {item.quantity} × {unitLabel(item.product, item.unit)}
-                            {line ? ` @ ${formatCurrency(line.unitPrice)}` : ''}
-                          </span>
-                        </span>
-                        <span className="font-semibold text-[#102A1C] tabular-nums shrink-0">
-                          {line ? formatCurrency(line.lineTotal) : '—'}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+                    </span>
+                    <span className="font-semibold text-[#102A1C] tabular-nums shrink-0">
+                      {priced.length ? formatCurrency(priced.reduce((sum, l) => sum + l.lineTotal, 0)) : '—'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
 
           <div className={`space-y-2 text-sm pt-3 border-t border-[#EFECE4] transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
@@ -335,7 +263,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </div>
             )}
             <div className="flex justify-between text-[#73847A]">
-              <span>Delivery</span>
+              <span>{delivering && ship.several ? `Delivery · ${ship.deliveries.length} addresses` : 'Delivery'}</span>
               <span className="font-semibold text-[#102A1C] tabular-nums">
                 {totals.shippingFee === 0 ? 'Free' : formatCurrency(totals.shippingFee)}
               </span>
@@ -365,8 +293,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
           <button
             type="submit"
-            disabled={items.length === 0 || !quote || Boolean(quote.refuse) || submitting || payments.length === 0}
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#3D7B1B] text-white text-sm font-semibold hover:bg-[#2E6113] shadow-md shadow-[#3D7B1B]/25 disabled:opacity-40 transition-colors min-h-[48px]"
+            disabled={blocked}
+            className="hidden w-full md:inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#3D7B1B] text-white text-sm font-semibold hover:bg-[#2E6113] shadow-md shadow-[#3D7B1B]/25 disabled:opacity-40 transition-colors min-h-[48px]"
           >
             <span>{submitting ? 'Placing order…' : 'Place Order'}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -374,6 +302,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <p className="text-[11px] text-center text-[#73847A]">
             Prices and stock are checked again when you place the order.
           </p>
+        </div>
+
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-line bg-white/95 px-4 pt-3 backdrop-blur pb-[max(env(safe-area-inset-bottom),12px)] md:hidden">
+          <div>
+            <p className="text-xs text-muted">Total</p>
+            <p className="text-lg font-bold text-ink tabular-nums">{formatCurrency(totals.grandTotal)}</p>
+          </div>
+          <button type="submit" disabled={blocked} className="min-h-12 flex-1 rounded-full bg-brand-700 px-5 text-[15px] font-semibold text-white transition hover:bg-brand-800 disabled:opacity-40">
+            {submitting ? 'Placing order…' : 'Place order'}
+          </button>
         </div>
       </form>
     </div>

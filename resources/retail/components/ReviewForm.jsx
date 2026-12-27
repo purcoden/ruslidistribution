@@ -3,7 +3,7 @@ import { Star } from 'lucide-react';
 import { api } from '../lib/api';
 import { useShop } from '../lib/shop';
 import { ProductImage } from './ProductImage';
-import { Sheet } from './Sheet';
+import { Sheet } from '../../shared/Sheet';
 import { Button, Field } from './ui';
 
 const WORDS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];

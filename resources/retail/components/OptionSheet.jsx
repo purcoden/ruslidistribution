@@ -5,7 +5,7 @@ import { href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { OptionPicker } from './OptionPicker';
 import { ProductImage } from './ProductImage';
-import { Sheet } from './Sheet';
+import { Sheet } from '../../shared/Sheet';
 import { Button, Price, Stepper } from './ui';
 
 /** Asks for the colour or size when a product with options is added from its card. */

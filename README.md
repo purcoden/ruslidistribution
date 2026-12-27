@@ -48,8 +48,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Daily low-stock and weekly expiry summaries in the notification bell.
 - Add to cart from every product card in the three web stores. Products with a colour or size ask for it in a small sheet
   first; ANA Food adds one carton and asks guests to sign in.
-- Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): at checkout each item, or part of its
-  quantity, goes to its own recipient (name, phone, email, address). Every address pays its own delivery fee (free delivery
+- Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): everything goes to one address, and
+  the customer moves items, or part of a quantity, to other recipients (name, phone, email, address). Every address pays its own delivery fee (free delivery
   is judged per address) and gets its own delivery note and invoice. Quantity prices still go by the whole order.
 - Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
   the server, stock held for open orders, approval when over the credit limit, on hold or priced below cost, and a

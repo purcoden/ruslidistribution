@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, Lock, MapPin, Store, Tag, Truck, X } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
-import { AddressFields, OrderDestinations, ShipTo } from '../components/ShipTo';
+import { OrderDestinations } from '../components/OrderDestinations';
 import { Button, EmptyState, Field, PageBar, PageTitle } from '../components/ui';
 import { api } from '../lib/api';
 import { optionText } from '../lib/catalog';
@@ -9,13 +9,10 @@ import { money } from '../lib/format';
 import { go } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
+import { AddressFields } from '../../shared/AddressFields';
+import { OrderExtras } from '../../shared/OrderExtras';
+import { DeliverTo } from '../../shared/ShipTo';
 import { useShipTo } from '../../shared/useShipTo';
-
-const tomorrow = () => {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-};
 
 export function CheckoutPage() {
   const { customer, cart, booted } = useShop();
@@ -43,12 +40,20 @@ function CheckoutForm({ onPlaced }) {
   const methods = shop?.deliveryMethods ?? [{ id: 'delivery', label: 'Delivery' }];
   const payments = customer.paymentMethods ?? [];
   const [delivery, setDelivery] = useState(methods[0]?.id ?? 'delivery');
-  const lines = useMemo(() => cart.map((line) => ({ ...line, key: line.variantId })), [cart]);
+  const lines = useMemo(
+    () =>
+      cart.map((line) => ({
+        ...line,
+        key: line.variantId,
+        name: line.product.name,
+        detail: optionText(line.variant.options),
+        image: <ProductImage src={line.product.images[0]} alt="" name={line.product.name} category={line.product.category} />,
+      })),
+    [cart]
+  );
   const ship = useShipTo(customer, lines);
   const [payment, setPayment] = useState(payments[0]?.id ?? '');
-  const [phone, setPhone] = useState(customer.phone ?? '');
-  const [date, setDate] = useState('');
-  const [notes, setNotes] = useState('');
+  const [extras, setExtras] = useState({ phone: customer.phone ?? '', date: '', notes: '', reference: '' });
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState('');
   const [quote, setQuote] = useState(null);
@@ -98,15 +103,21 @@ function CheckoutForm({ onPlaced }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote, shop]);
 
+  const fees = quoting ? undefined : ship.deliveries.map((_, i) => {
+    const fee = quote?.deliveries?.find((d) => d.destination === i)?.fee;
+    return fee === undefined ? undefined : shownFee(fee);
+  });
+
   const place = async () => {
+    const main = delivering ? ship.placeOf(ship.deliveries[0].place) : null;
+    const phone = extras.phone.trim() || main?.phone.trim() || '';
     const problems = {};
-    const wrongAddress = delivering ? ship.validate() : null;
-    if (wrongAddress) problems.address = ship.several ? 'Check the addresses above.' : 'Fill in the delivery address.';
+    if (delivering && !main) problems.address = true;
+    else if (!phone) problems.phone = 'Add a phone number so we can reach you.';
     if (!payment) problems.payment = 'Choose how you’ll pay.';
-    if (!phone.trim()) problems.phone = 'Add a phone number for delivery updates.';
     setErrors(problems);
     if (Object.keys(problems).length) {
-      document.getElementById(wrongAddress ? 'step-2' : 'step-1')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(problems.address ? 'delivery' : problems.phone ? 'extras' : 'payment')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -119,9 +130,9 @@ function CheckoutForm({ onPlaced }) {
           deliveryMethod: delivery,
           paymentMethod: payment,
           destinations: delivering ? ship.destinations() : null,
-          phone: phone.trim(),
-          deliveryDate: date || null,
-          notes: notes.trim() || null,
+          phone,
+          deliveryDate: extras.date || null,
+          notes: extras.notes.trim() || null,
         },
       });
       orderPlaced();
@@ -129,7 +140,8 @@ function CheckoutForm({ onPlaced }) {
       onPlaced(order);
       window.scrollTo({ top: 0 });
     } catch (error) {
-      setErrors(error.errors ?? {});
+      const { deliveryDate, ...rest } = error.errors ?? {};
+      setErrors({ ...rest, date: deliveryDate });
       ship.applyServerErrors(error.errors ?? {});
       notify({ kind: 'error', title: 'Couldn’t place your order', message: error.message });
     } finally {
@@ -144,82 +156,49 @@ function CheckoutForm({ onPlaced }) {
         <PageTitle title="Checkout" subtitle="Check your details and place your order." />
         <div className="mt-4 grid gap-5 md:mt-0 lg:grid-cols-[1fr_400px] lg:items-start">
           <div className="min-w-0 space-y-5">
-            <Card step="1" title="Delivery">
-              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Delivery method">
+            <Card id="delivery" title="Delivery" error={errors.destinations}>
+              <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-cream p-1" role="radiogroup" aria-label="Delivery method">
                 {methods.map((m) => {
                   const Icon = m.id === 'pickup' ? Store : Truck;
                   const active = delivery === m.id;
                   return (
-                    <button key={m.id} type="button" role="radio" aria-checked={active} onClick={() => setDelivery(m.id)} className={`flex items-center gap-3 rounded-2xl p-4 text-left ring-2 transition ${active ? 'bg-brand-50 ring-brand-600' : 'bg-white ring-line hover:ring-brand-200'}`}>
-                      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${active ? 'bg-brand-700 text-white' : 'bg-cream text-brand-700'}`}>
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <span>
-                        <span className="block font-semibold">{m.label}</span>
-                        <span className="block text-[13px] text-muted">{m.id === 'pickup' ? 'Free · we’ll tell you when it’s ready' : shop?.freeDeliveryOver ? `Free over ${money(shop.freeDeliveryOver)}` : shop?.deliveryFee ? money(shop.deliveryFee) : 'To your address'}</span>
-                      </span>
+                    <button key={m.id} type="button" role="radio" aria-checked={active} onClick={() => setDelivery(m.id)} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold transition ${active ? 'bg-white text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink'}`}>
+                      <Icon className="size-[18px] shrink-0" aria-hidden="true" /> {m.id === 'pickup' ? 'Pick up' : 'Deliver'}
                     </button>
                   );
                 })}
               </div>
-              {delivery === 'pickup' && shop?.address ? (
-                <p className="mt-3 flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-sm">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" /> Pick up from {shop.address}
+              {delivering ? (
+                <DeliverTo ship={ship} items={lines} money={money} fees={fees} freeOver={shop?.freeDeliveryOver ? money(shop.freeDeliveryOver) : null} missing={Boolean(errors.address)} />
+              ) : (
+                <p className="flex items-start gap-3 text-sm text-muted">
+                  <MapPin className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden="true" />
+                  <span><strong className="block text-[15px] text-ink">Free pick-up from our store</strong> {shop?.address ? `${shop.address}. ` : ''}We’ll tell you when it’s ready.</span>
                 </p>
-              ) : null}
+              )}
             </Card>
 
-            {delivering ? (
-              <Card step="2" title={ship.several ? 'Delivery addresses' : 'Delivery address'} error={(errors.address && Object.values(ship.errors).some((e) => Object.keys(e).length) ? errors.address : null) || errors.destinations}>
-                <ShipTo ship={ship} cart={lines} freeOver={shop?.freeDeliveryOver ? money(shop.freeDeliveryOver) : null} />
-              </Card>
-            ) : null}
-
-            <Card step={delivery === 'delivery' ? '3' : '2'} title="Contact and timing">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Your phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
-                <Field label={delivery === 'pickup' ? 'Preferred pick-up date' : 'Preferred delivery date'} type="date" min={tomorrow()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.deliveryDate} hint="Optional. We’ll confirm the day with you." />
-              </div>
-              <Field className="mt-4" label="Notes" textarea placeholder="Gate code, stairs, where to leave it…" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} error={errors.notes} />
-            </Card>
-
-            <Card step={delivery === 'delivery' ? '4' : '3'} title="Payment" error={errors.payment || errors.paymentMethod}>
-              <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
+            <Card id="payment" title="Payment" error={errors.payment || errors.paymentMethod}>
+              <div className="divide-y divide-line rounded-2xl ring-1 ring-line" role="radiogroup" aria-label="Payment method">
                 {payments.map((p) => (
-                  <button key={p.id} type="button" role="radio" aria-checked={payment === p.id} onClick={() => setPayment(p.id)} className={`flex items-center gap-3 rounded-2xl p-4 text-left font-semibold ring-2 transition ${payment === p.id ? 'bg-brand-50 ring-brand-600' : 'bg-white ring-line hover:ring-brand-200'}`}>
+                  <button key={p.id} type="button" role="radio" aria-checked={payment === p.id} onClick={() => setPayment(p.id)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold">
                     <span className={`grid size-5 shrink-0 place-items-center rounded-full ring-2 ${payment === p.id ? 'ring-brand-700' : 'ring-line'}`}>{payment === p.id ? <span className="size-2.5 rounded-full bg-brand-700" /> : null}</span>
                     {p.label}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[13px] text-muted">{payment === 'cod' && delivering && ship.several ? 'Cash on delivery: whoever is at each address pays the driver for the items delivered there.' : 'No card is charged online. We’ll confirm payment details with your order.'}</p>
+              <p className="mt-3 text-[13px] text-muted">{payment === 'cod' && delivering && ship.several ? 'Whoever is at each address pays the driver for the items delivered there.' : 'No card is charged online. We’ll confirm payment details with your order.'}</p>
+            </Card>
+
+            <Card id="extras">
+              <OrderExtras values={extras} errors={errors} pickup={!delivering} onChange={(patch) => { setExtras((prev) => ({ ...prev, ...patch })); setErrors((prev) => ({ ...prev, ...Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])) })); }} />
             </Card>
           </div>
 
           <aside className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6 lg:sticky lg:top-28" aria-labelledby="summary">
             <h2 id="summary" className="text-lg font-bold">Order Summary</h2>
             <div className="mt-4 max-h-80 space-y-4 overflow-y-auto pr-1">
-              {delivering && ship.several ? (
-                ship.stops.map((stop, i) => {
-                  const fee = quote?.deliveries?.find((d) => d.destination === i)?.fee;
-                  const here = ship.assigned.filter((p) => p.destination === i);
-                  return (
-                    <section key={stop.key} aria-label={`Address ${i + 1}`}>
-                      <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
-                        <h3 className="min-w-0 truncate font-semibold">{i + 1}. {ship.describe(stop).title}</h3>
-                        {here.length && fee !== undefined ? <span className="shrink-0 text-muted">{fee ? `Delivery ${money(shownFee(fee))}` : 'Free delivery'}</span> : null}
-                      </div>
-                      {here.length ? (
-                        <ul className="space-y-3">{here.map((p) => <SummaryLine key={p.line} line={lines.find((l) => l.key === p.line)} quantity={p.quantity} />)}</ul>
-                      ) : (
-                        <p className="text-[13px] text-muted">No items yet</p>
-                      )}
-                    </section>
-                  );
-                })
-              ) : (
-                <ul className="space-y-3">{lines.map((line) => <SummaryLine key={line.key} line={line} quantity={line.quantity} />)}</ul>
-              )}
+              <ul className="space-y-3">{lines.map((line) => <SummaryLine key={line.key} line={line} quantity={line.quantity} />)}</ul>
             </div>
 
             <form
@@ -248,7 +227,7 @@ function CheckoutForm({ onPlaced }) {
 
             <dl className={`mt-5 space-y-3 text-[15px] transition-opacity ${quoting ? 'opacity-50' : ''}`} aria-busy={quoting}>
               <Row label="Subtotal" value={totals ? money(totals.subtotal) : '—'} />
-              <Row label="Shipping" value={totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Free') : '—'} />
+              <Row label={delivering && ship.several ? `Shipping · ${ship.deliveries.length} addresses` : 'Shipping'} value={totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Free') : '—'} />
               {totals?.promoDiscountAmount ? <Row label="Discount" value={`− ${money(totals.promoDiscountAmount)}`} tone="text-red-600" /> : null}
               {totals && !shop?.pricesIncludeGst && totals.ppnAmount ? <Row label="GST" value={money(totals.ppnAmount)} /> : null}
               <div className="flex justify-between border-t border-line pt-4 text-lg">
@@ -311,13 +290,10 @@ function Row({ label, value, tone = '' }) {
   );
 }
 
-function Card({ step, title, error, children }) {
+function Card({ id, title, error, children }) {
   return (
-    <section className="min-w-0 rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6" aria-labelledby={`step-${step}`}>
-      <h2 id={`step-${step}`} className="mb-4 scroll-mt-24 flex items-center gap-3 text-[17px] font-bold">
-        <span className="grid size-7 place-items-center rounded-full bg-ink text-xs font-bold text-white">{step}</span>
-        {title}
-      </h2>
+    <section id={id} className="min-w-0 scroll-mt-24 rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6" aria-labelledby={title ? `${id}-title` : undefined}>
+      {title ? <h2 id={`${id}-title`} className="mb-4 text-lg font-bold">{title}</h2> : null}
       {children}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-red-600">
@@ -351,7 +327,7 @@ export function AddressForm({ onSaved, onCancel }) {
   return (
     <div className="mt-3 rounded-2xl bg-cream p-4">
       <Field className="mb-3" label="Label" placeholder="Home, Work, Mum’s place…" maxLength={40} value={values.label} onChange={(e) => setValues((v) => ({ ...v, label: e.target.value }))} error={errors.label} />
-      <AddressFields values={values} errors={errors} instructions={false} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
+      <AddressFields values={values} errors={errors} own onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
       <div className="mt-4 flex gap-2">
         <Button size="sm" onClick={save} loading={busy}>Save address</Button>
         {onCancel ? <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button> : null}

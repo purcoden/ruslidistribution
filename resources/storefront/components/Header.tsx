@@ -421,6 +421,8 @@ export const Header: React.FC<HeaderProps> = ({
       </header>
 
       {/* Mobile Floating Inset 5-Slot Green Bottom Tab Bar (Shown on ALL Pages) */}
+      {/* Checkout has its own bar with the total and Place Order. */}
+      {activeView === 'checkout' ? null : (
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-3 left-3 right-3 max-w-[430px] mx-auto z-40 rounded-[26px] bg-gradient-to-r from-[#0B3E1D] via-[#13562B] to-[#0B3E1D] text-white border border-[#2C7947]/70 h-[62px] px-2 grid grid-cols-5 items-center shadow-[0_14px_34px_-4px_rgba(9,45,21,0.58),0_4px_12px_-2px_rgba(0,0,0,0.28)]"
@@ -510,6 +512,7 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </button>
       </nav>
+      )}
     </>
   );
 };
