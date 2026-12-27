@@ -193,18 +193,20 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
         >
           <div className="md:col-span-6 space-y-3 sm:space-y-4 z-10">
             <p className="text-xs font-semibold text-[#0D6E48]">
-              Meet ANA Foods
+              {currentUser
+                ? [`Welcome back, ${currentUser.storeName}`, canSeePrices && (currentUser.tierLabel || getPriceModeLabel(customerTier))].filter(Boolean).join(' · ')
+                : 'Snacks, spices & pantry food'}
             </p>
             <h1
               className="font-display text-2xl sm:text-3xl lg:text-[2.45rem] font-bold text-[#0B3E1D] leading-tight"
               style={{ textWrap: 'balance' }}
             >
-              Good Food for Every Kitchen
+              Fill Your Shelves With Flavour
             </h1>
             <p className="text-xs sm:text-sm lg:text-[15px] text-[#32523F] max-w-xl leading-relaxed">
-              {canSeePrices && currentUser
-                ? `Snacks, spices and pantry food at your own trade prices. Signed in as ${currentUser.storeName} (${currentUser.tierLabel || getPriceModeLabel(customerTier)}).`
-                : 'Snacks, spices and pantry food for homes, shops and restaurants, by the pack or carton. Delivered from our NSW warehouse by Rusli Distributions Pty Ltd.'}
+              {canSeePrices
+                ? 'Top up your best sellers or try something new. Your own prices are already on every product.'
+                : 'Crunchy snacks to share, spices to cook with and pantry favourites to keep on hand. Grab a pack for home, or cartons for your shop, café or restaurant.'}
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
