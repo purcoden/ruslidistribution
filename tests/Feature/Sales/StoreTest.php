@@ -188,14 +188,14 @@ class StoreTest extends TestCase
         $this->postJson(route('store.api.quote'), $this->cart(2) + ['promoCode' => 'NOPE'])->assertOk()->assertJsonPath('promo.valid', false);
 
         $res = $this->postJson(route('store.api.checkout'), $this->cart(10, [
-            'deliveryMethod' => 'pickup', 'paymentMethod' => 'bank_transfer', 'promoCode' => 'SAVE5', 'reference' => 'PO-7',
+            'deliveryMethod' => 'pickup', 'paymentMethod' => 'pay_now', 'promoCode' => 'SAVE5', 'reference' => 'PO-7',
             'items' => [['productId' => $this->rice->id, 'unit' => 'pack', 'quantity' => 10, 'unitPrice' => 0.01]],
         ]))->assertOk();
 
         $order = SalesOrder::query()->firstOrFail();
         $this->assertSame('web', $order->channel);
         $this->assertSame('pickup', $order->delivery_method);
-        $this->assertSame('bank_transfer', $order->payment_method);
+        $this->assertSame('pay_now', $order->payment_method);
         $this->assertSame('SAVE5', $order->promo_code);
         $this->assertEquals(94.05, (float) $order->total);
         $this->assertSame(1, PromoCode::query()->value('used_count'));
@@ -211,10 +211,10 @@ class StoreTest extends TestCase
         $this->actingAs($account, 'customer');
         $address = CustomerAddress::query()->where('customer_id', $account->customer_id)->firstOrFail();
 
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod']))->assertJsonValidationErrors('destinations');
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'prepaid']))->assertJsonValidationErrors('destinations');
         $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'nope', 'destinations' => [['addressId' => $address->id]]]))->assertJsonValidationErrors('paymentMethod');
 
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod', 'destinations' => [
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'prepaid', 'destinations' => [
             ['recipient' => 'Kim', 'phone' => '0400 222 333', 'address' => '9 Other St', 'suburb' => 'Ryde', 'state' => 'NSW', 'postcode' => '2112']]]))->assertOk();
         $this->assertSame('Kim · 9 Other St, Ryde NSW 2112', SalesOrder::query()->value('delivery_address'));
     }
@@ -224,9 +224,9 @@ class StoreTest extends TestCase
         $a = $this->activeAccount();
         $b = $this->activeAccount('b@other.test', '53004085616');
         $this->actingAs($a, 'customer');
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'cod',
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'delivery', 'paymentMethod' => 'prepaid',
             'destinations' => [['addressId' => CustomerAddress::query()->where('customer_id', $b->customer_id)->value('id')]]]))->assertJsonValidationErrors('destinations.0.addressId');
-        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'pickup', 'paymentMethod' => 'cod']))->assertOk();
+        $this->postJson(route('store.api.checkout'), $this->cart(1, ['deliveryMethod' => 'pickup', 'paymentMethod' => 'prepaid']))->assertOk();
         $order = SalesOrder::query()->firstOrFail();
 
         $this->flushSession()->actingAs($b, 'customer');

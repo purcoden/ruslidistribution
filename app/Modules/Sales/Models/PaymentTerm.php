@@ -25,7 +25,7 @@ class PaymentTerm extends Model
     ];
 
     private const DEFAULTS = [
-        ['COD', 'prepaid', 0], ['7 days', 'days', 7], ['14 days', 'days', 14], ['30 days', 'days', 30], ['30 days EOM', 'eom', 30],
+        ['COD', 'prepaid', 0], ['0 days', 'days', 0], ['7 days', 'days', 7], ['14 days', 'days', 14], ['30 days', 'days', 30], ['30 days EOM', 'eom', 30],
     ];
 
     protected function casts(): array

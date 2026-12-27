@@ -330,6 +330,7 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/payment-terms/create', [PaymentTermController::class, 'create'])->name('payment-terms.create');
             Route::post('/payment-terms', [PaymentTermController::class, 'store'])->name('payment-terms.store');
             Route::put('/payment-terms/policy', [PaymentTermController::class, 'updatePolicy'])->name('payment-terms.policy');
+            Route::put('/payment-terms/web', [PaymentTermController::class, 'updateWebPayments'])->name('payment-terms.web');
             Route::get('/payment-terms/{paymentTerm}/edit', [PaymentTermController::class, 'edit'])->name('payment-terms.edit');
             Route::put('/payment-terms/{paymentTerm}', [PaymentTermController::class, 'update'])->name('payment-terms.update');
         });

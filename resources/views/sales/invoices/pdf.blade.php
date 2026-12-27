@@ -60,6 +60,9 @@
         <tr><td><strong>Amount owing</strong></td><td class="r"><strong>{{ Money::format(max(0, $invoice->balance())) }}</strong></td></tr>
     @endunless
 </table>
+@if (! $credit && $invoice->balance() > 0 && $company->bankDetails())
+<p style="margin-top:8mm"><strong>How to pay</strong><br>@foreach ($company->bankDetails() as $label => $value)<span class="muted">{{ $label }}</span> {{ $value }}<br>@endforeach<span class="muted">Reference</span> {{ $invoice->number }}</p>
+@endif
 @if ($invoice->notes)<p class="muted" style="margin-top:6mm">{{ $invoice->notes }}</p>@endif
 @if ($company->gst_registered && ! $credit)<p class="muted" style="margin-top:8mm;font-size:8pt">Total GST is included in the amounts above where shown. Please check the layout of this invoice with your accountant.</p>@endif
 </body>

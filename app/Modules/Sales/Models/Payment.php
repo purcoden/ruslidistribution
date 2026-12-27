@@ -35,6 +35,11 @@ class Payment extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(SalesOrder::class, 'sales_order_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

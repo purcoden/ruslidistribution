@@ -7,6 +7,7 @@ use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\PaymentTerm;
+use App\Modules\Sales\Support\SalesOrderService;
 use App\Support\ChangeSummary;
 use App\Support\CompanyContext;
 use App\Support\Enums\ActivityEvent;
@@ -32,6 +33,8 @@ class PaymentTermController extends Controller
             'customers' => CustomerProfile::query()->where('company_id', $companyId)->whereNotNull('payment_term_id')
                 ->selectRaw('payment_term_id, count(*) as total')->groupBy('payment_term_id')->pluck('total', 'payment_term_id'),
             'canUpdate' => $request->user()->can('pricing.update'),
+            'webChoices' => SalesOrderService::webPaymentChoices($this->context->current()),
+            'webMethods' => SalesOrderService::webPaymentMethods($this->context->current()),
         ]);
     }
 
@@ -113,6 +116,49 @@ class PaymentTermController extends Controller
         }
 
         return to_route('settings.payment-terms.index')->with('status', 'Credit policy saved.');
+    }
+
+    /**
+     * Which ways to pay the web store offers, and the account customers pay into.
+     */
+    public function updateWebPayments(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        $company = $this->context->current();
+        $request->merge([
+            'bank_bsb' => preg_replace('/^(\d{3})[\s-]?(\d{3})$/', '$1-$2', trim((string) $request->input('bank_bsb'))) ?: null,
+            'bank_account_number' => preg_replace('/[\s-]/', '', (string) $request->input('bank_account_number')) ?: null,
+        ]);
+        $data = $request->validate([
+            'web_payment_methods' => ['required', 'array'],
+            'web_payment_methods.*' => [Rule::in(array_keys(SalesOrderService::webPaymentChoices($company)))],
+            'bank_account_name' => ['nullable', 'required_with:bank_account_number', 'string', 'max:120'],
+            'bank_bsb' => ['nullable', 'required_with:bank_account_number', 'regex:/^\d{3}-\d{3}$/'],
+            'bank_account_number' => ['nullable', 'required_with:bank_bsb', 'digits_between:4,10'],
+            'payid' => ['nullable', 'string', 'max:120'],
+        ], [
+            'web_payment_methods.required' => 'Leave at least one way to pay on.',
+            'bank_bsb.regex' => 'A BSB has 6 digits, like 062-000.',
+            'bank_account_number.digits_between' => 'Use 4 to 10 digits.',
+            'required_with' => 'Fill in the account name, BSB and account number together.',
+        ]);
+        // Not every customer has credit, so "on account" alone would leave some with no way to pay.
+        if ($data['web_payment_methods'] === ['account']) {
+            throw ValidationException::withMessages(['web_payment_methods' => 'Leave one more way to pay on, for customers without a payment term.']);
+        }
+
+        $labels = fn ($v) => collect(is_string($v) ? json_decode($v, true) : $v)->map(fn ($k) => SalesOrderService::PAYMENT_METHODS[$k] ?? $k)->implode(', ') ?: 'standard';
+        $company->forceFill(['web_payment_methods' => array_values($data['web_payment_methods'])] + $data);
+        $changes = ChangeSummary::of($company, [
+            'web_payment_methods' => 'ways to pay', 'bank_account_name' => 'account name', 'bank_bsb' => 'BSB', 'bank_account_number' => 'account number', 'payid' => 'PayID',
+        ], ['web_payment_methods' => $labels]);
+        $company->save();
+
+        if ($changes) {
+            $this->logger->log(ActivityEvent::StoreSettingsSaved, "Changed how customers of {$company->name} pay: ".implode('; ', $changes).'.');
+        }
+
+        return to_route('settings.payment-terms.index')->with('status', 'Ways to pay saved.');
     }
 
     /**

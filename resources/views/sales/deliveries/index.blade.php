@@ -20,7 +20,7 @@
             <ul class="divide-y divide-line">
                 @foreach ($ready as $o)
                     <x-mobile-card :href="auth()->user()->can('deliveries.create') ? route('sales.orders.dispatch', $o) : route('sales.orders.show', $o)" :title="$o->customer?->name ?? 'Walk-in'" :subtitle="$o->number"
-                                   :status="$o->delivery_date ? 'Deliver '.$o->delivery_date->format('d/m') : null" :tone="$o->delivery_date && $o->delivery_date->isPast() && ! $o->delivery_date->isToday() ? 'danger' : 'neutral'" :meta="[$o->delivery_address]" />
+                                   :status="$o->awaitsPayment() ? 'Waiting for payment' : ($o->delivery_date ? 'Deliver '.$o->delivery_date->format('d/m') : null)" :tone="$o->awaitsPayment() ? 'warning' : ($o->delivery_date && $o->delivery_date->isPast() && ! $o->delivery_date->isToday() ? 'danger' : 'neutral')" :meta="[$o->delivery_address]" />
                 @endforeach
             </ul>
         @endif

@@ -25,7 +25,10 @@ use Illuminate\Validation\ValidationException;
 final class SalesOrderService
 {
     /** How a customer pays for a web order. "account" uses the customer's payment terms. */
-    public const PAYMENT_METHODS = ['account' => 'On account', 'bank_transfer' => 'Bank transfer', 'payid' => 'PayID', 'cod' => 'Cash on delivery'];
+    public const PAYMENT_METHODS = [
+        'account' => 'On account', 'pay_now' => 'Pay now (0 days)', 'prepaid' => 'Pay before delivery',
+        'bank_transfer' => 'Bank transfer', 'payid' => 'PayID', 'cod' => 'Cash on delivery',
+    ];
 
     public function __construct(
         private readonly CheckoutPricer $pricer,
@@ -43,7 +46,8 @@ final class SalesOrderService
     {
         $profile = $this->profile($company, $customer);
         $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, $options);
-        $check = CreditCheck::evaluate($profile, $company, $priced['total'], $exceptOrderId);
+        $payment = $options['payment_method'] ?? ($exceptOrderId ? SalesOrder::query()->whereKey($exceptOrderId)->value('payment_method') : null);
+        $check = CreditCheck::evaluate($profile, $company, $priced['total'], $exceptOrderId, $this->payFirst($payment, $profile));
 
         return $priced + [
             'credit' => CreditCheck::position($profile, $company, $exceptOrderId),
@@ -55,15 +59,53 @@ final class SalesOrderService
     }
 
     /**
-     * Payment methods this customer can choose on the web store, key => label.
+     * Ways to pay a company's web store can offer, key => label. The wholesale store (ANA Food) asks when the customer
+     * pays, the retail shops how.
+     *
+     * @return array<string, string>
+     */
+    public static function webPaymentChoices(Company $company): array
+    {
+        $keys = self::isWholesale($company) ? ['account', 'pay_now', 'prepaid', 'cod'] : ['account', 'bank_transfer', 'payid', 'cod'];
+
+        return array_intersect_key(self::PAYMENT_METHODS, array_flip($keys));
+    }
+
+    /**
+     * The ones staff switched on in Settings → Payment terms. Until they choose: everything, but no cash on delivery
+     * for wholesale.
+     *
+     * @return list<string>
+     */
+    public static function webPaymentMethods(Company $company): array
+    {
+        $choices = array_keys(self::webPaymentChoices($company));
+
+        return array_values(array_intersect($choices, $company->web_payment_methods ?? array_diff($choices, self::isWholesale($company) ? ['cod'] : [])));
+    }
+
+    private static function isWholesale(Company $company): bool
+    {
+        return $company->code === config('store.company');
+    }
+
+    /**
+     * Payment methods this customer can choose on the web store, key => label. The term staff gave the customer (or
+     * the company default) decides: days or end of month opens "on account" with that term, and a customer who must pay
+     * before delivery gets no later option where the store offers that one.
      *
      * @return array<string, string>
      */
     public function paymentMethods(Company $company, Customer $customer): array
     {
         $term = $this->term($this->profile($company, $customer));
-        $methods = self::PAYMENT_METHODS;
-        if ($term && $term->type !== 'prepaid') {
+        $methods = array_intersect_key(self::PAYMENT_METHODS, array_flip(self::webPaymentMethods($company)));
+        if ($term?->type === 'prepaid' && isset($methods['prepaid'])) {
+            return ['prepaid' => $methods['prepaid']];
+        }
+
+        $sameAsPayNow = isset($methods['pay_now']) && $term?->type === 'days' && $term->days === 0;
+        if (isset($methods['account']) && $term && $term->type !== 'prepaid' && ! $sameAsPayNow) {
             $methods['account'] = "On account ({$term->name})";
         } else {
             unset($methods['account']);
@@ -104,21 +146,22 @@ final class SalesOrderService
             if ($priced['promo'] && ! $priced['promo']['valid']) {
                 throw ValidationException::withMessages(['promo_code' => $priced['promo']['error']]);
             }
-            $check = CreditCheck::evaluate($profile, $company, $priced['total'], $order?->id);
+            $payment = $data['payment_method'] ?? $order?->payment_method;
+            $payFirst = $this->payFirst($payment, $profile);
+            $check = CreditCheck::evaluate($profile, $company, $priced['total'], $order?->id, $payFirst);
 
             if ($check['refuse']) {
                 throw ValidationException::withMessages(['customer_id' => $check['refuse']]);
             }
 
-            $payment = $data['payment_method'] ?? $order?->payment_method;
-            if ($payment !== null && ! array_key_exists($payment, $this->paymentMethods($company, $customer))) {
+            if ($payment !== null && $payment !== $order?->payment_method && ! array_key_exists($payment, $this->paymentMethods($company, $customer))) {
                 throw ValidationException::withMessages(['payment_method' => 'Choose one of the payment methods offered.']);
             }
 
             $reasons = array_merge($check['approval'], $priced['below_cost']);
             $selfApproved = $reasons !== [] && $user?->can('orders.approve');
             $needsApproval = $reasons !== [] && ! $selfApproved;
-            // Paying by transfer, PayID or on delivery means the invoice is due straight away.
+            // Only "on account" uses the customer's term. Every other way to pay means the invoice is due straight away.
             $term = $payment === null || $payment === 'account' ? $this->term($profile) : null;
 
             $destinations = $priced['delivery_method'] === 'delivery' ? array_values($data['destinations'] ?? []) : [];
@@ -134,7 +177,7 @@ final class SalesOrderService
                 'customer_reference' => $data['customer_reference'] ?: null,
                 'notes' => $data['notes'] ?: null,
                 'payment_term_id' => $term?->id, 'payment_term_name' => $term?->name ?? ($payment ? self::PAYMENT_METHODS[$payment] : null),
-                'payment_method' => $payment,
+                'payment_method' => $payment, 'pay_first' => $payFirst,
                 'delivery_method' => $priced['delivery_method'],
                 'delivery_fee' => $priced['delivery_fee'], 'delivery_gst' => $priced['delivery_gst'],
                 'promo_code' => $priced['promo']['code'] ?? ($priced['discount_percent'] > 0 ? $order?->promo_code : null),
@@ -251,6 +294,12 @@ final class SalesOrderService
     {
         return CustomerProfile::query()->where('company_id', $company->id)->where('customer_id', $customer->id)->first()
             ?? throw ValidationException::withMessages(['customer_id' => "{$customer->name} isn't a customer of {$company->name}."]);
+    }
+
+    /** Whether the goods wait for the money: chosen at checkout, or the customer's own term says so. */
+    private function payFirst(?string $payment, CustomerProfile $profile): bool
+    {
+        return $payment === 'prepaid' || (in_array($payment, [null, 'account'], true) && $this->term($profile)?->type === 'prepaid');
     }
 
     private function term(CustomerProfile $profile): ?PaymentTerm

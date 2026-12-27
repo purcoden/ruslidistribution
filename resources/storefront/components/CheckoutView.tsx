@@ -37,7 +37,9 @@ interface CheckoutViewProps {
 }
 
 const PAYMENT_HINTS: Record<string, string> = {
-  account: 'Pay later on your agreed account terms',
+  account: 'We invoice you when the goods leave, due on your agreed term.',
+  pay_now: 'Transfer the total as soon as you order. We show the account details next.',
+  prepaid: 'We hold your order and send it once your payment arrives.',
   bank_transfer: 'EFT to our business account; details on the invoice',
   payid: 'Instant transfer with PayID; details on the invoice',
   cod: 'Pay when the stock arrives',
@@ -90,6 +92,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const { quote, error: quoteError, loading } = useQuote('/quote', quoted, {
     promoCode: promoCode || null,
     deliveryMethod,
+    paymentMethod,
   });
   const totals = quote?.totals ?? EMPTY_TOTALS;
   const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
@@ -184,7 +187,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     </span>
                     <span>
                       <span className="block text-[15px] font-semibold text-ink">{opt.label}</span>
-                      {on && PAYMENT_HINTS[opt.id] && <span className="block text-[13px] text-muted">{PAYMENT_HINTS[opt.id]}</span>}
+                      {PAYMENT_HINTS[opt.id] && <span className="block text-[13px] text-muted">{PAYMENT_HINTS[opt.id]}</span>}
                     </span>
                   </button>
                 );

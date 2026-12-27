@@ -43,7 +43,14 @@ trait SeedsShopCatalog
 
     protected function refreshPhotos(Product $product, string $photo): bool
     {
-        $files = $this->photos($photo);
+        return $this->replacePhotos($product, $this->photos($photo));
+    }
+
+    /**
+     * @param  list<UploadedFile>  $files  the main photo first
+     */
+    protected function replacePhotos(Product $product, array $files): bool
+    {
         if (! $files) {
             return false;
         }

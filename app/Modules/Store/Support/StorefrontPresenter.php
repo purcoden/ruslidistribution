@@ -303,6 +303,10 @@ final class StorefrontPresenter
         $invoice = $invoices->first();
         $paid = $invoices->sum(fn ($i) => (float) $i->amount_paid + (float) $i->amount_credited);
         $billed = $invoices->sum(fn ($i) => (float) $i->total);
+        // Paid with the order: what is still to come, and where to send it.
+        $upfront = $order->isOpen() && in_array($order->payment_method, ['pay_now', 'prepaid'], true);
+        $toPay = $upfront ? $order->outstanding() : 0.0;
+        $paidAhead = $upfront && $toPay <= 0.004;
 
         return [
             'id' => (string) $order->id,
@@ -310,7 +314,11 @@ final class StorefrontPresenter
             'invoiceNumber' => $invoice?->number ?? $order->number,
             'source' => $order->channel === 'pos' ? 'pos' : 'online',
             'status' => self::status($order),
-            'paymentStatus' => $invoices->isEmpty() ? 'not_invoiced' : ($billed - $paid <= 0.004 ? 'paid' : ($invoices->contains(fn ($i) => $i->isOverdue()) ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'))),
+            'paymentStatus' => $paidAhead ? 'paid' : ($invoices->isEmpty() ? ($upfront ? 'awaiting' : 'not_invoiced') : ($billed - $paid <= 0.004 ? 'paid' : ($invoices->contains(fn ($i) => $i->isOverdue()) ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid')))),
+            'payment' => $toPay > 0.004 ? [
+                'amount' => $toPay, 'first' => (bool) $order->pay_first,
+                'details' => collect(app(CompanyContext::class)->current()->bankDetails())->map(fn ($value, $label) => ['label' => $label, 'value' => $value])->values()->all(),
+            ] : null,
             'partnerId' => $order->customer_id ? (string) $order->customer_id : 'walk-in',
             'storeName' => $order->customer?->name ?? 'Walk-in customer',
             'customerPhone' => (string) $order->customer?->phone,

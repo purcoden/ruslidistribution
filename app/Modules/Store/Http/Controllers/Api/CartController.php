@@ -30,10 +30,11 @@ class CartController extends Controller
         $data = $request->validate(CartLines::rules() + [
             'promoCode' => ['nullable', 'string', 'max:30'],
             'deliveryMethod' => ['nullable', Rule::in(array_keys(CheckoutPricer::DELIVERY_METHODS))],
+            'paymentMethod' => ['nullable', Rule::in(array_keys(SalesOrderService::PAYMENT_METHODS))],
         ]);
         $lines = CartLines::toOrderLines($this->context->id(), $data['items']);
         $preview = $this->orders->preview($this->context->current(), $profile->customer, $lines, null, [
-            'promo_code' => $data['promoCode'] ?? null, 'delivery_method' => $data['deliveryMethod'] ?? 'delivery',
+            'promo_code' => $data['promoCode'] ?? null, 'delivery_method' => $data['deliveryMethod'] ?? 'delivery', 'payment_method' => $data['paymentMethod'] ?? null,
         ]);
 
         return response()->json(CartLines::totals($preview, $data['items']) + [

@@ -35,7 +35,7 @@ class SalesOrder extends Model
     {
         return [
             'order_date' => 'date', 'delivery_date' => 'date', 'decided_at' => 'datetime', 'cancelled_at' => 'datetime',
-            'subtotal' => 'decimal:2', 'gst' => 'decimal:2', 'total' => 'decimal:2',
+            'pay_first' => 'boolean', 'subtotal' => 'decimal:2', 'gst' => 'decimal:2', 'total' => 'decimal:2',
         ];
     }
 
@@ -53,6 +53,17 @@ class SalesOrder extends Model
     public function deliveryNotes(): HasMany
     {
         return $this->hasMany(DeliveryNote::class);
+    }
+
+    /** Money received for this order itself, before or besides its invoices. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->where('type', 'invoice');
     }
 
     public function customer(): BelongsTo
@@ -84,6 +95,24 @@ class SalesOrder extends Model
             'rejected', 'cancelled' => 'danger',
             default => 'neutral',
         };
+    }
+
+    /**
+     * What is still to be paid: the order total less payments for the order and what its invoices already got.
+     */
+    public function outstanding(): float
+    {
+        $this->loadMissing(['payments.allocations', 'invoices']);
+        $ahead = $this->payments->sum(fn (Payment $p) => $p->unallocated());
+        $settled = $this->invoices->sum(fn (Invoice $i) => (float) $i->amount_paid + (float) $i->amount_credited);
+
+        return max(0.0, round((float) $this->total - $ahead - $settled, 2));
+    }
+
+    /** Goods may not leave yet: the order is paid before delivery and the money isn't in. */
+    public function awaitsPayment(): bool
+    {
+        return $this->pay_first && $this->isOpen() && $this->outstanding() > 0.004;
     }
 
     public function isOpen(): bool

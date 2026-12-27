@@ -69,7 +69,7 @@ class MultiAddressTest extends TestCase
 
     private function checkout(array $items, array $destinations): array
     {
-        return ['items' => $items, 'destinations' => $destinations, 'deliveryMethod' => 'delivery', 'paymentMethod' => 'bank_transfer', 'phone' => '0400 111 222'];
+        return ['items' => $items, 'destinations' => $destinations, 'deliveryMethod' => 'delivery', 'paymentMethod' => $this->a->company->code === 'FOOD' ? 'pay_now' : 'bank_transfer', 'phone' => '0400 111 222'];
     }
 
     private function home(CustomerAccount $account): array
