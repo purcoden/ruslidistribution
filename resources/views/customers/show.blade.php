@@ -145,6 +145,37 @@
             @endcan
         </section>
     @endif
+    @if ($referrals)
+        <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="referrals-title">
+            <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <h2 id="referrals-title" class="font-semibold">Referrals</h2>
+                <p class="text-sm text-muted">Their code <strong class="font-mono text-ink">{{ $profile->referral_code }}</strong></p>
+            </div>
+            <dl class="flex flex-wrap gap-x-8 gap-y-4 p-5 text-sm">
+                <div><dt class="text-xs text-muted">Referred by</dt><dd class="font-medium">@if ($referrals['by'])<a href="{{ route('customers.show', $referrals['by']->customer_id) }}" class="hover:underline">{{ $referrals['by']->customer->name }}</a>@else Nobody @endif</dd></div>
+                @foreach ($referrals['levels'] as $level)
+                    <div><dt class="text-xs text-muted">Level {{ $level['level'] }}</dt><dd class="font-medium tabular-nums">{{ $level['people'] }} {{ Str::plural('person', $level['people']) }} · {{ number_format($level['points']) }} points</dd></div>
+                @endforeach
+            </dl>
+            @if ($referrals['friends']->isNotEmpty())
+                <ul class="divide-y divide-line border-t border-line text-sm" aria-label="People they referred">
+                    @foreach ($referrals['friends'] as $friend)
+                        <li class="flex items-center justify-between gap-4 px-5 py-3">
+                            <a href="{{ route('customers.show', $friend->customer_id) }}" class="min-w-0 truncate font-medium hover:underline">{{ $friend->customer->name }}</a>
+                            <span class="shrink-0 text-muted">{{ $friend->bought ? 'Has bought' : 'Not bought yet' }}@if ($friend->referred_at) · {{ $friend->referred_at->format('j M Y') }}@endif</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @can('pricing.update')
+                <form method="POST" action="{{ route('customers.referrer.update', $customer) }}" class="grid items-start gap-4 border-t border-line p-5 sm:grid-cols-[1fr_auto]" data-no-confirm data-loading-text="Saving…" data-error-title="Check the code">
+                    @csrf @method('PUT')
+                    <x-field name="referrer" label="Referred by" maxlength="30" :value="$referrals['by']?->code" placeholder="Customer or referral code, e.g. C00012" hint="Counts for invoices from now on. Empty: nobody." />
+                    <button class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas sm:mt-[26px]">Save</button>
+                </form>
+            @endcan
+        </section>
+    @endif
     <p class="text-xs text-muted">Orders and invoices for this customer appear here from the sales stage.</p>
 </div>
 @endsection

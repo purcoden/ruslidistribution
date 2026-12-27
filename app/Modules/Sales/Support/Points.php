@@ -74,33 +74,37 @@ final class Points
         return self::enabled($company) ? self::forAmount($goods, (float) $company->points_earn) : 0;
     }
 
-    private static function forAmount(float $goods, float $rate): int
+    public static function forAmount(float $goods, float $rate): int
     {
         return (int) floor(round(max(0, $goods) * $rate, 4));
     }
 
     /**
-     * Makes the ledger say what an invoice earned: nothing until it is paid in full, less when goods are credited. Call
-     * after every payment and credit note. Goods count at what was paid for them; the delivery fee doesn't.
+     * Makes the ledger say what an invoice earned the buyer and whoever referred them: nothing until it is paid in full,
+     * less when goods are credited. Call after every payment and credit note. Goods count at what was paid for them; the
+     * delivery fee doesn't.
      */
     public static function settleEarned(Invoice $invoice): void
     {
         $rate = (float) $invoice->points_earn;
-        if ($rate <= 0 || ! $invoice->customer_id || $invoice->isCreditNote()) {
-            return;
-        }
-        // A guest has no account to use points from.
-        $profile = CustomerProfile::query()->where('company_id', $invoice->company_id)->where('customer_id', $invoice->customer_id)
-            ->whereHas('customer', fn ($q) => $q->whereNull('guest_email'))->first();
-        if (! $profile) {
+        if (($rate <= 0 && ! $invoice->referral_shares) || ! $invoice->customer_id || $invoice->isCreditNote()) {
             return;
         }
 
         $column = Company::query()->whereKey($invoice->company_id)->value('prices_include_gst') ? 'total' : 'net';
         $goods = (float) $invoice->lines()->whereNotNull('variant_id')->sum($column)
             - (float) InvoiceLine::query()->whereNotNull('variant_id')->whereIn('invoice_id', $invoice->creditNotes()->select('id'))->sum($column);
-        $due = $invoice->balance() <= 0.004 ? self::forAmount($goods, $rate) : 0;
-        $given = (int) PointEntry::query()->where('invoice_id', $invoice->id)->sum('points');
+        $goods = $invoice->balance() <= 0.004 ? $goods : 0.0;
+        Referrals::settle($invoice, $goods);
+
+        // A guest has no account to use points from.
+        $profile = $rate > 0 ? CustomerProfile::query()->where('company_id', $invoice->company_id)->where('customer_id', $invoice->customer_id)
+            ->whereHas('customer', fn ($q) => $q->whereNull('guest_email'))->first() : null;
+        if (! $profile) {
+            return;
+        }
+        $due = self::forAmount($goods, $rate);
+        $given = (int) PointEntry::query()->where('invoice_id', $invoice->id)->where('customer_profile_id', $profile->id)->sum('points');
         if ($due !== $given) {
             PointEntry::query()->create(['customer_profile_id' => $profile->id, 'sales_order_id' => $invoice->sales_order_id, 'invoice_id' => $invoice->id,
                 'kind' => $due > $given ? 'earned' : 'unearned', 'points' => $due - $given]);

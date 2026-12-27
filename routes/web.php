@@ -15,6 +15,7 @@ use App\Modules\Catalog\Http\Controllers\ProductController;
 use App\Modules\Customers\Http\Controllers\CustomerAccountController;
 use App\Modules\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Customers\Http\Controllers\CustomerController;
+use App\Modules\Customers\Http\Controllers\CustomerReferralController;
 use App\Modules\Imports\Http\Controllers\ImportController;
 use App\Modules\Inventory\Http\Controllers\AdjustmentController;
 use App\Modules\Inventory\Http\Controllers\CountController;
@@ -216,6 +217,8 @@ Route::prefix('admin-panel')->group(function () {
         Route::get('/customers/accounts', [CustomerAccountController::class, 'index'])->name('customers.accounts.index');
         Route::post('/customers/accounts/{account}/approve', [CustomerAccountController::class, 'approve'])->name('customers.accounts.approve');
         Route::post('/customers/accounts/{account}/disable', [CustomerAccountController::class, 'disable'])->name('customers.accounts.disable');
+        Route::get('/customers/referrals', [CustomerReferralController::class, 'index'])->name('customers.referrals.index');
+        Route::put('/customers/{customer}/referrer', [CustomerReferralController::class, 'update'])->name('customers.referrer.update');
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
         Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->middleware('throttle:60,1')->name('customers.lookup');
         Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
@@ -317,6 +320,7 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/store', [StoreSettingsController::class, 'edit'])->name('store');
             Route::put('/store', [StoreSettingsController::class, 'update'])->name('store.update');
             Route::put('/store/points', [StoreSettingsController::class, 'updatePoints'])->name('store.points');
+            Route::put('/store/referrals', [StoreSettingsController::class, 'updateReferrals'])->name('store.referrals');
             Route::prefix('emails')->controller(EmailSettingsController::class)->group(function () {
                 Route::get('/', 'edit')->name('emails');
                 Route::put('/', 'update')->name('emails.update');

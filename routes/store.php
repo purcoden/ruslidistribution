@@ -4,6 +4,7 @@ use App\Modules\Store\Http\Controllers\Api\AccountController;
 use App\Modules\Store\Http\Controllers\Api\AuthController;
 use App\Modules\Store\Http\Controllers\Api\CartController;
 use App\Modules\Store\Http\Controllers\Api\EnquiryController;
+use App\Modules\Store\Http\Controllers\Api\ReferralController;
 use App\Modules\Store\Http\Controllers\Api\SessionController;
 use App\Modules\Store\Http\Controllers\Api\StaffController;
 use App\Modules\Store\Http\Controllers\StorefrontController;
@@ -38,6 +39,7 @@ Route::prefix($path)->name('store.')->middleware(['web', 'store.company'])->grou
             Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,10,account-password-')->name('account.password');
             Route::post('/account/addresses', [AccountController::class, 'addAddress'])->middleware('throttle:20,10,account-addresses-')->name('account.addresses');
             Route::put('/account/addresses/{address}/default', [AccountController::class, 'defaultAddress'])->middleware('throttle:30,10,account-addresses-default-')->whereNumber('address')->name('account.addresses.default');
+            Route::get('/account/referrals', ReferralController::class)->name('account.referrals');
             Route::get('/favorites', [AccountController::class, 'favorites'])->name('favorites');
             Route::post('/favorites', [AccountController::class, 'toggleFavorite'])->middleware('throttle:120,1,favorites-toggle-')->name('favorites.toggle');
             Route::get('/orders', [AccountController::class, 'orders'])->name('orders');

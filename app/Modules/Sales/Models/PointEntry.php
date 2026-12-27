@@ -11,13 +11,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PointEntry extends Model
 {
-    public const KINDS = ['signup' => 'Welcome points', 'earned' => 'From an order', 'unearned' => 'Goods returned', 'redeemed' => 'Used on an order', 'returned' => 'Given back', 'adjusted' => 'Changed by our team'];
+    public const KINDS = ['signup' => 'Welcome points', 'earned' => 'From an order', 'unearned' => 'Goods returned', 'redeemed' => 'Used on an order', 'returned' => 'Given back', 'adjusted' => 'Changed by our team',
+        'referral' => 'A friend’s order', 'unreferral' => 'A friend returned goods'];
 
     protected $guarded = [];
 
     protected function casts(): array
     {
         return ['points' => 'integer'];
+    }
+
+    /** Someone else's order: this customer may know the points, not the order. */
+    public function isReferral(): bool
+    {
+        return $this->level !== null;
     }
 
     public function order(): BelongsTo
@@ -32,6 +39,6 @@ class PointEntry extends Model
 
     public function label(): string
     {
-        return self::KINDS[$this->kind] ?? $this->kind;
+        return (self::KINDS[$this->kind] ?? $this->kind).($this->level > 1 ? ", level {$this->level}" : '');
     }
 }

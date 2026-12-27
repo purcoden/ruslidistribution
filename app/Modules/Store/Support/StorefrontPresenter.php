@@ -260,7 +260,7 @@ final class StorefrontPresenter
         return [
             'balance' => $balance, 'worth' => Points::worth($company, $balance),
             'history' => $profile->pointEntries()->with('order:id,number')->limit(50)->get()->map(fn ($e) => [
-                'id' => $e->id, 'points' => $e->points, 'label' => $e->label(), 'order' => $e->order?->number, 'date' => $e->created_at->toDateString(),
+                'id' => $e->id, 'points' => $e->points, 'label' => $e->label(), 'order' => $e->isReferral() ? null : $e->order?->number, 'date' => $e->created_at->toDateString(),
             ])->all(),
         ];
     }

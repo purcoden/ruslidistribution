@@ -18,6 +18,9 @@
                 Web logins
                 @if ($pendingLogins)<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ $pendingLogins }} to approve</span>@endif
             </a>
+            @can('pricing.view')
+                <a href="{{ route('customers.referrals.index') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Referrals</a>
+            @endcan
         @if ($canCreate)
             @can('imports.create')
                 <a href="{{ route('imports.show', 'customers') }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Import</a>

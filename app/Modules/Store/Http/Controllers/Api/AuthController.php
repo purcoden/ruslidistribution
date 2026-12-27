@@ -9,6 +9,7 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Models\CustomerProfile;
 use App\Modules\Sales\Support\Points;
+use App\Modules\Sales\Support\Referrals;
 use App\Modules\Sales\Support\Tiers;
 use App\Modules\Store\Support\GuestCustomer;
 use App\Modules\Store\Support\Shop;
@@ -91,6 +92,7 @@ class AuthController extends Controller
             'postcode' => ['required', 'digits:4'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
             'news' => ['nullable', 'boolean'],
+            'referral' => ['nullable', 'string', 'max:20'],
         ], [], ['storeName' => 'business name', 'abn' => 'ABN']);
         $email = mb_strtolower($data['email']);
         $abn = filled($data['abn'] ?? null) ? Abn::normalise($data['abn']) : null;
@@ -102,10 +104,15 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'We already have these details on file. Please contact us to get your login set up.']);
         }
 
-        $points = DB::transaction(function () use ($data, $email, $abn, $company) {
+        $referrer = Referrals::referrer($company, $data['referral'] ?? null, $data['phone']);
+
+        $points = DB::transaction(function () use ($data, $email, $abn, $company, $referrer) {
             $customer = Customer::query()->create(['type' => 'business', 'name' => $data['storeName'], 'contact_name' => $data['name'], 'abn' => $abn, 'email' => $email, 'phone' => $data['phone']]);
             // New trade customers start on hold: their first orders wait for a person to approve them.
             $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'hold', 'price_level_id' => Tiers::startingId($company), 'notes' => 'Registered on the web store.']);
+            if ($referrer) {
+                Referrals::place($profile, $referrer);
+            }
             $customer->addresses()->create([
                 'company_id' => $company->id, 'label' => 'Delivery', 'recipient' => $data['storeName'], 'phone' => $data['phone'], 'address_line' => $data['address'],
                 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => true,
@@ -138,6 +145,7 @@ class AuthController extends Controller
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
             'news' => ['nullable', 'boolean'],
+            'referral' => ['nullable', 'string', 'max:20'],
         ]);
         $email = mb_strtolower($data['email']);
 
@@ -149,7 +157,9 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'We already have this email on file. Please contact us and we’ll set up your login.']);
         }
 
-        [$account, $points] = DB::transaction(function () use ($request, $data, $email, $company) {
+        $referrer = Referrals::referrer($company, $data['referral'] ?? null, $data['phone']);
+
+        [$account, $points] = DB::transaction(function () use ($request, $data, $email, $company, $referrer) {
             $details = ['type' => 'individual', 'name' => $data['name'], 'contact_name' => $data['name'], 'email' => $email, 'phone' => $data['phone']];
             // What they just ordered as a guest in this browser moves into the account. Older guest orders don't: nothing proves whose they are.
             if ($customer = GuestCustomer::fromSession($request, $company, $email)) {
@@ -158,6 +168,9 @@ class AuthController extends Controller
                 $customer = Customer::query()->create($details);
             }
             $profile = $customer->profiles()->firstWhere('company_id', $company->id) ?? $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
+            if ($referrer) {
+                Referrals::place($profile, $referrer);
+            }
             $account = CustomerAccount::query()->create(['company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email, 'password' => $data['password']]);
             $account->forceFill(['status' => 'active', 'decided_at' => now()])->save();
             $account->setNews((bool) ($data['news'] ?? false), 'register');

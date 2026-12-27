@@ -70,6 +70,13 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   Customers see their balance and history under My Account → My points.
   Purchases earn points too when "Points per $1 of goods" is above 0. They arrive once the invoice is paid in full, at the rate of the
   day it was made, and a credit note takes its share back.
+- **Referrals** (Settings → Web store → Referrals, off in every shop until you turn them on): each customer has a code and a link under
+  My Account → Refer friends. When someone who joined with it buys, the referrer gets points once the invoice is paid in full, for every
+  purchase, online, by phone or at the till. Set points per $1 for up to 5 levels: level 2 is the person who referred the referrer, and so on.
+  Joining is free and signing people up earns nothing. Returned goods take the points back. Rates and referrers are fixed on the invoice when it
+  is raised, and points round down per invoice. Customers → Referrals lists who brings in the most; the customer page shows their network and
+  lets staff change the referrer. Referral rewards and multi-level plans are regulated in Australia: get legal advice before turning this on.
+  To try it: `php artisan demo:referrals you@example.com` puts five demo friends under your web store account and lets them buy (local only).
 - Promotions (Settings → Promotions): buy some and get some free or cheaper, a percentage off, or a fixed price for a number (3 for $10),
   for chosen products, categories or everything, with dates and a limit per order. They apply by themselves in the three web stores, on sales
   orders and at the counter. An item gets one promotion, the best for the customer, and a promo code then skips it. Customers put the free

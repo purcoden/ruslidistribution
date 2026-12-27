@@ -3,6 +3,7 @@
 namespace App\Modules\Customers\Models;
 
 use App\Modules\Organization\Models\Company;
+use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\PaymentTerm;
 use App\Modules\Sales\Models\PointEntry;
 use App\Modules\Sales\Models\PriceLevel;
@@ -22,7 +23,22 @@ class CustomerProfile extends Model
 
     protected function casts(): array
     {
-        return ['credit_limit' => 'decimal:2', 'level_locked' => 'boolean'];
+        return ['credit_limit' => 'decimal:2', 'level_locked' => 'boolean', 'referred_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(fn (self $profile) => $profile->referral_code ??= self::newReferralCode());
+    }
+
+    /** Seven characters without look-alikes (0/O, 1/I/L), as people read codes out to each other. */
+    private static function newReferralCode(): string
+    {
+        do {
+            $code = implode('', array_map(fn () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[random_int(0, 30)], range(1, 7)));
+        } while (self::query()->where('referral_code', $code)->exists());
+
+        return $code;
     }
 
     public function statusTone(): string
@@ -57,6 +73,24 @@ class CustomerProfile extends Model
     public function pointEntries(): HasMany
     {
         return $this->hasMany(PointEntry::class)->latest('id');
+    }
+
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by_id');
+    }
+
+    /** People they brought in themselves. */
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(self::class, 'referred_by_id');
+    }
+
+    /** For whereHas and withExists only: it compares with the outer query. */
+    public function paidInvoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class, 'customer_id', 'customer_id')->whereColumn('invoices.company_id', 'customer_profiles.company_id')
+            ->where('type', 'invoice')->where('total', '>', 0)->whereRaw('amount_paid + amount_credited >= total');
     }
 
     public function customer(): BelongsTo

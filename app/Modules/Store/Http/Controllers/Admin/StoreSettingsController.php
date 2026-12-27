@@ -9,7 +9,9 @@ use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\DeliveryRules;
 use App\Modules\Sales\Support\Distance;
 use App\Modules\Sales\Support\OrderProgress;
+use App\Modules\Sales\Support\Points;
 use App\Modules\Sales\Support\PriceRule;
+use App\Modules\Sales\Support\Referrals;
 use App\Modules\Store\Support\Shop;
 use App\Support\ChangeSummary;
 use App\Support\CompanyContext;
@@ -18,6 +20,7 @@ use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -90,6 +93,38 @@ class StoreSettingsController extends Controller
         ], ['points_earn' => fn ($v) => (string) (float) $v, 'points_per_dollar' => fn ($v) => $v ? (string) $v : 'off', 'points_max_percent' => fn ($v) => $v.'%']);
 
         return to_route('settings.store')->with('status', 'Points settings saved.');
+    }
+
+    /** Points for bringing in customers: on or off, and points per $1 for each level. */
+    public function updateReferrals(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        $company = $this->context->current();
+        $fields = array_map(fn (int $level) => "level_{$level}", range(1, Referrals::MAX_LEVELS));
+        $data = $request->validate(['referrals_on' => ['nullable', 'boolean']] + array_fill_keys($fields, ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:10000']),
+            [], array_combine($fields, array_map(fn (int $level) => "level {$level}", range(1, Referrals::MAX_LEVELS))));
+
+        $on = (bool) ($data['referrals_on'] ?? false);
+        $rates = array_map(fn (string $field) => (float) ($data[$field] ?? 0), $fields);
+        while ($rates && end($rates) <= 0) {
+            array_pop($rates);
+        }
+        if ($on && ! Points::enabled($company)) {
+            throw ValidationException::withMessages(['referrals_on' => 'Turn on points first: fill in “Points for $1 off” above and save it.']);
+        }
+        if ($on && ! $rates) {
+            throw ValidationException::withMessages(['level_1' => 'Fill in the points for at least one level.']);
+        }
+        if ($on && array_sum($rates) + (float) $company->points_earn > (int) $company->points_per_dollar) {
+            throw ValidationException::withMessages(['level_1' => 'Together with the buyer’s own points this gives away more than the order is worth.']);
+        }
+
+        $this->saveSettings(['referrals_on' => $on, 'referral_levels' => $rates], ['referrals_on' => 'referrals', 'referral_levels' => 'referral points per $1'], [
+            'referrals_on' => fn ($v) => $v ? 'on' : 'off',
+            'referral_levels' => fn ($v) => implode(' / ', is_string($v) ? (json_decode($v, true) ?? []) : ($v ?? [])) ?: 'none',
+        ]);
+
+        return to_route('settings.store')->with('status', $on ? 'Referrals are on.' : 'Referrals are off.');
     }
 
     /**

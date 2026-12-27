@@ -178,7 +178,7 @@ class OrderProgressSeeder extends Seeder
      *
      * @return Collection<int, array{variant: ProductVariant, location: Location}>
      */
-    private function goods(Company $company, int $orders): Collection
+    public function goods(Company $company, int $orders): Collection
     {
         $locations = Location::query()->forCompany($company->id)->get()->keyBy('id');
         $levels = StockLevel::query()->where('company_id', $company->id)->whereIn('location_id', $locations->keys())->where('quantity', '>=', 1)->orderByDesc('quantity')->get()->unique('variant_id')->keyBy('variant_id');
@@ -191,20 +191,20 @@ class OrderProgressSeeder extends Seeder
             ->with('product')->get()
             ->sortBy([fn ($a, $b) => $b->product->featured <=> $a->product->featured, fn ($a, $b) => $a->id <=> $b->id])
             ->unique('product_id')->take($orders)
-            ->map(fn (ProductVariant $v) => ['variant' => $v, 'location' => $locations[$levels[$v->id]->location_id]]);
+            ->map(fn (ProductVariant $v) => ['variant' => $v, 'location' => $locations[$levels[$v->id]->location_id], 'pieces' => $pieces[$v->id]]);
 
         return collect(range(1, $orders))->flatMap(fn (int $round) => $goods->filter(fn ($g) => $pieces[$g['variant']->id] >= $round))->take($orders)->values();
     }
 
     /** @param  array{variant: ProductVariant, location: Location}  $goods */
-    private function order(Company $company, CustomerAccount $account, User $staff, string $reference, array $goods): void
+    public function order(Company $company, CustomerAccount $account, User $staff, string $reference, array $goods, int $quantity = 1): void
     {
         [$step, $method, $hours] = self::ORDERS[$reference];
         $customer = $account->customer;
         $order = $this->orders->save($company, null, [
             'customer' => $customer, 'address_id' => $method === 'delivery' ? $customer->addresses()->where('company_id', $company->id)->orderByDesc('is_default')->value('id') : null,
             'delivery_method' => $method, 'delivery_date' => null, 'delivery_instructions' => null, 'customer_reference' => $reference, 'notes' => 'Added by OrderProgressSeeder.',
-        ], [['variant_id' => $goods['variant']->id, 'quantity' => 1]], $staff)->fresh();
+        ], [['variant_id' => $goods['variant']->id, 'quantity' => $quantity]], $staff)->fresh();
 
         $placed = now()->subHours($hours);
         $at = fn (string $key) => $placed->copy()->addHours(self::TIMES[$key]);
