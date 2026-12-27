@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, ChevronDown, Copy } from 'lucide-react';
 import { NO_CASH, type PointsRules } from './Points';
 
 // Customers bring in customers: the code field when signing up, and their page in My Account.
@@ -7,7 +7,17 @@ import { NO_CASH, type PointsRules } from './Points';
 interface Referrals {
   code: string;
   levels: { level: number; rate: number; people: number; points: number }[];
-  friends: { id: number; name: string; joined: string | null; bought: boolean }[];
+  members: Member[];
+}
+
+/** Someone on this customer's branches. "under" is the member who referred them; null: the customer did. */
+interface Member {
+  id: number;
+  under: number | null;
+  level: number;
+  name: string;
+  joined: string | null;
+  bought: boolean;
 }
 
 /** On the sign-up form. */
@@ -30,7 +40,7 @@ export function ReferralField({ value, onChange, error }: { value: string; onCha
         className={`mt-1.5 h-12 w-full rounded-xl border bg-white px-4 text-base tracking-wider placeholder:tracking-normal placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 ${error ? 'border-red-500' : 'border-line'}`}
       />
       {error ? <p role="alert" className="mt-1 text-[13px] text-red-700">{error}</p> : null}
-      <p id={`${id}-note`} className="mt-1.5 text-[13px] text-muted">Got one from a friend? They get points when you buy. They see your first name, not your orders.</p>
+      <p id={`${id}-note`} className="mt-1.5 text-[13px] text-muted">Got one from a friend? They, and whoever referred them, get points when you buy. They see your first name, not your orders.</p>
     </div>
   );
 }
@@ -39,7 +49,42 @@ const number = (n: number) => n.toLocaleString('en-AU');
 const people = (n: number) => `${number(n)} ${n === 1 ? 'person' : 'people'}`;
 const WHO = ['Friends you refer', 'People they refer'];
 
-/** Refer friends: the code to share, what it gives and who joined. */
+const date = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** One person and the people on their branch, who open and close under them. */
+function Branch({ member, members }: { member: Member; members: Member[] }) {
+  const under = members.filter((m) => m.under === member.id);
+  // Short networks show in full; in long ones people open the branch they want.
+  const [open, setOpen] = useState(members.length <= 30);
+  const id = useId();
+  return (
+    <li>
+      <div className="flex items-center gap-3 py-2.5">
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-800">{member.name.charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-ink">{member.name}</p>
+          <p className="text-[13px] text-muted">
+            Level {member.level}
+            {member.joined ? ` · Joined ${date(member.joined)}` : ''}
+          </p>
+          <p className={`text-[13px] ${member.bought ? 'font-medium text-brand-700' : 'text-muted'}`}>{member.bought ? 'Has ordered' : 'No paid order yet'}</p>
+        </div>
+        {under.length ? (
+          <button type="button" aria-expanded={open} aria-controls={id} aria-label={`${people(under.length)} referred by ${member.name}`} onClick={() => setOpen(!open)} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-ink hover:bg-brand-50">
+            {people(under.length)} <ChevronDown className={`size-4 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+      {under.length ? (
+        <ul id={id} hidden={!open} className="ml-[17px] border-l-2 border-line pl-4 sm:pl-6">
+          {under.map((m) => <Branch key={m.id} member={m} members={members} />)}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+/** Refer friends: the code to share, everyone on their branches and what it gives. */
 export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-bold' }: { load: () => Promise<Referrals>; rules: PointsRules; money: (value: number) => string; titleClass?: string }) {
   const [data, setData] = useState<Referrals | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +114,8 @@ export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-b
     }
   };
 
+  const total = data ? data.levels.reduce((sum, l) => sum + l.people, 0) : 0;
+
   return (
     <section aria-labelledby="refer-friends">
       <h2 id="refer-friends" className={titleClass}>Refer friends</h2>
@@ -89,7 +136,18 @@ export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-b
             <p className="mt-3 text-sm text-muted">Friends type it in when they create an account.</p>
           </div>
 
-          <table className="mt-6 w-full text-left text-sm">
+          <h3 className="mt-6 font-semibold text-ink">Your network{total ? <span className="font-normal text-muted"> · {people(total)}</span> : null}</h3>
+          {data.members.length ? (
+            <ul className="mt-1 text-sm">
+              {data.members.filter((m) => m.under === null).map((m) => <Branch key={m.id} member={m} members={data.members} />)}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-muted">Nobody yet. Give your code to a friend to start. People they refer show up here too.</p>
+          )}
+          {total > data.members.length ? <p className="mt-2 text-[13px] text-muted">Showing {number(data.members.length)} of {people(total)}.</p> : null}
+
+          <h3 className="mt-7 font-semibold text-ink">Points you get</h3>
+          <table className="mt-2 w-full text-left text-sm">
             <caption className="sr-only">Points for each level</caption>
             <thead className="text-[13px] text-muted">
               <tr className="border-b border-line">
@@ -116,19 +174,6 @@ export function ReferralPanel({ load, rules, money, titleClass = 'text-xl font-b
           </table>
           <p className="mt-3 text-[13px] text-muted">Points arrive once their order is paid, and go back if goods are returned. You don’t have to buy anything to take part. {NO_CASH}</p>
 
-          <h3 className="mt-7 font-semibold text-ink">Friends who joined</h3>
-          {data.friends.length ? (
-            <ul className="mt-2 divide-y divide-line border-t border-line text-sm">
-              {data.friends.map((friend) => (
-                <li key={friend.id} className="flex items-center justify-between gap-4 py-3">
-                  <span className="font-medium text-ink">{friend.name}</span>
-                  <span className="text-[13px] text-muted">{friend.bought ? 'Has ordered' : 'No paid order yet'}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 border-t border-line pt-3 text-sm text-muted">Nobody yet. Give your code to a friend to start.</p>
-          )}
         </>
       ) : null}
     </section>

@@ -20,16 +20,16 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Two friends under your account, two people one of them referred, and one below that; all but one have bought and paid
- * for something. Running it again gives everyone in place another order, to see the points grow.
+ * for something. Turns referrals on in that shop when they are off. Running it again gives everyone in place another order, to see the points grow.
  */
 #[Signature('demo:referrals {email : Email of your web store account}')]
 #[Description('Put demo friends under your own web store account and let them buy, to see referral points (local only)')]
 class DemoReferrals extends Command
 {
     /** Name => who referred them (null: you). */
-    private const PEOPLE = ['Demo Mia' => null, 'Demo Noah' => null, 'Demo Ella' => 'Demo Mia', 'Demo Leo' => 'Demo Mia', 'Demo Zoe' => 'Demo Ella'];
+    private const PEOPLE = ['Mia Demo' => null, 'Noah Demo' => null, 'Ella Demo' => 'Mia Demo', 'Leo Demo' => 'Mia Demo', 'Zoe Demo' => 'Ella Demo'];
 
-    private const NOT_BOUGHT = 'Demo Noah';
+    private const NOT_BOUGHT = 'Noah Demo';
 
     public function handle(CompanyContext $context, OrderProgressSeeder $orders): int
     {
@@ -46,9 +46,13 @@ class DemoReferrals extends Command
         }
         $company = Company::query()->findOrFail($account->company_id);
         if (! Referrals::enabled($company)) {
-            $this->error("Referrals are off for {$company->name}. Turn them on in the admin panel: Settings → Web store → Referrals.");
+            if (! Points::enabled($company)) {
+                $this->error("Points are off for {$company->name}. Turn them on first in the admin panel: Settings → Web store → Points.");
 
-            return self::FAILURE;
+                return self::FAILURE;
+            }
+            $company->forceFill(['referrals_on' => true, 'referral_levels' => max([0, ...Referrals::rates($company)]) > 0 ? $company->referral_levels : [0.5, 0.25, 0.1]])->save();
+            $this->warn("Turned referrals on for {$company->name}. Change or stop them in Settings → Web store → Referrals.");
         }
 
         $mailer = Mail::getFacadeRoot();
@@ -94,7 +98,7 @@ class DemoReferrals extends Command
 
     private function person(Company $company, CustomerProfile $you, string $name, CustomerProfile $referrer): CustomerAccount
     {
-        $email = mb_strtolower(str_replace(' ', '-', $name))."-{$you->id}@example.com";
+        $email = 'demo-'.mb_strtolower(strtok($name, ' '))."-{$you->id}@example.com";
         if ($account = CustomerAccount::query()->where('email', $email)->with('customer')->first()) {
             return $account;
         }
