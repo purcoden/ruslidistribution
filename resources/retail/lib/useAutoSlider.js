@@ -7,12 +7,12 @@ const stepOf = (el) => (el.children[1]?.offsetLeft ?? 0) - el.children[0].offset
 
 /**
  * Moves a scrolling list one card at a time, round and round. While `loop` is true the caller renders the cards
- * twice, so the end runs into the start. It stays off when every card already fits, waits while someone hovers,
- * tabs into or touches the list, and starts paused for people who prefer less motion.
+ * twice, so the end runs into the start. It stays off when every card already fits, and waits while someone hovers,
+ * tabs into or touches the list.
  */
 export function useAutoSlider(rail, count, blocked = false) {
   const [loop, setLoop] = useState(false);
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [playing, setPlaying] = useState(true);
   const hold = useRef({ hover: false, until: 0, visible: false });
 
   useEffect(() => {
