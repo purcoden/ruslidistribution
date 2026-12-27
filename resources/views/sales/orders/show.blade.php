@@ -85,6 +85,7 @@
                             @ {{ Money::format($line->unit_price) }}
                             @if ($line->price_source === 'manual') · <span class="font-medium text-amber-700">price changed by hand (quoted {{ Money::format($line->list_price) }})</span>@endif
                         </p>
+                        @if ((float) $line->deal_discount > 0)<p class="text-[13px] text-emerald-700">{{ $line->deal_label }}: −{{ Money::format($line->deal_discount) }}</p>@endif
                         @if ((float) $line->points_discount > 0)<p class="text-[13px] text-muted">−{{ Money::format($line->points_discount) }} with points</p>@endif
                         @if ((float) $line->shipped_base > 0)<p class="text-[13px] text-emerald-700">Delivered {{ StockLedger::qty($line->shipped_base) }} of {{ StockLedger::qty($line->quantity_base) }}</p>@endif
                     </div>

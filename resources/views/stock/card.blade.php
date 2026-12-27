@@ -34,16 +34,17 @@
                             <p class="font-semibold">{{ $location->name }}</p>
                             <p class="text-[13px] text-muted">
                                 {{ $setting?->bin_id ? 'Bin '.$location->bins->firstWhere('id', $setting->bin_id)?->code : 'No bin' }} ·
-                                {{ $setting?->min_quantity !== null ? 'Minimum '.StockLedger::qty($setting->min_quantity) : 'No minimum' }}
+                                {{ $setting?->min_quantity !== null ? 'Minimum '.StockLedger::qty($setting->min_quantity) : 'No minimum' }} ·
+                                {{ $setting?->max_quantity !== null ? 'Maximum '.StockLedger::qty($setting->max_quantity) : 'No maximum' }}
                             </p>
                         </div>
                         <p class="text-right sm:ml-6"><span class="text-xl font-bold tabular-nums">{{ StockLedger::qty($levels[$location->id] ?? 0) }}</span> <span class="text-xs text-muted">{{ $unit }}</span></p>
                     </div>
                     @if ($canUpdate)
-                        <button type="button" @click="edit = !edit" class="justify-self-start text-sm font-semibold text-brand-700 sm:justify-self-end" :aria-expanded="edit">Bin & minimum</button>
-                        <form x-show="edit" x-cloak method="POST" action="{{ route('stock.settings', [$variant, $location]) }}" class="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-[12rem_10rem_auto] sm:items-end" data-no-confirm data-loading-text="Saving…">
+                        <button type="button" @click="edit = !edit" class="justify-self-start text-sm font-semibold text-brand-700 sm:justify-self-end" :aria-expanded="edit">Bin & limits</button>
+                        <form x-show="edit" x-cloak method="POST" action="{{ route('stock.settings', [$variant, $location]) }}" class="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-[12rem_9rem_9rem_auto] sm:items-end" data-no-confirm data-loading-text="Saving…">
                             @csrf @method('PUT')
-                            <label class="flex flex-col gap-1 text-sm">
+                            <label class="flex flex-col gap-1 text-sm max-sm:col-span-2">
                                 <span class="font-medium">Bin</span>
                                 <select name="bin_id" class="h-11 rounded-lg border border-line bg-white px-3 focus:border-brand-600 focus:ring-0">
                                     <option value="">No bin</option>
@@ -53,6 +54,10 @@
                             <label class="flex flex-col gap-1 text-sm">
                                 <span class="font-medium">Minimum ({{ $unit }})</span>
                                 <input type="number" name="min_quantity" value="{{ $setting?->min_quantity !== null ? StockLedger::qty($setting->min_quantity) : '' }}" min="0" step="0.001" inputmode="decimal" class="h-11 rounded-lg border border-line px-3 focus:border-brand-600 focus:ring-0">
+                            </label>
+                            <label class="flex flex-col gap-1 text-sm">
+                                <span class="font-medium">Maximum ({{ $unit }})</span>
+                                <input type="number" name="max_quantity" value="{{ $setting?->max_quantity !== null ? StockLedger::qty($setting->max_quantity) : '' }}" min="0" step="0.001" inputmode="decimal" class="h-11 rounded-lg border border-line px-3 focus:border-brand-600 focus:ring-0">
                             </label>
                             <button class="col-span-2 min-h-11 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white sm:col-span-1">Save</button>
                         </form>

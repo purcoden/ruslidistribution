@@ -174,7 +174,7 @@ class PointsTest extends TestCase
         $this->post($url, ['points' => 10])->assertSessionHasErrors('note');
         $this->get(route('customers.show', $this->profile->customer_id))->assertOk()->assertSee('Give points');
 
-        $this->put(route('settings.store.points'), ['points_signup' => 200, 'points_per_dollar' => '', 'points_min_redeem' => 0, 'points_max_percent' => 100])->assertSessionHasNoErrors();
+        $this->put(route('settings.store.points'), ['points_signup' => 200, 'points_earn' => 1.5, 'points_per_dollar' => '', 'points_min_redeem' => 0, 'points_max_percent' => 100])->assertSessionHasNoErrors();
         $this->assertFalse(Points::enabled($this->food->fresh()));
 
         $this->asStaff(Role::Cashier);

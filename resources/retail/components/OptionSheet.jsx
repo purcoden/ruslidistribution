@@ -46,6 +46,7 @@ function Options({ product, onClose }) {
         <div className="min-w-0">
           <p className="text-[15px] font-semibold leading-snug">{product.name}</p>
           <Price value={variant.price} list={variant.listPrice} size="sm" className="mt-0.5" />
+          {product.deals.length ? <p className="mt-0.5 text-[13px] font-semibold text-brand-700">{product.deals[0].label}</p> : null}
         </div>
       </div>
       <OptionPicker product={product} variant={variant} onChange={setVariant} />

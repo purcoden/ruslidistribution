@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'code', 'name', 'legal_name', 'logo_path', 'active',
     'abn', 'phone', 'email', 'address_line', 'suburb', 'state', 'postcode', 'gst_registered', 'prices_include_gst', 'track_expiry_default',
     'delivery_fee', 'free_delivery_over', 'free_delivery_km', 'free_delivery_min_qty', 'free_delivery_match', 'delivery_from_suburb', 'delivery_from_postcode', 'pos_max_discount',
-    'points_signup', 'points_per_dollar', 'points_min_redeem', 'points_max_percent',
+    'points_signup', 'points_earn', 'points_per_dollar', 'points_min_redeem', 'points_max_percent', 'email_settings',
 ])]
 class Company extends Model
 {
@@ -53,6 +53,8 @@ class Company extends Model
             'free_delivery_km' => 'integer',
             'free_delivery_min_qty' => 'integer',
             'points_signup' => 'integer',
+            'points_earn' => 'decimal:2',
+            'email_settings' => 'array',
             'points_per_dollar' => 'integer',
             'points_min_redeem' => 'integer',
             'points_max_percent' => 'integer',

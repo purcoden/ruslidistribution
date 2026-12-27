@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Items whose stock plus what's already on order is below the minimum set for a location,
+ * Items whose stock plus what's already on order is below the minimum set for a location, topped up to the maximum when there is one,
  * grouped by the supplier they were last ordered from.
  */
 final class PurchaseSuggestions
@@ -22,7 +22,7 @@ final class PurchaseSuggestions
     public function __construct(private readonly PurchaseOrderService $orders) {}
 
     /**
-     * @return Collection<int, object{variant: ProductVariant, location_id: int, on_hand: float, on_order: float, minimum: float, need: float, supplier_id: ?int, last_price: ?float, last_currency: ?string, last_unit_id: ?int}>
+     * @return Collection<int, object{variant: ProductVariant, location_id: int, on_hand: float, on_order: float, minimum: float, maximum: ?float, need: float, supplier_id: ?int, last_price: ?float, last_currency: ?string, last_unit_id: ?int}>
      */
     public function for(int $companyId, ?int $locationId = null): Collection
     {
@@ -36,11 +36,12 @@ final class PurchaseSuggestions
             ->leftJoin('stock_levels as s', fn ($j) => $j->on('s.variant_id', '=', 'vl.variant_id')->on('s.location_id', '=', 'vl.location_id'))
             ->where('vl.company_id', $companyId)->whereNotNull('vl.min_quantity')->where('vl.min_quantity', '>', 0)
             ->when($locationId, fn ($q) => $q->where('vl.location_id', $locationId))
-            ->get(['vl.variant_id', 'vl.location_id', 'vl.min_quantity', DB::raw('COALESCE(s.quantity, 0) as on_hand')]);
+            ->get(['vl.variant_id', 'vl.location_id', 'vl.min_quantity', 'vl.max_quantity', DB::raw('COALESCE(s.quantity, 0) as on_hand')]);
 
         $rows = $rows->map(function ($r) use ($onOrder) {
             $r->on_order = (float) ($onOrder["{$r->variant_id}:{$r->location_id}"]->qty ?? 0);
-            $r->need = round((float) $r->min_quantity - (float) $r->on_hand - $r->on_order, 3);
+            $coming = (float) $r->on_hand + $r->on_order;
+            $r->need = $coming < (float) $r->min_quantity ? round(max((float) $r->min_quantity, (float) $r->max_quantity) - $coming, 3) : 0;
 
             return $r;
         })->filter(fn ($r) => $r->need > 0)->values();
@@ -61,6 +62,7 @@ final class PurchaseSuggestions
             'on_hand' => (float) $r->on_hand,
             'on_order' => $r->on_order,
             'minimum' => (float) $r->min_quantity,
+            'maximum' => $r->max_quantity !== null ? (float) $r->max_quantity : null,
             'need' => $r->need,
             'supplier_id' => $suppliers[$r->variant_id]->supplier_id ?? null,
             'last_price' => isset($suppliers[$r->variant_id]) ? (float) $suppliers[$r->variant_id]->last_price : null,

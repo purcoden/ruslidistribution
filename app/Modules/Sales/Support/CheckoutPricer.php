@@ -19,8 +19,8 @@ final class CheckoutPricer
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @param  array{promo_code?: ?string, delivery_method?: ?string, discount_percent?: float, discount_source?: string, places?: array<int, array{suburb?: ?string, postcode?: ?string}>, points?: int, points_balance?: int}  $options
-     *                                                                                                                                                                                                                                     places: where each destination is, by position. points: how many the customer wants to use of points_balance.
+     * @param  array{promo_code?: ?string, delivery_method?: ?string, discount_percent?: float, discount_source?: string, places?: array<int, array{suburb?: ?string, postcode?: ?string}>, points?: int, points_balance?: int, promotions?: list<int>}  $options
+     *                                                                                                                                                                                                                                                             places: where each destination is, by position. points: how many the customer wants to use of points_balance. promotions: the ones the order already has.
      * @return array<string, mixed>
      */
     public function price(Company $company, ?CustomerProfile $profile, array $lines, ?int $exceptOrderId = null, array $options = [], bool $lockPromo = false): array
@@ -33,7 +33,7 @@ final class CheckoutPricer
 
         $code = PromoCode::normalise($options['promo_code'] ?? null);
         if ($code !== '') {
-            $plain = $this->pricer->price($company, $profile, $lines, $exceptOrderId);
+            $plain = $this->pricer->price($company, $profile, $lines, $exceptOrderId, keepPromotions: $options['promotions'] ?? []);
             $promo = PromoCode::query()->where('company_id', $company->id)->where('code', $code)->when($lockPromo, fn ($q) => $q->lockForUpdate())->first();
             $promoError = $promo ? $promo->refusal($plain['subtotal']) : 'This promo code doesn’t exist.';
             if ($promoError === null) {
@@ -45,7 +45,7 @@ final class CheckoutPricer
             }
         }
 
-        $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, true, $percent, $source, $note);
+        $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, true, $percent, $source, $note, $options['promotions'] ?? []);
 
         $method = array_key_exists($options['delivery_method'] ?? '', self::DELIVERY_METHODS) ? $options['delivery_method'] : 'delivery';
         $rate = self::gstRate($company);
@@ -83,7 +83,7 @@ final class CheckoutPricer
      * Takes points off the goods, spread over the lines so each keeps its own GST. The delivery fee is paid in money.
      *
      * @param  array<string, mixed>  $priced
-     * @return array{0: array<string, mixed>, 1: array{usable: int, used: int, amount: float}}
+     * @return array{0: array<string, mixed>, 1: array{usable: int, used: int, amount: float, earns: int}}
      */
     private function usePoints(Company $company, array $priced, string $shown, int $wanted, int $balance): array
     {
@@ -97,13 +97,13 @@ final class CheckoutPricer
 
         foreach (Points::spread($amount, $goods) as $i => $share) {
             $line = $priced['lines'][$i];
-            $priced['lines'][$i] = ['points_discount' => $share] + ($share > 0 ? OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst, $share) : []) + $line;
+            $priced['lines'][$i] = ['points_discount' => $share] + ($share > 0 ? OrderPricer::amounts($line['quantity'], $line['unit_price'], $line['tax_rate'], (bool) $company->prices_include_gst, $share + $line['deal_discount']) : []) + $line;
         }
         foreach (['subtotal' => 'net', 'gst' => 'gst', 'total' => 'total'] as $sum => $column) {
             $priced[$sum] = round(array_sum(array_column($priced['lines'], $column)), 2);
         }
 
-        return [$priced, ['usable' => $usable, 'used' => $used, 'amount' => $amount]];
+        return [$priced, ['usable' => $usable, 'used' => $used, 'amount' => $amount, 'earns' => Points::earned($company, array_sum($goods) - $amount)]];
     }
 
     public static function gstRate(Company $company): float

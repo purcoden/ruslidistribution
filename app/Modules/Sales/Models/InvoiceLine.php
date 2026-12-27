@@ -18,7 +18,7 @@ class InvoiceLine extends Model
     protected function casts(): array
     {
         return [
-            'quantity' => 'decimal:3', 'quantity_base' => 'decimal:3', 'unit_price' => 'decimal:2', 'points_discount' => 'decimal:2', 'tax_rate' => 'decimal:2',
+            'quantity' => 'decimal:3', 'quantity_base' => 'decimal:3', 'unit_price' => 'decimal:2', 'points_discount' => 'decimal:2', 'deal_discount' => 'decimal:2', 'tax_rate' => 'decimal:2',
             'net' => 'decimal:2', 'gst' => 'decimal:2', 'total' => 'decimal:2', 'unit_cost' => 'decimal:4',
         ];
     }

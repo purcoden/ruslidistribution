@@ -12,6 +12,7 @@ use App\Modules\Inventory\Models\Location;
 use App\Modules\Inventory\Models\StockLevel;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\VariantLocation;
+use App\Modules\Inventory\Support\StockAlerts;
 use App\Support\CompanyAccess;
 use App\Support\CompanyContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,14 +37,14 @@ class StockController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'location' => ['nullable', 'integer'],
             'category' => ['nullable', 'integer'],
-            'status' => ['nullable', Rule::in(['in', 'low', 'out', 'expiring'])],
+            'status' => ['nullable', Rule::in(['in', 'low', 'out', 'over', 'expiring'])],
         ]);
         $term = trim($filters['q'] ?? '');
         $companyId = $this->context->id();
         $soon = now()->addDays(30)->toDateString();
 
         $levels = StockLevel::query()
-            ->select('stock_levels.*', 'vl.min_quantity', 'b.code as bin_code')
+            ->select('stock_levels.*', 'vl.min_quantity', 'vl.max_quantity', 'b.code as bin_code')
             ->join('product_variants as v', 'v.id', '=', 'stock_levels.variant_id')
             ->join('products as p', 'p.id', '=', 'v.product_id')
             ->leftJoin('variant_locations as vl', fn ($j) => $j->on('vl.variant_id', '=', 'stock_levels.variant_id')->on('vl.location_id', '=', 'stock_levels.location_id'))
@@ -58,6 +59,7 @@ class StockController extends Controller
             ->when(($filters['status'] ?? null) === 'in', fn (Builder $q) => $q->where('stock_levels.quantity', '>', 0))
             ->when(($filters['status'] ?? null) === 'out', fn (Builder $q) => $q->where('stock_levels.quantity', '<=', 0))
             ->when(($filters['status'] ?? null) === 'low', fn (Builder $q) => $q->whereNotNull('vl.min_quantity')->whereColumn('stock_levels.quantity', '<', 'vl.min_quantity'))
+            ->when(($filters['status'] ?? null) === 'over', fn (Builder $q) => $q->whereNotNull('vl.max_quantity')->whereColumn('stock_levels.quantity', '>', 'vl.max_quantity'))
             ->when(($filters['status'] ?? null) === 'expiring', fn (Builder $q) => $q->whereExists(fn ($e) => $e->from('batch_levels as bl')
                 ->join('stock_batches as sb', 'sb.id', '=', 'bl.batch_id')
                 ->whereColumn('sb.variant_id', 'stock_levels.variant_id')->whereColumn('bl.location_id', 'stock_levels.location_id')
@@ -89,7 +91,7 @@ class StockController extends Controller
     }
 
     /**
-     * Stock card: every movement of one SKU with a running balance per location, plus bin and minimum per location.
+     * Stock card: every movement of one SKU with a running balance per location, plus bin and limits per location.
      */
     public function card(Request $request, ProductVariant $variant): View
     {
@@ -125,7 +127,7 @@ class StockController extends Controller
     }
 
     /**
-     * Default bin and minimum stock of a SKU at a location.
+     * Default bin, minimum and maximum stock of a SKU at a location.
      */
     public function updateSettings(Request $request, ProductVariant $variant, Location $location): RedirectResponse
     {
@@ -135,12 +137,14 @@ class StockController extends Controller
         $data = $request->validate([
             'bin_id' => ['nullable', 'integer', Rule::exists('bins', 'id')->where('location_id', $location->id)],
             'min_quantity' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:999999'],
-        ]);
+            'max_quantity' => ['nullable', 'numeric', 'decimal:0,3', 'gt:0', 'max:999999', Rule::when($request->filled('min_quantity'), 'gte:min_quantity')],
+        ], ['max_quantity.gte' => 'The maximum can’t be less than the minimum.'], ['min_quantity' => 'minimum', 'max_quantity' => 'maximum']);
 
         VariantLocation::query()->updateOrCreate(
             ['variant_id' => $variant->id, 'location_id' => $location->id],
-            ['company_id' => $variant->company_id, 'bin_id' => $data['bin_id'] ?? null, 'min_quantity' => $data['min_quantity'] ?? null],
+            ['company_id' => $variant->company_id, 'bin_id' => $data['bin_id'] ?? null, 'min_quantity' => $data['min_quantity'] ?? null, 'max_quantity' => $data['max_quantity'] ?? null],
         );
+        StockAlerts::queue($variant->company_id);
 
         return to_route('stock.card', $variant)->with('status', "Settings for {$location->name} saved.");
     }

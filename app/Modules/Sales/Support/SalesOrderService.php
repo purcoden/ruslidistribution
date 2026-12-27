@@ -45,7 +45,7 @@ final class SalesOrderService
     public function preview(Company $company, Customer $customer, array $lines, ?int $exceptOrderId = null, array $options = []): array
     {
         $profile = $this->profile($company, $customer);
-        $order = $exceptOrderId ? SalesOrder::query()->where('company_id', $company->id)->find($exceptOrderId) : null;
+        $order = $exceptOrderId ? SalesOrder::query()->where('company_id', $company->id)->with('lines')->find($exceptOrderId) : null;
         $priced = $this->pricer->price($company, $profile, $lines, $exceptOrderId, $options + $this->keptOptions($order) + $this->pointOptions($profile, $order));
         $payment = $options['payment_method'] ?? $order?->payment_method;
         $check = CreditCheck::evaluate($profile, $company, $priced['total'], $exceptOrderId, $this->payFirst($payment, $profile));
@@ -134,7 +134,7 @@ final class SalesOrderService
 
             Points::lock($profile);
             $options = array_intersect_key($data, array_flip(['delivery_method', 'points'])) + $this->pointOptions($profile, $order)
-                + (array_key_exists('promo_code', $data) ? ['promo_code' => $data['promo_code'], 'delivery_method' => $order?->delivery_method] : $this->keptOptions($order))
+                + (array_key_exists('promo_code', $data) ? ['promo_code' => $data['promo_code'], 'delivery_method' => $order?->delivery_method, 'promotions' => $this->promotionsOf($order)] : $this->keptOptions($order))
                 + ['places' => self::places($customer, $data['destinations'] ?? [], $data['address_id'] ?? null)];
             $priced = $this->pricer->price($company, $profile, $lines, $order?->id, $options, lockPromo: true);
             if ($priced['promo'] && ! $priced['promo']['valid']) {
@@ -206,7 +206,7 @@ final class SalesOrderService
             Points::settle($order, $profile, (int) $order->points_used);
             $stops = $this->saveDestinations($order, $destinations, $priced['deliveries']);
             foreach ($priced['lines'] as $i => $line) {
-                $order->lines()->save(new SalesOrderLine(collect($line)->except(['price_note', 'on_hand', 'available', 'base_price', 'destination', 'cartons'])->all()
+                $order->lines()->save(new SalesOrderLine(collect($line)->except(OrderPricer::NOT_STORED)->all()
                     + ['sort' => $i, 'destination_id' => $stops[$line['destination']]->id ?? null]));
             }
 
@@ -230,6 +230,10 @@ final class SalesOrderService
             $this->notifier->withPermission($company->id, 'orders.approve', 'Order waiting for approval', ($user?->name ?? $customer->name)." saved {$what}. {$order->approval_reason}.", 'order', route('sales.orders.show', $order));
         } elseif (($data['channel'] ?? 'staff') === 'web') {
             $this->notifier->withPermission($company->id, 'deliveries.create', 'New web order', "{$customer->name} placed {$what}.", 'order', route('sales.orders.show', $order));
+        }
+
+        if ($isNew && $order->channel === 'web') {
+            CustomerMail::orderReceived($company, $order);
         }
 
         $order->setAttribute('warnings', $warnings);
@@ -311,8 +315,16 @@ final class SalesOrderService
     private function keptOptions(?SalesOrder $order): array
     {
         return $order ? [
-            'delivery_method' => $order->delivery_method, 'discount_percent' => (float) $order->discount_percent, 'discount_source' => $order->promo_code ? 'promo' : 'discount',
+            'delivery_method' => $order->delivery_method, 'discount_percent' => (float) $order->discount_percent, 'discount_source' => $order->promo_code ? 'promo' : 'discount', 'promotions' => $this->promotionsOf($order),
         ] : [];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function promotionsOf(?SalesOrder $order): array
+    {
+        return $order ? $order->lines->pluck('promotion_id')->filter()->unique()->values()->all() : [];
     }
 
     /**

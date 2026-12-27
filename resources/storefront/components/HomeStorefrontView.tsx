@@ -32,6 +32,8 @@ import {
 import { DistributorShowcaseSections } from './DistributorShowcaseSections';
 import { HomePromoCountdownSection } from './HomePromoCountdownSection';
 import { HomeTopProductSection } from './HomeTopProductSection';
+import { useShop } from '../lib/shop';
+import { PROMOTIONS } from './CategoriesView';
 import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
 
@@ -104,6 +106,9 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
 
   const canSeePrices = canViewWholesalePricing(currentUser);
+
+  // Only promotions with something to buy.
+  const deals = (useShop()?.deals ?? []).filter((d) => products.some((p) => p.deals?.some((x) => x.id === d.id)));
 
   const quickCategories = useMemo(() => {
     const names = new Set(products.map((p) => p.category));
@@ -260,6 +265,23 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
       />
       )}
 
+      {deals.length > 0 && (
+        <section aria-labelledby="home-promotions" className="rounded-[24px] bg-[#FCEAD9] p-5 sm:p-7 md:flex md:items-center md:justify-between md:gap-8">
+          <div>
+            <h2 id="home-promotions" className="font-display text-lg sm:text-2xl font-bold text-[#3D2514]">Promotions</h2>
+            <ul className="mt-2 space-y-1 text-sm sm:text-base text-[#3D2514]">
+              {deals.slice(0, 4).map((d) => (
+                <li key={d.id}><strong className="font-semibold">{d.label}</strong> <span className="text-[#6E503B]">{d.name}</span></li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[13px] text-[#6E503B]">Taken off in your cart, no code needed.</p>
+          </div>
+          <button type="button" onClick={() => onOpenCategories(PROMOTIONS, '')} className="mt-4 inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-full bg-[#0B3E1D] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#124926] md:mt-0">
+            See the products <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
       {/* Category Shortcuts (Route to Dedicated Product Categories Page) */}
       <section aria-label="Quick categories" className="space-y-3">
         <div className="flex items-center justify-between">
@@ -341,6 +363,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
                       weightLabel={product.netWeight}
                       imageSrc={product.image}
                       altText={product.name}
+                      deal={product.deals?.[0]?.label}
                       className="w-full h-36 sm:h-44"
                     />
                     <div>

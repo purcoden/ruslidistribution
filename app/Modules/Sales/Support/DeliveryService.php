@@ -119,6 +119,8 @@ final class DeliveryService
             $this->notifier->user($creator, 'Order dispatched', "{$user->name} dispatched {$note->number} for {$order->number}.", 'order', route('sales.orders.show', $order), $company->id);
         }
 
+        CustomerMail::invoiceIssued($company, $invoice);
+
         return ['note' => $note, 'invoice' => $invoice];
     }
 

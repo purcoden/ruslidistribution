@@ -88,6 +88,7 @@ class AuthController extends Controller
             'state' => ['required', Rule::enum(AustralianState::class)],
             'postcode' => ['required', 'digits:4'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
+            'news' => ['nullable', 'boolean'],
         ], [], ['storeName' => 'business name', 'abn' => 'ABN']);
         $email = mb_strtolower($data['email']);
         $abn = filled($data['abn'] ?? null) ? Abn::normalise($data['abn']) : null;
@@ -107,10 +108,11 @@ class AuthController extends Controller
                 'company_id' => $company->id, 'label' => 'Delivery', 'recipient' => $data['storeName'], 'phone' => $data['phone'], 'address_line' => $data['address'],
                 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => true,
             ]);
-            CustomerAccount::query()->create([
+            $account = CustomerAccount::query()->create([
                 'company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email,
                 'city' => "{$data['suburb']}, {$data['state']}", 'password' => $data['password'], 'status' => 'pending',
             ]);
+            $account->setNews((bool) ($data['news'] ?? false), 'register');
 
             return Points::welcome($company, $profile);
         });
@@ -133,6 +135,7 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,30}$/'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
+            'news' => ['nullable', 'boolean'],
         ]);
         $email = mb_strtolower($data['email']);
 
@@ -149,6 +152,7 @@ class AuthController extends Controller
             $profile = $customer->profiles()->create(['company_id' => $company->id, 'code' => CustomerProfile::nextCode($company->id), 'status' => 'active', 'notes' => 'Signed up on the online shop.']);
             $account = CustomerAccount::query()->create(['company_id' => $company->id, 'customer_id' => $customer->id, 'name' => $data['name'], 'email' => $email, 'password' => $data['password']]);
             $account->forceFill(['status' => 'active', 'decided_at' => now()])->save();
+            $account->setNews((bool) ($data['news'] ?? false), 'register');
 
             return [$account, Points::welcome($company, $profile)];
         });

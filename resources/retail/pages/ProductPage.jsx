@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Star, Store, Truck, Weight } from 'lucide-react';
+import { ArrowLeft, BadgePercent, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Star, Store, Truck, Weight } from 'lucide-react';
 import { ProductGrid } from '../components/ProductCard';
 import { Gallery } from '../components/Gallery';
 import { OptionPicker } from '../components/OptionPicker';
@@ -9,7 +9,7 @@ import { Button, EmptyState, IconButton, Price, Stepper } from '../components/ui
 import { api } from '../lib/api';
 import { firstVariant } from '../lib/catalog';
 import { money, shortDate } from '../lib/format';
-import { back, go } from '../lib/route';
+import { back, go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
 
@@ -83,6 +83,19 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
               <span className="font-semibold text-accent">You save {money(variant.listPrice - variant.price)}</span>
               {product.sale?.endsOn ? <span className="text-muted">· Sale ends {shortDate(product.sale.endsOn)}</span> : null}
             </p>
+          ) : null}
+          {product.deals.length ? (
+            <ul className="mt-3 space-y-1.5 rounded-2xl bg-brand-50 px-4 py-3 text-sm">
+              {product.deals.map((deal) => {
+                const ends = shop?.deals?.find((d) => d.id === deal.id)?.endsOn;
+                return (
+                  <li key={deal.id} className="flex items-start gap-2.5">
+                    <BadgePercent className="mt-0.5 size-[18px] shrink-0 text-brand-700" aria-hidden="true" />
+                    <span><a href={href('promo', null, { d: deal.id })} className="font-semibold text-ink underline-offset-2 hover:underline">{deal.label}</a>{ends ? <span className="text-muted"> · until {shortDate(ends)}</span> : null}</span>
+                  </li>
+                );
+              })}
+            </ul>
           ) : null}
           {product.rating?.count ? (
             <a href="#reviews" onClick={(e) => { e.preventDefault(); document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-2 inline-flex items-center gap-2 text-sm hover:text-brand-700">

@@ -7,7 +7,7 @@
 <div class="mx-auto flex max-w-5xl flex-col gap-5">
     <header>
         <h1 class="text-2xl font-bold tracking-tight">Purchase suggestions</h1>
-        <p class="text-muted">Items in {{ $activeCompany->name }} below their minimum, counting what's already on order. Grouped by the supplier they were last ordered from.</p>
+        <p class="text-muted">Items in {{ $activeCompany->name }} below their minimum, counting what's already on order. Quantities go up to the maximum when an item has one. Grouped by the supplier they were last ordered from.</p>
     </header>
 
     <x-section-tabs group="purchasing" active="purchasing.suggestions.index" />
@@ -15,7 +15,7 @@
     @if ($groups->isEmpty())
         <div class="flex flex-col items-center gap-2 rounded-xl border border-line bg-white px-6 py-16 text-center">
             <p class="font-semibold">Nothing to order</p>
-            <p class="text-sm text-muted">Set a minimum per location on an item's stock card to get suggestions here.</p>
+            <p class="text-sm text-muted">Set a minimum per item under Stock → <a href="{{ route('stock.limits') }}" class="underline">Min &amp; max</a> to get suggestions here.</p>
         </div>
     @endif
 
@@ -54,7 +54,7 @@
                             @if ($canCreate)<input type="checkbox" name="variants[]" value="{{ $s->variant->id }}" checked @change="count += $event.target.checked ? 1 : -1" class="size-5 rounded border-line text-brand-600">@endif
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-medium">{{ $s->variant->product->name }}@if ($s->variant->options) · {{ implode(' / ', $s->variant->options) }}@endif</span>
-                                <span class="block text-[13px] text-muted"><span class="font-mono">{{ $s->variant->sku }}</span> · on hand {{ StockLedger::qty($s->on_hand) }} · minimum {{ StockLedger::qty($s->minimum) }}@if ($s->on_order > 0) · on order {{ StockLedger::qty($s->on_order) }}@endif</span>
+                                <span class="block text-[13px] text-muted"><span class="font-mono">{{ $s->variant->sku }}</span> · on hand {{ StockLedger::qty($s->on_hand) }} · minimum {{ StockLedger::qty($s->minimum) }}@if ($s->maximum) · maximum {{ StockLedger::qty($s->maximum) }} @endif @if ($s->on_order > 0) · on order {{ StockLedger::qty($s->on_order) }}@endif</span>
                             </span>
                             <span class="shrink-0 text-right"><span class="block font-bold tabular-nums">{{ StockLedger::qty($s->need) }}</span><span class="block text-[11px] text-muted">{{ $unit }} needed</span></span>
                         </label>

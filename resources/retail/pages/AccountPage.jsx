@@ -9,6 +9,7 @@ import { go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { AddressForm } from './CheckoutPage';
 import { OrderDestinations } from '../components/OrderDestinations';
+import { NewsCheckbox } from '../../shared/Deals';
 import { PointsCard } from '../../shared/Points';
 
 const TABS = [
@@ -122,7 +123,7 @@ function Orders() {
                 {order.items.slice(0, 3).map((item) => {
                   const found = variants.get(item.productId);
                   return (
-                    <div key={`${item.productId}-${item.destinationId}`} className="size-12 overflow-hidden rounded-xl bg-sand ring-2 ring-white">
+                    <div key={`${item.productId}-${item.destinationId}`} className="size-12 overflow-hidden rounded-xl bg-sand ring-2 ring-white max-sm:[&:not(:first-child)]:hidden">
                       <ProductImage src={found?.product.images[0]} alt="" name={found?.product.name} category={found?.product.category} />
                     </div>
                   );
@@ -160,6 +161,7 @@ function Orders() {
                   <div><dt className="inline text-muted">Payment: </dt><dd className="inline font-semibold">{order.paymentMethod}</dd></div>
                   <div><dt className="inline text-muted">{order.deliveryMethod}: </dt><dd className="inline font-semibold">{order.destinations.length > 1 ? `${order.destinations.length} addresses` : order.deliveryAddress}</dd></div>
                   {order.shippingFee ? <div><dt className="inline text-muted">Shipping: </dt><dd className="inline font-semibold">{money(order.shippingFee)}</dd></div> : null}
+                  {order.dealsAmount ? <div><dt className="inline text-muted">Promotions: </dt><dd className="inline font-semibold">− {money(order.dealsAmount)}</dd></div> : null}
                   {order.discountAmount ? <div><dt className="inline text-muted">Discount: </dt><dd className="inline font-semibold">− {money(order.discountAmount)}{order.promoCode ? ` (${order.promoCode})` : ''}</dd></div> : null}
                   {order.pointsAmount ? <div><dt className="inline text-muted">Points: </dt><dd className="inline font-semibold">− {money(order.pointsAmount)} ({order.pointsUsed})</dd></div> : null}
                 </dl>
@@ -238,7 +240,7 @@ function Addresses() {
 
 function Details() {
   const { customer, refreshCustomer, notify } = useShop();
-  const [values, setValues] = useState({ name: customer.name, phone: customer.phone ?? '' });
+  const [values, setValues] = useState({ name: customer.name, phone: customer.phone ?? '', news: Boolean(customer.news) });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const save = async (e) => {
@@ -246,7 +248,9 @@ function Details() {
     setBusy(true);
     setErrors({});
     try {
-      await api('/account', { method: 'PATCH', body: values });
+      const { news, ...details } = values;
+      await api('/account', { method: 'PATCH', body: details });
+      if (news !== Boolean(customer.news)) await api('/account/news', { method: 'PUT', body: { news } });
       await refreshCustomer();
       notify({ kind: 'success', title: 'Details saved' });
     } catch (error) {
@@ -264,7 +268,8 @@ function Details() {
         <Field label="Mobile number" type="tel" autoComplete="tel" value={values.phone} onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))} error={errors.phone} />
         <Field label="Email" type="email" value={customer.email} disabled hint="Contact us to change your email." inputClassName="bg-cream text-muted" />
       </div>
-      <Button type="submit" className="mt-6" loading={busy}>Save changes</Button>
+      <NewsCheckbox checked={values.news} onChange={(news) => setValues((v) => ({ ...v, news }))} className="mt-4" />
+      <Button type="submit" className="mt-4" loading={busy}>Save changes</Button>
     </form>
   );
 }

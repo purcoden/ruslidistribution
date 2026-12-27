@@ -3,13 +3,16 @@
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Inventory\Models\Location;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\InvoiceLine;
+use App\Modules\Sales\Support\CustomerMail;
+use App\Modules\Sales\Support\InvoicePdf;
 use App\Modules\Sales\Support\InvoiceService;
 use App\Support\CompanyContext;
+use App\Support\Enums\ActivityEvent;
 use App\Support\Money;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +23,7 @@ class InvoiceController extends Controller
 {
     private const FILTERS = ['open' => 'Unpaid', 'overdue' => 'Overdue', 'paid' => 'Paid', 'credit' => 'Credit notes'];
 
-    public function __construct(private readonly CompanyContext $context, private readonly InvoiceService $service) {}
+    public function __construct(private readonly CompanyContext $context, private readonly InvoiceService $service, private readonly ActivityLogger $logger) {}
 
     public function index(Request $request): View
     {
@@ -49,16 +52,28 @@ class InvoiceController extends Controller
         abort_unless($request->user()->can('invoices.view'), 403);
         $invoice->abortUnlessInCurrentCompany()->load(['lines', 'customer', 'order', 'original', 'creditNotes', 'allocations.payment']);
 
-        return view('sales.invoices.show', ['invoice' => $invoice, 'canManage' => $request->user()->can('invoices.create')]);
+        return view('sales.invoices.show', ['invoice' => $invoice, 'email' => CustomerMail::address($invoice->customer, $invoice->company_id), 'canManage' => $request->user()->can('invoices.create')]);
     }
 
     public function pdf(Request $request, Invoice $invoice)
     {
         abort_unless($request->user()->can('invoices.view'), 403);
-        $invoice->abortUnlessInCurrentCompany()->load(['lines', 'customer', 'original']);
+        $invoice->abortUnlessInCurrentCompany();
 
-        return Pdf::loadView('sales.invoices.pdf', ['invoice' => $invoice, 'company' => $this->context->current()])->setPaper('a4')
-            ->stream(($invoice->isCreditNote() ? 'Credit note ' : 'Tax invoice ').$invoice->number.'.pdf');
+        return InvoicePdf::make($invoice)->stream(InvoicePdf::name($invoice));
+    }
+
+    /** Sends the invoice to the customer, again if need be. */
+    public function email(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless($request->user()->can('invoices.create'), 403);
+        $invoice->abortUnlessInCurrentCompany();
+        abort_if($invoice->isCreditNote(), 404);
+        $to = $request->validate(['email' => ['required', 'email', 'max:190']])['email'];
+        CustomerMail::invoice($invoice, $to);
+        $this->logger->log(ActivityEvent::InvoiceEmailed, "Emailed invoice {$invoice->number} to {$to}.");
+
+        return to_route('sales.invoices.show', $invoice)->with('status', "{$invoice->number} is on its way to {$to}.");
     }
 
     public function credit(Request $request, Invoice $invoice): View

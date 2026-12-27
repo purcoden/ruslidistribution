@@ -24,7 +24,7 @@ class CustomerAccount extends Authenticatable
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'decided_at' => 'datetime', 'last_login_at' => 'datetime'];
+        return ['password' => 'hashed', 'decided_at' => 'datetime', 'last_login_at' => 'datetime', 'news_consent_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -45,6 +45,16 @@ class CustomerAccount extends Authenticatable
     public function favorites(): HasMany
     {
         return $this->hasMany(CustomerFavorite::class);
+    }
+
+    /**
+     * Agreeing to (or stopping) news by email. When and where it was given is kept, as Australian spam rules ask for proof.
+     */
+    public function setNews(bool $wanted, string $source): void
+    {
+        if ($wanted !== ($this->news_consent_at !== null)) {
+            $this->forceFill(['news_consent_at' => $wanted ? now() : null, 'news_consent_source' => $source])->save();
+        }
     }
 
     public function isActive(): bool

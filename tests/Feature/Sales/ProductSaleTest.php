@@ -77,9 +77,9 @@ class ProductSaleTest extends TestCase
         $this->post(route('settings.store.sales.store'), ['product_id' => $this->sofa->product_id, 'sale_percent' => 20, 'sale_ends_on' => today()->subDay()->toDateString()])->assertSessionHasErrors('sale_ends_on');
 
         $this->post(route('settings.store.sales.store'), ['product_id' => $this->sofa->product_id, 'sale_percent' => '15', 'sale_ends_on' => today()->addDays(10)->toDateString()])
-            ->assertSessionHasNoErrors()->assertRedirect(route('settings.store'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('settings.promotions'));
         $this->assertEquals(15, (float) $this->sofa->product->fresh()->sale_percent);
-        $this->get(route('settings.store'))->assertOk()->assertSee('Modern Sofa')->assertSee('On sale');
+        $this->get(route('settings.promotions'))->assertOk()->assertSee('Modern Sofa')->assertSee('On sale');
 
         $this->delete(route('settings.store.sales.destroy', $this->sofa->product_id))->assertRedirect();
         $this->assertNull($this->sofa->product->fresh()->sale_percent);

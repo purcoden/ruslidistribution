@@ -25,6 +25,7 @@ import {
   sortProducts,
   stockLabel,
 } from '../utils/wholesale';
+import { useShop } from '../lib/shop';
 import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
 import { PageHeader } from './PageHeader';
@@ -49,6 +50,9 @@ interface CategoriesViewProps {
 }
 
 const PRODUCTS_PER_PAGE = 20;
+
+/** Not a real category: everything in a running promotion. */
+export const PROMOTIONS = 'Promotions';
 
 const KNOWN_CATEGORIES: {
   id: ProductCategory;
@@ -103,6 +107,8 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
 
   const canSeePrices = canViewWholesalePricing(currentUser);
+  const shop = useShop();
+  const inPromotion = products.filter((p) => p.deals?.length).length;
 
   useEffect(() => {
     setCurrentPage(1);
@@ -112,7 +118,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     const list = products.filter((p) => {
       const catOk =
-        selectedCategory === 'All' || p.category === selectedCategory;
+        selectedCategory === 'All' || (selectedCategory === PROMOTIONS ? Boolean(p.deals?.length) : p.category === selectedCategory);
       const qOk =
         !q ||
         p.name.toLowerCase().includes(q) ||
@@ -257,6 +263,21 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
               />
             </button>
 
+            {inPromotion > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenCategoryProducts(PROMOTIONS, '')}
+                className="w-full text-left bg-[#FCEAD9] rounded-[22px] p-5 hover:bg-[#FADFC6] transition-colors flex items-center justify-between gap-4 min-h-[124px]"
+              >
+                <div className="min-w-0 space-y-1">
+                  <h3 className="font-display text-lg font-bold text-[#3D2514]">Promotions</h3>
+                  <p className="text-sm text-[#6E503B] line-clamp-2">{(shop?.deals ?? []).map((d) => d.label).join(', ')}</p>
+                  <p className="text-xs font-semibold text-[#92400E] pt-0.5 tabular-nums">View {inPromotion} {inPromotion === 1 ? 'product' : 'products'} →</p>
+                </div>
+                <ChevronRight className="w-5 h-5 shrink-0 text-[#92400E]" aria-hidden="true" />
+              </button>
+            )}
+
             {CATEGORY_META.map((cat) => {
               const catProducts = products.filter((p) => p.category === cat.id);
               const sample = catProducts[0];
@@ -321,7 +342,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         page="categories"
         eyebrow={`${filteredProducts.length} ${filteredProducts.length === 1 ? 'product' : 'products'}`}
         title={selectedCategory === 'All' ? 'All ANA Foods Products' : selectedCategory}
-        subtitle={activeCategoryMeta ? activeCategoryMeta.subtitle : 'Complete range of ANA Foods Bangka snacks, spices, and pantry items'}
+        subtitle={selectedCategory === PROMOTIONS ? 'Taken off in your cart, no code needed. One promotion per item.' : activeCategoryMeta ? activeCategoryMeta.subtitle : 'Complete range of ANA Foods Bangka snacks, spices, and pantry items'}
         onBack={onBackToCategories}
         backLabel="Back to categories"
       >
@@ -451,6 +472,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                         weightLabel={product.netWeight}
                         imageSrc={product.image}
                         altText={product.name}
+                        deal={product.deals?.[0]?.label}
                         className="w-full h-40 sm:h-48"
                       />
                       <div className="space-y-0.5">

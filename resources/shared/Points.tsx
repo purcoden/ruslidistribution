@@ -12,6 +12,8 @@ export interface PointsAccount {
 
 export interface PointsRules {
   signup: number;
+  /** Points per dollar of goods, once the invoice is paid. 0 when buying earns nothing. */
+  earn: number;
   signupWorth: number;
   perDollar: number;
   minRedeem: number;
@@ -23,6 +25,8 @@ export interface QuotedPoints {
   usable: number;
   used: number;
   amount: number;
+  /** What this order earns once paid. */
+  earns: number;
 }
 
 type Money = (value: number) => string;
@@ -30,6 +34,8 @@ type Money = (value: number) => string;
 export const NO_CASH = 'Points are a discount only. They can’t be exchanged for cash.';
 
 const number = (n: number) => n.toLocaleString('en-AU');
+
+const earnRate = (earn: number) => `You earn ${number(earn)} ${earn === 1 ? 'point' : 'points'} for every dollar you spend`;
 
 interface UsePointsProps {
   account?: PointsAccount | null;
@@ -118,7 +124,7 @@ export function PointsCard({ account, rules, money, className = '' }: { account?
         <p className="text-sm text-muted"><strong className="text-lg text-ink tabular-nums">{number(account.balance)}</strong> · worth {money(account.worth)}</p>
       </div>
       <p className="mt-1 text-sm text-muted">
-        {number(rules.perDollar)} points take {money(1)} off{rules.maxPercent < 100 ? `, up to ${rules.maxPercent}% of an order` : ''}. Use them at checkout{rules.minRedeem > 1 ? ` from ${number(rules.minRedeem)} points` : ''}. {NO_CASH}
+        {rules.earn ? `${earnRate(rules.earn)}, added when your invoice is paid. ` : ''}{number(rules.perDollar)} points take {money(1)} off{rules.maxPercent < 100 ? `, up to ${rules.maxPercent}% of an order` : ''}. Use them at checkout{rules.minRedeem > 1 ? ` from ${number(rules.minRedeem)} points` : ''}. {NO_CASH}
       </p>
       {account.history.length ? (
         <ul className="mt-3 max-h-64 divide-y divide-line overflow-y-auto border-t border-line text-sm">
@@ -143,7 +149,7 @@ export function WelcomePoints({ rules, money }: { rules?: PointsRules | null; mo
   return (
     <p className="flex items-start gap-3 rounded-2xl bg-brand-50 p-4 text-sm text-ink">
       <Gift className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden="true" />
-      <span><strong className="block">Get {number(rules.signup)} points when you register</strong> Worth {money(rules.signupWorth)} off your orders. {NO_CASH}</span>
+      <span><strong className="block">Get {number(rules.signup)} points when you register</strong> Worth {money(rules.signupWorth)} off your orders. {rules.earn ? `${earnRate(rules.earn)}. ` : ''}{NO_CASH}</span>
     </p>
   );
 }

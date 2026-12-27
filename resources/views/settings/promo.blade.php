@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto flex max-w-xl flex-col gap-5">
     <header>
-        <a href="{{ route('settings.store') }}" class="text-sm text-muted underline">← Web store</a>
+        <a href="{{ route('settings.promotions') }}" class="text-sm text-muted underline">← Promotions</a>
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Edit {{ $promo->code }}</h1>
         <p class="text-muted">Used {{ $promo->used_count }} {{ Str::plural('time', $promo->used_count) }}.</p>
     </header>

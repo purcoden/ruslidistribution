@@ -20,6 +20,7 @@ use App\Modules\Inventory\Http\Controllers\AdjustmentController;
 use App\Modules\Inventory\Http\Controllers\CountController;
 use App\Modules\Inventory\Http\Controllers\LocationController;
 use App\Modules\Inventory\Http\Controllers\StockController;
+use App\Modules\Inventory\Http\Controllers\StockLimitController;
 use App\Modules\Inventory\Http\Controllers\TransferController;
 use App\Modules\Labels\Http\Controllers\LabelController;
 use App\Modules\Labels\Http\Controllers\LabelReprintController;
@@ -46,7 +47,9 @@ use App\Modules\Sales\Http\Controllers\ReceivablesController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
+use App\Modules\Store\Http\Controllers\Admin\EmailSettingsController;
 use App\Modules\Store\Http\Controllers\Admin\PageHeaderController;
+use App\Modules\Store\Http\Controllers\Admin\PromotionController;
 use App\Modules\Store\Http\Controllers\Admin\StoreContentController;
 use App\Modules\Store\Http\Controllers\Admin\StoreSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -110,6 +113,9 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/', [StockController::class, 'index'])->name('index');
             Route::get('/lookup', [StockController::class, 'lookup'])->middleware('throttle:120,1')->name('lookup');
             Route::get('/expiry', [StockController::class, 'expiry'])->name('expiry');
+            Route::get('/limits', [StockLimitController::class, 'index'])->name('limits');
+            Route::put('/limits/{location}', [StockLimitController::class, 'update'])->name('limits.update');
+            Route::post('/limits/{location}/fill', [StockLimitController::class, 'fill'])->name('limits.fill');
             Route::get('/items/{variant}', [StockController::class, 'card'])->name('card');
             Route::put('/items/{variant}/locations/{location}', [StockController::class, 'updateSettings'])->name('settings');
 
@@ -264,6 +270,7 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
             Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
             Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+            Route::post('/invoices/{invoice}/email', [InvoiceController::class, 'email'])->middleware('throttle:20,1')->name('invoices.email');
             Route::get('/invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit');
             Route::post('/invoices/{invoice}/credit', [InvoiceController::class, 'storeCredit'])->name('invoices.credit.store');
 
@@ -307,6 +314,20 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/store', [StoreSettingsController::class, 'edit'])->name('store');
             Route::put('/store', [StoreSettingsController::class, 'update'])->name('store.update');
             Route::put('/store/points', [StoreSettingsController::class, 'updatePoints'])->name('store.points');
+            Route::prefix('emails')->controller(EmailSettingsController::class)->group(function () {
+                Route::get('/', 'edit')->name('emails');
+                Route::put('/', 'update')->name('emails.update');
+                Route::get('/preview/{kind}', 'preview')->name('emails.preview');
+                Route::post('/test', 'test')->middleware('throttle:10,10')->name('emails.test');
+            });
+            Route::prefix('promotions')->controller(PromotionController::class)->group(function () {
+                Route::get('/', 'index')->name('promotions');
+                Route::get('/create', 'create')->name('promotions.create');
+                Route::post('/', 'store')->name('promotions.store');
+                Route::get('/{promotion}/edit', 'edit')->whereNumber('promotion')->name('promotions.edit');
+                Route::put('/{promotion}', 'update')->whereNumber('promotion')->name('promotions.update');
+                Route::delete('/{promotion}', 'destroy')->whereNumber('promotion')->name('promotions.destroy');
+            });
             Route::post('/store/promos', [StoreSettingsController::class, 'storePromo'])->name('store.promos.store');
             Route::get('/store/promos/{promo}/edit', [StoreSettingsController::class, 'editPromo'])->whereNumber('promo')->name('store.promos.edit');
             Route::put('/store/promos/{promo}', [StoreSettingsController::class, 'updatePromo'])->whereNumber('promo')->name('store.promos.update');

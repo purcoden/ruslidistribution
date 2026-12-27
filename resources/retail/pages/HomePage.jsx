@@ -193,6 +193,7 @@ function PromoSection({ products, categories }) {
   const promo = shop?.promo;
   const time = useCountdown(promo?.endsAt);
   const onSale = useMemo(() => products.filter((p) => p.onSale).sort((a, b) => b.listPrice - b.price - (a.listPrice - a.price)).slice(0, 5), [products]);
+  const inDeal = useMemo(() => products.filter((p) => p.deals.length && p.inStock).slice(0, 5), [products]);
   // Two rooms with their real starting price and a photo of one of their pieces.
   const rooms = useMemo(
     () =>
@@ -206,7 +207,7 @@ function PromoSection({ products, categories }) {
 
   return (
     <section aria-labelledby="offers" className="mt-10 px-5 md:mt-16 md:px-0">
-      <SectionHeader id="offers" title="Special Offers" action={onSale.length || promo ? 'See all offers' : null} onAction={() => go('promo')} />
+      <SectionHeader id="offers" title="Special Offers" action={onSale.length || inDeal.length || promo ? 'See all offers' : null} onAction={() => go('promo')} />
       <div className="grid gap-3 md:grid-cols-5 md:grid-rows-2 md:gap-5">
         {promo && !time.over ? <PromoCard promo={promo} time={time} className="md:col-span-3 md:row-span-2" /> : <DeliveryCard shop={shop} className="md:col-span-3 md:row-span-2" />}
         <div className="grid grid-cols-2 gap-3 md:col-span-2 md:row-span-2 md:grid-cols-1 md:gap-5">
@@ -223,6 +224,12 @@ function PromoSection({ products, categories }) {
           ))}
         </div>
       </div>
+      {inDeal.length ? (
+        <div className="mt-5">
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-[15px] font-semibold">Promotions</h3><a href="#promo" className="text-sm font-semibold text-brand-700 hover:text-brand-900">See all</a></div>
+          <ProductGrid products={inDeal} preview={5} />
+        </div>
+      ) : null}
       {onSale.length ? (
         <div className="mt-5">
           <div className="mb-3 flex items-center justify-between"><h3 className="text-[15px] font-semibold">On sale now</h3><a href="#promo" className="text-sm font-semibold text-brand-700 hover:text-brand-900">See all</a></div>

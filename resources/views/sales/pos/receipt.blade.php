@@ -24,6 +24,7 @@
 @foreach ($invoice->lines as $l)
     <tr><td colspan="2">{{ $l->description }}</td></tr>
     <tr><td>{{ StockLedger::qty($l->quantity) }} {{ $l->unit_name }} × {{ Money::format($l->unit_price) }}</td><td class="r">{{ Money::format($l->total) }}</td></tr>
+    @if ((float) $l->deal_discount > 0)<tr><td colspan="2">{{ $l->deal_label }}: −{{ Money::format($l->deal_discount) }}</td></tr>@endif
 @endforeach
 </table>
 <hr>
