@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Models;
 
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Sales\Support\Refunds;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -17,6 +18,15 @@ class SalesOrderLine extends Model
             'unit_price' => 'decimal:2', 'points_discount' => 'decimal:2', 'deal_discount' => 'decimal:2', 'list_price' => 'decimal:2', 'tax_rate' => 'decimal:2',
             'net' => 'decimal:2', 'gst' => 'decimal:2', 'total' => 'decimal:2', 'unit_cost' => 'decimal:4',
         ];
+    }
+
+    /** The rule for changing one's mind is the one of the day it was sold. */
+    protected static function booted(): void
+    {
+        static::creating(function (self $line): void {
+            $product = $line->variant_id ? ProductVariant::query()->with('product.company')->find($line->variant_id)?->product : null;
+            $line->refund_days = $product ? Refunds::days($product->company, (bool) $product->refundable) : null;
+        });
     }
 
     public function order(): BelongsTo

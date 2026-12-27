@@ -25,6 +25,8 @@ export function setCsrfToken(token) {
 }
 
 export async function api(path, { method, body, signal } = {}) {
+  // A form with files goes as it is; the browser sets its content type.
+  const form = body instanceof FormData;
   const verb = method ?? (body === undefined ? 'GET' : 'POST');
   let response;
   try {
@@ -35,9 +37,9 @@ export async function api(path, { method, body, signal } = {}) {
       headers: {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-        ...(verb !== 'GET' ? { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf } : {}),
+        ...(verb !== 'GET' ? { ...(form ? {} : { 'Content-Type': 'application/json' }), 'X-CSRF-TOKEN': csrf } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || form ? body : JSON.stringify(body),
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;

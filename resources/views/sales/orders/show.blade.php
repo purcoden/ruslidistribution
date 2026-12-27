@@ -22,6 +22,7 @@
             <a href="{{ route('sales.orders.pdf', $order) }}" target="_blank" rel="noopener" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Confirmation PDF</a>
             @if ($can['dispatch'] && ! ($can['move'] && $progress['current'] === 'ready'))<a href="{{ route('sales.orders.dispatch', $order) }}" @class(['flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold', 'border border-line bg-white hover:bg-canvas' => $order->awaitsPayment() || $can['move'], 'bg-brand-600 text-white hover:bg-brand-700' => ! $order->awaitsPayment() && ! $can['move']])>Dispatch</a>@endif
             @if ($can['pay'] && ! $order->awaitsPayment())<a href="{{ route('sales.payments.create', ['order' => $order->id]) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Record payment</a>@endif
+            @if ($can['refund'])<a href="{{ route('sales.refunds.create', $order) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Refund</a>@endif
             @if ($can['edit'])<a href="{{ route('sales.orders.edit', $order) }}" class="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas">Change</a>@endif
             @if ($can['cancel'])
                 <form method="POST" action="{{ route('sales.orders.cancel', $order) }}" data-confirm-title="Cancel {{ $order->number }}?" data-confirm-message="The stock held for this order is freed. Nothing has been delivered yet." data-confirm-ok="Cancel order" data-danger>
@@ -145,7 +146,7 @@
             @if ($activeCompany->gst_registered)<div class="flex justify-between"><dt class="text-muted">GST</dt><dd class="tabular-nums">{{ Money::format($order->gst) }}</dd></div>@endif
             <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>
             @foreach ($order->payments as $payment)
-                <div class="flex justify-between"><dt class="text-muted">Paid {{ $payment->paid_on->format('d/m/Y') }}</dt><dd class="whitespace-nowrap tabular-nums">−{{ Money::format($payment->amount) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-muted">{{ $payment->amount < 0 ? 'Refunded' : 'Paid' }} {{ $payment->paid_on->format('d/m/Y') }}</dt><dd class="whitespace-nowrap tabular-nums">{{ $payment->amount < 0 ? '+' : '−' }}{{ Money::format(abs((float) $payment->amount)) }}</dd></div>
             @endforeach
             @if ($order->payments->isNotEmpty())<div class="flex justify-between font-semibold"><dt>Still to pay</dt><dd class="tabular-nums">{{ Money::format($order->outstanding()) }}</dd></div>@endif
         </dl>
@@ -159,6 +160,20 @@
                     <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                         <span><a href="{{ route('sales.deliveries.show', $n) }}" class="font-mono font-semibold hover:underline">{{ $n->number }}</a> <span class="text-muted">· {{ $n->dispatched_at->format('d/m/Y') }} · {{ $n->statusLabel() }}</span></span>
                         @if ($n->invoice && auth()->user()->can('invoices.view'))<a href="{{ route('sales.invoices.show', $n->invoice) }}" class="font-mono font-semibold text-brand-700 hover:underline">{{ $n->invoice->number }} · {{ Money::format($n->invoice->total) }}</a>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    @if ($order->refunds->isNotEmpty() && auth()->user()->can('invoices.view'))
+        <section class="overflow-hidden rounded-xl border border-line bg-white" aria-labelledby="rf-title">
+            <h2 id="rf-title" class="border-b border-line px-4 py-3 font-semibold">Refunds</h2>
+            <ul class="divide-y divide-line text-sm">
+                @foreach ($order->refunds as $refund)
+                    <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                        <span><a href="{{ route('sales.refunds.show', $refund) }}" class="font-mono font-semibold hover:underline">{{ $refund->number }}</a> <span class="text-muted">· {{ $refund->created_at->format('d/m/Y') }} · {{ $refund->reasonLabel() }}</span></span>
+                        <x-status :tone="$refund->statusTone()">{{ $refund->statusLabel() }}</x-status>
                     </li>
                 @endforeach
             </ul>

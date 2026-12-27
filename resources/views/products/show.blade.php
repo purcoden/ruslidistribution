@@ -73,6 +73,7 @@
                 @unless ($product->isService())
                     <div><dt class="text-xs text-muted">Expiry tracking</dt><dd class="font-medium">{{ $product->track_expiry ? 'Batch & expiry date' : 'Off' }}</dd></div>
                 @endunless
+                <div><dt class="text-xs text-muted">Refundable</dt><dd class="font-medium">{{ $product->refundable ? 'Yes' : 'Only if damaged or wrong' }}</dd></div>
                 <div><dt class="text-xs text-muted">Added</dt><dd class="font-medium">{{ $product->created_at->format('j M Y') }}</dd></div>
             </dl>
         </div>

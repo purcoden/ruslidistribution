@@ -45,6 +45,7 @@ use App\Modules\Sales\Http\Controllers\PriceBreakController;
 use App\Modules\Sales\Http\Controllers\PriceLevelController;
 use App\Modules\Sales\Http\Controllers\PricingItemController;
 use App\Modules\Sales\Http\Controllers\ReceivablesController;
+use App\Modules\Sales\Http\Controllers\RefundController;
 use App\Modules\Sales\Http\Controllers\SalesOrderController;
 use App\Modules\Settings\Http\Controllers\CompanySettingsController;
 use App\Modules\Settings\Http\Controllers\TaxCodeController;
@@ -278,6 +279,15 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit');
             Route::post('/invoices/{invoice}/credit', [InvoiceController::class, 'storeCredit'])->name('invoices.credit.store');
 
+            Route::get('/refunds', [RefundController::class, 'index'])->name('refunds.index');
+            Route::get('/orders/{order}/refund', [RefundController::class, 'create'])->name('refunds.create');
+            Route::post('/orders/{order}/refund', [RefundController::class, 'store'])->name('refunds.store');
+            Route::get('/refunds/{refund}', [RefundController::class, 'show'])->name('refunds.show');
+            Route::get('/refunds/{refund}/photos/{photo}', [RefundController::class, 'photo'])->whereNumber('photo')->name('refunds.photo');
+            Route::post('/refunds/{refund}/approve', [RefundController::class, 'approve'])->name('refunds.approve');
+            Route::post('/refunds/{refund}/decline', [RefundController::class, 'decline'])->name('refunds.decline');
+            Route::post('/refunds/{refund}/pay', [RefundController::class, 'pay'])->name('refunds.pay');
+
             Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
             Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
             Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:60,1')->name('payments.store');
@@ -320,6 +330,8 @@ Route::prefix('admin-panel')->group(function () {
             Route::get('/store', [StoreSettingsController::class, 'edit'])->name('store');
             Route::put('/store', [StoreSettingsController::class, 'update'])->name('store.update');
             Route::put('/store/points', [StoreSettingsController::class, 'updatePoints'])->name('store.points');
+            Route::put('/store/refunds', [StoreSettingsController::class, 'updateRefunds'])->name('store.refunds');
+            Route::put('/store/refundable', [StoreSettingsController::class, 'updateRefundable'])->name('store.refundable');
             Route::put('/store/referrals', [StoreSettingsController::class, 'updateReferrals'])->name('store.referrals');
             Route::prefix('emails')->controller(EmailSettingsController::class)->group(function () {
                 Route::get('/', 'edit')->name('emails');

@@ -5,6 +5,7 @@ namespace App\Modules\Store\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Modules\Activity\Support\ActivityLogger;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Sales\Models\PromoCode;
 use App\Modules\Sales\Support\DeliveryRules;
 use App\Modules\Sales\Support\Distance;
@@ -19,6 +20,7 @@ use App\Support\Enums\ActivityEvent;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -38,6 +40,8 @@ class StoreSettingsController extends Controller
             'company' => $this->context->current(),
             'canUpdate' => $request->user()->can('pricing.update'),
             'origin' => $origin = DeliveryRules::origin($this->context->current()),
+            'categories' => ProductCategory::query()->forCurrentCompany()->orderBy('name')->pluck('name', 'id')->all(),
+            'refundable' => Product::query()->forCurrentCompany()->where('active', true)->selectRaw('count(*) as total, coalesce(sum(refundable), 0) as yes')->toBase()->first(),
             'originKnown' => Distance::locate($origin) !== null,
             'freeDelivery' => DeliveryRules::summary($this->context->current()),
             'isStoreCompany' => in_array($this->context->current()->code, Shop::companyCodes(), true),
@@ -93,6 +97,44 @@ class StoreSettingsController extends Controller
         ], ['points_earn' => fn ($v) => (string) (float) $v, 'points_per_dollar' => fn ($v) => $v ? (string) $v : 'off', 'points_max_percent' => fn ($v) => $v.'%']);
 
         return to_route('settings.store')->with('status', 'Points settings saved.');
+    }
+
+    /** Whether customers can ask for a refund online, and the rules when they change their mind. */
+    public function updateRefunds(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update'), 403);
+        $data = $request->validate([
+            'refunds_on' => ['nullable', 'boolean'], 'refund_photo' => ['nullable', 'boolean'],
+            'refund_days' => ['required', 'integer', 'min:0', 'max:365'], 'refund_conditions' => ['nullable', 'string', 'max:2000'],
+        ], [], ['refund_days' => 'days', 'refund_conditions' => 'conditions']);
+
+        $this->saveSettings([
+            'refunds_on' => (bool) ($data['refunds_on'] ?? false), 'refund_photo' => (bool) ($data['refund_photo'] ?? false),
+            'refund_days' => (int) $data['refund_days'], 'refund_conditions' => $data['refund_conditions'] ?? null,
+        ], ['refunds_on' => 'online refund requests', 'refund_days' => 'days to change their mind', 'refund_conditions' => 'refund conditions', 'refund_photo' => 'photo for damaged goods'], [
+            'refunds_on' => ChangeSummary::yesNo(...), 'refund_photo' => ChangeSummary::yesNo(...), 'refund_conditions' => fn ($v) => Str::limit(str_replace(["\r", "\n"], ['', ' / '], (string) $v), 80) ?: 'none',
+        ]);
+
+        return to_route('settings.store')->with('status', 'Refund rules saved. They count for new orders.');
+    }
+
+    /** Sets a whole category, or every product, as refundable or not. */
+    public function updateRefundable(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('pricing.update') && $request->user()->can('products.update'), 403);
+        $data = $request->validate([
+            'category_id' => ['nullable', 'integer', Rule::exists('product_categories', 'id')->where('company_id', $this->context->id())],
+            'refundable' => ['required', 'boolean'],
+        ]);
+        $changed = Product::query()->forCurrentCompany()->when($data['category_id'] ?? null, fn ($q, $id) => $q->where('category_id', $id))
+            ->where('refundable', ! $data['refundable'])->update(['refundable' => (bool) $data['refundable']]);
+        $what = "{$changed} ".Str::plural('product', $changed).(($data['category_id'] ?? null) ? ' in '.ProductCategory::query()->whereKey($data['category_id'])->value('name') : '');
+        $kind = $data['refundable'] ? 'refundable' : 'not refundable';
+        if ($changed) {
+            $this->logger->log(ActivityEvent::StoreSettingsSaved, "Made {$what} {$kind}.");
+        }
+
+        return to_route('settings.store')->with('status', $changed ? "{$what} ".($changed === 1 ? 'is' : 'are')." now {$kind}." : "Nothing to change: they were already {$kind}.");
     }
 
     /** Points for bringing in customers: on or off, and points per $1 for each level. */

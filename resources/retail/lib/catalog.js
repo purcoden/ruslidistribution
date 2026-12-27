@@ -47,6 +47,7 @@ export function groupProducts(items) {
         origin: item.origin ?? null,
         rating: item.rating ?? null,
         deals: item.deals ?? [],
+        refundable: Boolean(item.refundable),
         ingredients: item.ingredients ?? null,
         allergens: item.allergenNote ?? null,
         variants: [],

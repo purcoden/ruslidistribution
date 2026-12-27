@@ -1,6 +1,9 @@
 import React from 'react';
 import { ArrowLeft, FileText, Package, Printer } from 'lucide-react';
 import { OrderProgress } from '../../shared/OrderProgress';
+import { OrderRefunds } from '../../shared/Refunds';
+import { api } from '../lib/api';
+import { useShop } from '../lib/shop';
 import { Order, Product } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
 import { OrderTotals } from './OrderTotals';
@@ -54,6 +57,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ order, loading
 );
 
 const Details: React.FC<Pick<OrderDetailViewProps, 'products' | 'onSelectProduct' | 'onOpenReceipt'> & { order: Order }> = ({ order, products, onSelectProduct, onOpenReceipt }) => {
+  const shop = useShop();
   const several = (order.destinations?.length ?? 0) > 1;
 
   return (
@@ -65,6 +69,7 @@ const Details: React.FC<Pick<OrderDetailViewProps, 'products' | 'onSelectProduct
       {order.payment && <PayUpfront order={order} />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
+        <div className="space-y-4">
         <section aria-labelledby="order-items" className={CARD}>
           <h2 id="order-items" className="font-display text-lg font-bold text-ink">Items</h2>
           {several ? (
@@ -97,6 +102,8 @@ const Details: React.FC<Pick<OrderDetailViewProps, 'products' | 'onSelectProduct
             </ul>
           )}
         </section>
+        <OrderRefunds orderId={order.id} progress={order.status} policy={shop?.refunds ?? null} api={api} money={formatCurrency} className={CARD} titleClass="font-display text-lg font-bold text-ink" />
+        </div>
 
         <section aria-labelledby="order-summary" className={CARD}>
           <h2 id="order-summary" className="mb-3 font-display text-lg font-bold text-ink">Summary</h2>

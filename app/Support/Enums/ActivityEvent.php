@@ -72,6 +72,9 @@ enum ActivityEvent: string
     case DeliveryCompleted = 'delivery.completed';
     case InvoiceIssued = 'invoice.issued';
     case CreditNoteIssued = 'credit_note.issued';
+    case RefundRequested = 'refund.requested';
+    case RefundDecided = 'refund.decided';
+    case RefundPaid = 'refund.paid';
     case PaymentRecorded = 'payment.recorded';
     case PosSale = 'pos.sale';
     case PriceLevelSaved = 'price_level.saved';
@@ -167,6 +170,9 @@ enum ActivityEvent: string
             self::DeliveryCompleted => 'Delivery completed',
             self::InvoiceIssued => 'Invoice issued',
             self::CreditNoteIssued => 'Credit note issued',
+            self::RefundRequested => 'Refund requested',
+            self::RefundDecided => 'Refund decided',
+            self::RefundPaid => 'Refund paid',
             self::PaymentRecorded => 'Payment recorded',
             self::PosSale => 'POS sale',
             self::PriceLevelSaved => 'Price level saved',

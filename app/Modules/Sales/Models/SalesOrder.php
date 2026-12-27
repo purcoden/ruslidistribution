@@ -66,6 +66,11 @@ class SalesOrder extends Model
         return $this->hasMany(Invoice::class)->where('type', 'invoice');
     }
 
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class);
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

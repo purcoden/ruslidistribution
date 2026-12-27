@@ -1,5 +1,6 @@
 import { ShopLogo } from '../../shared/ShopLogo';
 import React from 'react';
+import { RefundPolicyLink } from '../../shared/Refunds';
 import { deliveryLine, useShop } from '../lib/shop';
 import { MapPin, Phone, Truck } from 'lucide-react';
 import { AppView } from '../types/distributor';
@@ -86,6 +87,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   About Us
                 </button>
               </li>
+              {shop?.refunds && (
+                <li>
+                  <RefundPolicyLink policy={shop.refunds} className="py-0.5 text-left hover:text-[#A8D946] transition-colors" />
+                </li>
+              )}
               <li>
                 <button
                   type="button"

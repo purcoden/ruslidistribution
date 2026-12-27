@@ -12,10 +12,12 @@ use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Mail\InvoiceMail;
 use App\Modules\Sales\Mail\OrderReceivedMail;
 use App\Modules\Sales\Mail\PaymentReminderMail;
+use App\Modules\Sales\Mail\RefundMail;
 use App\Modules\Sales\Mail\TierUpMail;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\InvoiceLine;
 use App\Modules\Sales\Models\PriceLevel;
+use App\Modules\Sales\Models\RefundRequest;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderDestination;
 use App\Modules\Sales\Models\SalesOrderLine;
@@ -36,6 +38,7 @@ final class MailSamples
             'order' => new OrderReceivedMail(self::order($company)),
             'invoice' => new InvoiceMail(self::invoice($company, 'INV-SAMPLE', 7)),
             'reminder' => new PaymentReminderMail(new Collection([self::invoice($company, 'INV-SAMPLE', -4)])),
+            'refund' => self::refund($company),
             'tier' => self::tier($company),
             'products' => self::products($company),
             'stock' => new StockAlertMail($company, self::variants($company)->take(3)->values()->map(fn (ProductVariant $v, $i) => (object) [
@@ -96,6 +99,14 @@ final class MailSamples
         ])->setRelations([
             'company' => $company, 'customer' => self::customer(), 'order' => null, 'original' => null, 'lines' => new Collection(array_map(fn ($l) => (new InvoiceLine)->forceFill($l), $lines)),
         ]);
+    }
+
+    private static function refund(Company $company): RefundMail
+    {
+        $total = self::lines($company)[1]['total'];
+        $refund = (new RefundRequest)->forceFill(['company_id' => $company->id, 'number' => 'RF-SAMPLE', 'reason' => 'damaged', 'status' => 'refunded', 'method' => 'bank_transfer', 'credited' => $total, 'paid_back' => $total]);
+
+        return new RefundMail($refund->setRelations(['company' => $company, 'customer' => self::customer(), 'order' => self::order($company), 'lines' => new Collection]), 'refunded');
     }
 
     /** The company's highest level, as it is set up now. */

@@ -86,6 +86,45 @@
         @endif
     </section>
 
+    <section class="rounded-xl border border-line bg-white" aria-labelledby="refunds-title">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="refunds-title" class="font-semibold">Refunds</h2>
+            <p class="text-sm text-muted">Customers ask for a refund on their order page. You decide each one under Sales → Refunds.</p>
+        </div>
+        @if ($canUpdate)
+            <form method="POST" action="{{ route('settings.store.refunds') }}" class="grid gap-5 p-5" data-no-confirm data-loading-text="Saving…" data-error-title="Check the refund rules">
+                @csrf @method('PUT')
+                <label class="flex min-h-11 items-center justify-between gap-4 text-sm font-medium">
+                    Customers can ask for a refund online
+                    <input type="checkbox" name="refunds_on" value="1" class="switch" @checked(old('_token') ? old('refunds_on') : $company->refunds_on)>
+                </label>
+                <div class="grid gap-4 border-t border-line pt-5 sm:grid-cols-[12rem_1fr]">
+                    <x-field name="refund_days" label="Days to change their mind" type="number" min="0" max="365" inputmode="numeric" required :value="$company->refund_days" hint="After delivery. 0: not possible." />
+                    <x-textarea name="refund_conditions" label="Conditions when they change their mind" :value="$company->refund_conditions" rows="4" maxlength="2000" hint="One per line. Customers see them on the product and confirm them when they ask." />
+                </div>
+                <label class="flex min-h-11 items-center justify-between gap-4 text-sm font-medium">
+                    Ask for a photo of damaged or wrong goods
+                    <input type="checkbox" name="refund_photo" value="1" class="switch" @checked(old('_token') ? old('refund_photo') : $company->refund_photo)>
+                </label>
+                <p class="text-sm text-muted">These rules are for changing one’s mind. Goods that are damaged, wrong or not as described have to be put right under Australian consumer law, so customers can always ask about those, also for products that aren’t refundable.</p>
+                <div><button class="min-h-11 rounded-lg bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">Save refund rules</button></div>
+            </form>
+            @can('products.update')
+                <form method="POST" action="{{ route('settings.store.refundable') }}" class="grid gap-3 border-t border-line p-5" data-confirm-title="Change these products?" data-confirm-message="It counts for new orders. You can still change each product on its own page." data-confirm-ok="Change" data-loading-text="Saving…">
+                    @csrf @method('PUT')
+                    <p class="text-sm"><strong>{{ number_format((int) $refundable->yes) }} of {{ number_format((int) $refundable->total) }}</strong> products are refundable. Set one product with the “Refundable” switch on its page, or many at once:</p>
+                    <div class="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
+                        <x-select name="category_id" label="Products in" placeholder="All categories" :options="$categories" :value="null" />
+                        <button name="refundable" value="1" class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Make refundable</button>
+                        <button name="refundable" value="0" class="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-canvas">Make not refundable</button>
+                    </div>
+                </form>
+            @endcan
+        @else
+            <p class="p-5 text-sm">{{ $company->refunds_on ? 'On. '.($company->refund_days ? "{$company->refund_days} days to change their mind." : 'No change-of-mind returns.') : 'Off.' }}</p>
+        @endif
+    </section>
+
     @php
         $rates = \App\Modules\Sales\Support\Referrals::rates($company);
         $levels = range(1, \App\Modules\Sales\Support\Referrals::MAX_LEVELS);

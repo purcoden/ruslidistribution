@@ -148,6 +148,7 @@ final class StorefrontPresenter
             'ingredients' => $product->ingredients,
             'allergenNote' => $product->allergens,
             'bestSeller' => (bool) $product->featured,
+            'refundable' => (bool) $product->refundable,
             'deals' => $this->promotions?->filter(fn (Promotion $p) => $p->coversProduct($product->id, $product->category_id))
                 ->map(fn (Promotion $p) => ['id' => $p->id, 'label' => $p->label($withPrices)])->values()->all() ?? [],
             // Lets a shop group colours/sizes of one product and show its gallery and measurements.

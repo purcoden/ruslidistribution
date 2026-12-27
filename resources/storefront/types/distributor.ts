@@ -1,3 +1,4 @@
+import type { RefundPolicy } from '../../shared/Refunds';
 import type { OrderProgressData } from '../../shared/OrderProgress';
 import type { Deal, DealHintInfo } from '../../shared/Deals';
 import type { PointsAccount, PointsRules, QuotedPoints } from '../../shared/Points';
@@ -86,6 +87,8 @@ export interface ShopInfo {
   points: PointsRules | null;
   /** Points per $1 for each level of people a customer brings in. */
   referrals: number[] | null;
+  /** Null: refunds aren't asked for online. */
+  refunds: RefundPolicy | null;
   deliveryMethods: { id: string; label: string }[];
   promo: FeaturedPromo | null;
   /** Promotions that apply without a code. */
@@ -143,6 +146,8 @@ export type PackagingStyle =
   | 'stick-pack';
 
 export interface Product {
+  /** Can be sent back for a change of mind. */
+  refundable?: boolean;
   /** The variant: what goes into the cart. */
   id: string;
   /** The product it belongs to, shared by all its variants. */

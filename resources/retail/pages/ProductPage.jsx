@@ -12,6 +12,7 @@ import { money, shortDate } from '../lib/format';
 import { back, go, href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { brand } from '../lib/brand';
+import { RefundNote } from '../../shared/Refunds';
 
 export function ProductPage({ id, query }) {
   const { products, booted } = useShop();
@@ -195,6 +196,11 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
                 <span className="text-muted"> · free from our store</span>
               </span>
             </li>
+            {shop?.refunds ? (
+              <li className="p-4 text-sm">
+                <RefundNote policy={shop.refunds} refundable={product.refundable} />
+              </li>
+            ) : null}
             <li className="flex items-center gap-3 p-4 text-sm">
               <PackageCheck className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
               <span className="text-muted">SKU {variant.sku}</span>
