@@ -27,13 +27,20 @@ function when(iso: string) {
   return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}`;
 }
 
+/** Orders under way, and for a day after they arrived. */
+export function isFollowed(progress?: OrderProgressData | null): boolean {
+  if (!progress?.done) return Boolean(progress);
+  const arrived = progress.steps.at(-1)?.at;
+  return Boolean(arrived) && Date.now() - Date.parse(arrived!) < 86_400_000;
+}
+
 /** Where an order is: a moving picture of the current step and the steps before and after it. */
-export function OrderProgress({ progress, picture = true, className = '' }: { progress: OrderProgressData; picture?: boolean; className?: string }) {
+export function OrderProgress({ progress, className = '' }: { progress: OrderProgressData; className?: string }) {
   const since = progress.steps.find((s) => s.key === progress.current)?.at;
   return (
     <div className={`op ${className}`}>
-      <div className={picture ? 'op-top' : undefined}>
-        {picture ? <div className="op-scene" dangerouslySetInnerHTML={{ __html: SCENES[progress.scene] ?? SCENES.preparing }} /> : null}
+      <div className="op-top">
+        <div className="op-scene" dangerouslySetInnerHTML={{ __html: SCENES[progress.scene] ?? SCENES.preparing }} />
         <div role="status">
           <p className="op-title">{progress.title}</p>
           <p className="op-text">{progress.text}{since ? ` ${progress.done ? '' : 'Since '}${when(since).replaceAll(' ', '\u00a0')}` : null}</p>

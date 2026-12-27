@@ -24,6 +24,9 @@
 
 .op-scene {
   overflow: hidden;
+  aspect-ratio: 5 / 3;
+  /* Pictures out of view stand still. */
+  content-visibility: auto;
   border-radius: 1rem;
   background: var(--op-soft);
 }

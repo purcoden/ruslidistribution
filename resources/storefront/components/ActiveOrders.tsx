@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { OrderProgress } from '../../shared/OrderProgress';
+import { OrderProgress, isFollowed } from '../../shared/OrderProgress';
 import type { Order } from '../types/distributor';
 import { formatCurrency } from '../utils/wholesale';
 
@@ -10,15 +10,15 @@ interface ActiveOrdersProps {
   onInspectOrder: (order: Order) => void;
 }
 
-/** Orders under way, each with where it is now. Nothing when there are none. */
-export const ActiveOrders: React.FC<ActiveOrdersProps> = ({ orders, limit = 3, onInspectOrder }) => {
+/** Orders under way or just arrived, each with where it is now. Nothing when there are none. */
+export const ActiveOrders: React.FC<ActiveOrdersProps> = ({ orders, limit = 10, onInspectOrder }) => {
   const [all, setAll] = useState(false);
-  const active = orders.filter((o) => o.progress && !o.progress.done);
+  const active = orders.filter((o) => isFollowed(o.progress));
   if (!active.length) return null;
 
   return (
-    <section aria-label="Orders under way" className="space-y-3">
-      {(all ? active : active.slice(0, limit)).map((order, i) => (
+    <section aria-label="Follow your orders" className="space-y-3">
+      {(all ? active : active.slice(0, limit)).map((order) => (
         <article key={order.id} className="rounded-[20px] border border-line bg-white p-4 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3 text-sm">
             <p className="min-w-0 truncate text-muted">
@@ -29,12 +29,12 @@ export const ActiveOrders: React.FC<ActiveOrdersProps> = ({ orders, limit = 3, o
               View order
             </button>
           </div>
-          <OrderProgress progress={order.progress!} picture={i < limit} />
+          <OrderProgress progress={order.progress!} />
         </article>
       ))}
       {!all && active.length > limit && (
         <button type="button" onClick={() => setAll(true)} className="min-h-11 text-sm font-semibold text-brand-700 hover:text-brand-900">
-          Show all {active.length} orders under way
+          Show all {active.length} orders
         </button>
       )}
     </section>

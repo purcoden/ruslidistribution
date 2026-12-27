@@ -162,6 +162,10 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    Optional: `php artisan stock:opening` adds 100 cartons of every stock item that has no stock at `WH` (one posted
    "Opening stock" adjustment; `--company=all`, `--cartons=`, `--location=`, `--dry-run`). Items without a cost get
    60% of the price as cost (`--cost-ratio=`), and expiry-tracked items an `OPEN-` batch expiring in 18 months.
+   Optional, local only: `php artisan db:seed --class=OrderProgressSeeder` adds one demo order at every step of the order
+   progress for all three shops (received, preparing, packing, ready to send, on the way, delivered, ready to collect, collected)
+   and prints a demo customer login per shop, to see the steps and animations under My Account and in the admin panel. It needs
+   stock (see above); the orders take real stock and raise paid invoices. Running it again refills the steps that have no order.
 4. Open `APP_URL/admin-panel` and sign in as the administrator. Clear `SEED_ADMIN_PASSWORD` again after seeding.
 5. Emails, stock warnings and payment reminders need `MAIL_*` in `.env` and the scheduler, in a second terminal:
 
