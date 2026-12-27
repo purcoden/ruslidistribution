@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Heart, Lock, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowLeft, Heart, Lock, ShoppingBag, Trash2 } from 'lucide-react';
 import {
   AuthUser,
   CustomerTier,
@@ -11,6 +11,7 @@ import {
   formatCurrency,
   getUnitPrice,
 } from '../utils/wholesale';
+import { CardCartButton } from './CardCartButton';
 import { SnackArtwork } from './SnackArtwork';
 
 interface WishlistViewProps {
@@ -146,35 +147,26 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                   {canSeePrices ? (
-                    <>
-                      <div>
-                        <p className="text-[15px] sm:text-base font-bold text-[#102A1C] tabular-nums">
-                          {formatCurrency(price)}
-                        </p>
-                        <p className="text-[11px] text-[#73847A]">/ carton</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onAddToCart(product.id, 'carton', 1)}
-                        aria-label={`Add ${product.name} to cart`}
-                        className="w-9 h-9 rounded-full bg-[#3D7B1B] hover:bg-[#2E6113] text-white inline-flex items-center justify-center shadow-sm shadow-[#3D7B1B]/25 shrink-0"
-                      >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </>
+                    <div>
+                      <p className="text-[15px] sm:text-base font-bold text-[#102A1C] tabular-nums">
+                        {formatCurrency(price)}
+                      </p>
+                      <p className="text-[11px] text-[#73847A]">/ carton</p>
+                    </div>
                   ) : (
                     <button
                       type="button"
                       onClick={onGoToAccount}
-                      className="w-full py-2 px-3 rounded-xl bg-[#F4F8EE] hover:bg-[#EAF3DD] text-[#0B3E1D] text-xs font-semibold inline-flex items-center justify-between gap-2 transition-colors"
+                      className="flex-1 min-w-0 min-h-10 py-1.5 px-3 rounded-xl text-left leading-tight bg-[#F4F8EE] hover:bg-[#EAF3DD] text-[#0B3E1D] text-xs font-semibold inline-flex items-center justify-between gap-2 transition-colors"
                     >
                       <span>Sign in for price</span>
                       <Lock
-                        className="w-3.5 h-3.5 text-[#3D7B1B] shrink-0"
+                        className="hidden sm:block w-3.5 h-3.5 text-[#3D7B1B] shrink-0"
                         aria-hidden="true"
                       />
                     </button>
                   )}
+                  <CardCartButton product={product} onAddToCart={onAddToCart} />
                 </div>
               </article>
             );

@@ -26,6 +26,7 @@ export function ShopProvider({ children }) {
   const [favourites, setFavourites] = useState(() => storage.get(KEYS.favourites, []));
   const [toast, setToast] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [picking, setPicking] = useState(null);
   const toastTimer = useRef(null);
 
   const products = useMemo(() => groupProducts(items), [items]);
@@ -168,6 +169,17 @@ export function ShopProvider({ children }) {
     [cart, variants, notify]
   );
 
+  /** Adds one from a product card. Products with a choice of colour or size ask for it first. */
+  const quickAdd = useCallback(
+    (product) => {
+      if (product.variants.length === 1) return addToCart(product.variants[0].id);
+      setPicking(product);
+      return false;
+    },
+    [addToCart]
+  );
+  const closePicker = useCallback(() => setPicking(null), []);
+
   const setQuantity = useCallback(
     (variantId, quantity) => {
       const stock = variants.get(variantId)?.variant.stock ?? 0;
@@ -297,6 +309,9 @@ export function ShopProvider({ children }) {
     cartCount,
     cartSubtotal,
     addToCart,
+    quickAdd,
+    picking,
+    closePicker,
     setQuantity,
     removeFromCart,
     clearCart,

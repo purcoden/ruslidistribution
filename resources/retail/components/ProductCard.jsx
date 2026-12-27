@@ -1,10 +1,36 @@
-import { Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Heart, ShoppingCart } from 'lucide-react';
 import { shortDate } from '../lib/format';
 import { href } from '../lib/route';
 import { useShop } from '../lib/shop';
 import { ProductImage } from './ProductImage';
 import { RatingBadge } from './Reviews';
 import { Price } from './ui';
+
+function AddButton({ product }) {
+  const { quickAdd } = useShop();
+  const [added, setAdded] = useState(0);
+  const Icon = added ? Check : ShoppingCart;
+
+  useEffect(() => {
+    if (!added) return undefined;
+    const timer = setTimeout(() => setAdded(0), 1200);
+    return () => clearTimeout(timer);
+  }, [added]);
+
+  return (
+    <button
+      type="button"
+      disabled={!product.inStock}
+      onClick={() => quickAdd(product) && setAdded(Date.now())}
+      aria-label={product.inStock ? `Add ${product.name} to cart` : `${product.name} is out of stock`}
+      aria-haspopup={product.variants.length > 1 ? 'dialog' : undefined}
+      className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full bg-brand-700 text-white transition hover:bg-brand-800 active:scale-90 disabled:bg-sand disabled:text-muted disabled:active:scale-100"
+    >
+      <Icon className="size-[18px]" aria-hidden="true" />
+    </button>
+  );
+}
 
 export function ProductCard({ product, style }) {
   const { isFavourite, toggleFavourite } = useShop();
@@ -37,11 +63,14 @@ export function ProductCard({ product, style }) {
           </a>
         </h3>
         <RatingBadge rating={product.rating} className="mt-1" />
-        <div className="mt-auto pt-1">
-          {product.size ? <p className="mb-0.5 text-[12px] text-muted">{product.size}</p> : null}
-          <Price value={product.price} list={product.onSale ? product.listPrice : null} size="sm" prefix={product.maxPrice > product.price ? 'From ' : ''} />
-          {product.unitPrice ? <p className="mt-0.5 text-[11px] text-muted">{product.unitPrice}</p> : null}
-          {product.sale?.endsOn ? <p className="mt-0.5 text-[11px] font-semibold text-accent">Sale ends {shortDate(product.sale.endsOn).replace(/ \d{4}$/, '')}</p> : null}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+          <div className="min-w-0">
+            {product.size ? <p className="mb-0.5 text-[12px] text-muted">{product.size}</p> : null}
+            <Price value={product.price} list={product.onSale ? product.listPrice : null} size="sm" prefix={product.maxPrice > product.price ? 'From ' : ''} />
+            {product.unitPrice ? <p className="mt-0.5 text-[11px] text-muted">{product.unitPrice}</p> : null}
+            {product.sale?.endsOn ? <p className="mt-0.5 text-[11px] font-semibold text-accent">Sale ends {shortDate(product.sale.endsOn).replace(/ \d{4}$/, '')}</p> : null}
+          </div>
+          <AddButton product={product} />
         </div>
       </div>
     </article>

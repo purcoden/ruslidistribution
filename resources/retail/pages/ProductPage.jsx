@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Star, Store, Truck, Weight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Heart, MoveDiagonal, MoveVertical, PackageCheck, ShoppingCart, Star, Store, Truck, Weight } from 'lucide-react';
 import { ProductGrid } from '../components/ProductCard';
 import { Gallery } from '../components/Gallery';
+import { OptionPicker } from '../components/OptionPicker';
 import { ReviewSheet } from '../components/ReviewForm';
 import { ReviewCard, Stars } from '../components/Reviews';
 import { Button, EmptyState, IconButton, Price, Stepper } from '../components/ui';
 import { api } from '../lib/api';
-import { colourOf, isColourOption } from '../lib/catalog';
+import { firstVariant } from '../lib/catalog';
 import { money, shortDate } from '../lib/format';
 import { back, go } from '../lib/route';
 import { useShop } from '../lib/shop';
@@ -21,36 +22,15 @@ export function ProductPage({ id, query }) {
   return <ProductDetail key={product.id} product={product} initialVariant={query.v} reviewRequested={query.review === '1'} />;
 }
 
-function optionGroups(variants) {
-  const groups = new Map();
-  for (const variant of variants) {
-    for (const [name, value] of Object.entries(variant.options)) {
-      if (!groups.has(name)) groups.set(name, []);
-      if (!groups.get(name).includes(value)) groups.get(name).push(value);
-    }
-  }
-  return [...groups.entries()].map(([name, values]) => ({ name, values, colour: isColourOption(name) }));
-}
-
 function ProductDetail({ product, initialVariant, reviewRequested }) {
   const { addToCart, isFavourite, toggleFavourite, products, cart, shop } = useShop();
-  const groups = useMemo(() => optionGroups(product.variants), [product]);
-  const [variant, setVariant] = useState(() => product.variants.find((v) => v.id === initialVariant) ?? product.variants.find((v) => v.stock > 0) ?? product.variants[0]);
+  const [variant, setVariant] = useState(() => product.variants.find((v) => v.id === initialVariant) ?? firstVariant(product));
   const [quantity, setQuantity] = useState(1);
   const saved = isFavourite(product);
   const inCart = cart.find((line) => line.variantId === variant.id)?.quantity ?? 0;
   const room = Math.max(0, variant.stock - inCart);
 
   useEffect(() => setQuantity((q) => Math.max(1, Math.min(q, room || 1))), [room]);
-
-  const choose = (name, value) => {
-    const wanted = { ...variant.options, [name]: value };
-    const score = (v) => Object.entries(wanted).filter(([k, val]) => v.options[k] === val).length + (v.stock > 0 ? 0.5 : 0);
-    const next = product.variants.filter((v) => v.options[name] === value).sort((a, b) => score(b) - score(a))[0];
-    if (next) setVariant(next);
-  };
-
-  const available = (name, value) => product.variants.some((v) => v.options[name] === value && v.stock > 0);
 
   const add = () => {
     if (addToCart(variant.id, quantity)) setQuantity(1);
@@ -115,30 +95,7 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
             <p className="mt-1 text-xs text-muted">{[variant.size, variant.unitPrice, shop?.pricesIncludeGst ? 'Price includes GST' : null].filter(Boolean).join(' · ')}</p>
           ) : null}
 
-          {groups.map((group) => (
-            <fieldset key={group.name} className="mt-5">
-              <legend className="text-[15px] font-bold">
-                {group.name} <span className="font-normal text-muted">· {variant.options[group.name]}</span>
-              </legend>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {group.values.map((value) => {
-                  const active = variant.options[group.name] === value;
-                  const hex = group.colour ? colourOf(value) : null;
-                  const soldOut = !available(group.name, value);
-                  return hex ? (
-                    <button key={value} type="button" onClick={() => choose(group.name, value)} aria-pressed={active} aria-label={`${value}${soldOut ? ', out of stock' : ''}`} title={value} className={`relative grid size-10 place-items-center rounded-full ring-2 transition ${active ? 'ring-brand-700' : 'ring-transparent hover:ring-line'}`}>
-                      <span className={`size-8 rounded-full ring-1 ring-black/10 ${soldOut ? 'opacity-40' : ''}`} style={{ background: hex }} />
-                      {active ? <Check className={`absolute size-4 ${['#FAFAF7', '#F4EEDF', '#EFE4CF', '#E3D9C6', '#D4BC9C', '#D8C3A0', '#C9CACB'].includes(hex) ? 'text-ink' : 'text-white'}`} aria-hidden="true" /> : null}
-                    </button>
-                  ) : (
-                    <button key={value} type="button" onClick={() => choose(group.name, value)} aria-pressed={active} className={`h-11 rounded-full px-4 text-sm font-semibold transition ${active ? 'bg-ink text-white' : 'bg-cream text-ink ring-1 ring-line hover:ring-brand-300'} ${soldOut ? 'line-through decoration-1 opacity-60' : ''}`}>
-                      {value}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
+          <OptionPicker product={product} variant={variant} onChange={setVariant} />
 
           {/* Desktop buy box */}
           <div className="mt-8 hidden items-center gap-3 md:flex">

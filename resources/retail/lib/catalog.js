@@ -93,6 +93,11 @@ export function groupProducts(items) {
   });
 }
 
+/** The option shown first: the first one we can sell. */
+export function firstVariant(product) {
+  return product.variants.find((v) => v.stock > 0) ?? product.variants[0];
+}
+
 /** variantId → { product, variant } */
 export function indexVariants(products) {
   const index = new Map();

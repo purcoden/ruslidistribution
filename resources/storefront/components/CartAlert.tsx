@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Lock, X } from 'lucide-react';
 
 export interface CartAlertState {
-  kind: 'success' | 'error';
+  kind: 'success' | 'error' | 'signin';
   title: string;
   message: string;
-  /** Main button on success, e.g. View cart. Without it the pop-up only has OK. */
+  /** Main button, e.g. View cart or Sign in. Without it the pop-up only has OK. */
   action?: { label: string; run: () => void };
 }
 
@@ -34,6 +34,8 @@ export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose }) => {
 
   if (!alert) return null;
   const ok = alert.kind === 'success';
+  const failed = alert.kind === 'error';
+  const Icon = ok ? Check : failed ? X : Lock;
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#092412]/45 backdrop-blur-[2px] cart-alert-fade">
@@ -48,10 +50,10 @@ export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose }) => {
       >
         <div
           className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center ring-8 ${
-            ok ? 'bg-[#3D7B1B] text-white ring-[#E7F2DA]' : 'bg-[#DC2626] text-white ring-[#FEE2E2]'
+            failed ? 'bg-[#DC2626] text-white ring-[#FEE2E2]' : 'bg-[#3D7B1B] text-white ring-[#E7F2DA]'
           }`}
         >
-          {ok ? <Check className="w-8 h-8 cart-alert-icon" strokeWidth={3} aria-hidden="true" /> : <X className="w-8 h-8 cart-alert-icon" strokeWidth={3} aria-hidden="true" />}
+          <Icon className="w-8 h-8 cart-alert-icon" strokeWidth={ok || failed ? 3 : 2.25} aria-hidden="true" />
         </div>
         <h2 id="cart-alert-title" className="mt-5 font-display text-lg font-bold text-[#102A1C]">
           {alert.title}
@@ -59,7 +61,7 @@ export const CartAlert: React.FC<CartAlertProps> = ({ alert, onClose }) => {
         <p id="cart-alert-message" className="mt-1.5 text-sm text-[#5D7064] leading-relaxed">
           {alert.message}
         </p>
-        {ok && alert.action ? (
+        {alert.action ? (
           <div className="mt-5 grid grid-cols-2 gap-2.5">
             <button type="button" onClick={onClose} className="min-h-[44px] rounded-full border border-[#D8E0D6] text-sm font-semibold text-[#102A1C] hover:bg-[#FAF8F3]">
               Keep shopping
