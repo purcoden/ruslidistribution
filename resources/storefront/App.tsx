@@ -541,6 +541,11 @@ export default function App() {
     await refreshCustomer();
   };
 
+  const handleDefaultAddress = async (id: number) => {
+    await api(`/account/addresses/${id}/default`, { method: 'PUT' });
+    await refreshCustomer();
+  };
+
   // ----- Orders -----
 
   const handleSubmitOnlineOrder = async (payload: CheckoutPayload) => {
@@ -841,6 +846,7 @@ export default function App() {
             onUpdateProfile={handleUpdateProfile}
             onChangePassword={handleChangePassword}
             onAddAddress={handleAddAddress}
+            onDefaultAddress={handleDefaultAddress}
             onInspectOrder={setActiveReceiptOrder}
             onNavigate={navigateFromChrome}
             tab={accountTab}

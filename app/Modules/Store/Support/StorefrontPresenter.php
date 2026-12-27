@@ -218,7 +218,7 @@ final class StorefrontPresenter
     public static function address(CustomerAddress $address, Customer $customer): array
     {
         return [
-            'id' => $address->id, 'label' => $address->label ?: 'Address', 'line' => $address->oneLine(), 'default' => (bool) $address->is_default,
+            'id' => $address->id, 'label' => $address->label ?: 'Address', 'line' => $address->oneLine(), 'default' => (bool) $address->is_default, 'own' => ShipTo::isOwn($customer, $address->recipient),
             'recipient' => $address->recipient ?: $customer->name, 'phone' => (string) ($address->phone ?: $customer->phone), 'email' => (string) ($address->email ?: $customer->email),
         ];
     }

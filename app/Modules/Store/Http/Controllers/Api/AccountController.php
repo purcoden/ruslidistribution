@@ -7,12 +7,14 @@ use App\Modules\Customers\Models\CustomerFavorite;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Store\Http\Controllers\Api\Concerns\UsesCustomer;
+use App\Modules\Store\Support\ShipTo;
 use App\Modules\Store\Support\StorefrontPresenter;
 use App\Support\CompanyContext;
 use App\Support\Enums\AustralianState;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -74,10 +76,23 @@ class AccountController extends Controller
         $address = $account->customer->addresses()->create([
             'company_id' => $this->context->id(), 'label' => ($data['label'] ?? null) ?: 'Delivery',
             'recipient' => ($data['recipient'] ?? null) ?: $account->customer->name, 'phone' => ($data['phone'] ?? null) ?: $account->customer->phone, 'email' => $data['email'] ?? null,
-            'address_line' => $data['address'], 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => false,
+            'address_line' => $data['address'], 'suburb' => $data['suburb'], 'state' => $data['state'], 'postcode' => $data['postcode'], 'is_default' => ShipTo::becomesDefault($account->customer, $data['recipient'] ?? null),
         ]);
 
         return response()->json(StorefrontPresenter::address($address, $account->customer));
+    }
+
+    /** Where this customer's orders go unless they choose otherwise. */
+    public function defaultAddress(Request $request, int $address): JsonResponse
+    {
+        $customer = $this->account($request)->customer;
+        $chosen = $customer->addresses()->findOrFail($address);
+        DB::transaction(function () use ($customer, $chosen) {
+            $customer->addresses()->whereKeyNot($chosen->id)->update(['is_default' => false]);
+            $chosen->update(['is_default' => true]);
+        });
+
+        return response()->json(['ok' => true]);
     }
 
     public function favorites(Request $request): JsonResponse

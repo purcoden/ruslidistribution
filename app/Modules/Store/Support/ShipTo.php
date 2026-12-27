@@ -99,7 +99,7 @@ final class ShipTo
     /**
      * Where this customer's earlier orders went, latest first, without the addresses they have saved.
      *
-     * @return list<array<string, string>>
+     * @return list<array<string, string|bool>>
      */
     public static function recent(Customer $customer, int $companyId, int $limit = 5): array
     {
@@ -111,9 +111,23 @@ final class ShipTo
             ->orderByDesc('sales_order_id')->orderBy('sort')->limit(50)->get()
             ->unique($key)->reject(fn ($a) => in_array($key($a), $saved, true))->take($limit)
             ->map(fn ($a) => [
-                'recipient' => $a->recipient, 'phone' => (string) $a->phone, 'email' => (string) $a->email, 'address' => $a->address_line,
+                'own' => self::isOwn($customer, $a->recipient), 'recipient' => $a->recipient, 'phone' => (string) $a->phone, 'email' => (string) $a->email, 'address' => $a->address_line,
                 'suburb' => $a->suburb, 'state' => $a->state, 'postcode' => $a->postcode, 'instructions' => (string) $a->instructions,
             ])->values()->all();
+    }
+
+    /** Is this the account holder (or their business), rather than someone they send things to? */
+    public static function isOwn(Customer $customer, ?string $recipient): bool
+    {
+        $name = fn (?string $text) => mb_strtolower(trim((string) $text));
+
+        return $name($recipient) === '' || in_array($name($recipient), [$name($customer->name), $name($customer->contact_name)], true);
+    }
+
+    /** The account holder's first address is where their orders go by default; a friend's address never is by itself. */
+    public static function becomesDefault(Customer $customer, ?string $recipient): bool
+    {
+        return self::isOwn($customer, $recipient) && ! $customer->addresses()->where('is_default', true)->exists();
     }
 
     /**
@@ -131,7 +145,7 @@ final class ShipTo
             $address = $resolved[$i];
             $customer->addresses()->firstOrCreate(
                 ['company_id' => $companyId, 'recipient' => $address['recipient'], 'address_line' => $address['address_line'], 'postcode' => $address['postcode']],
-                ['label' => mb_substr($address['recipient'], 0, 40), 'is_default' => ! $customer->addresses()->exists()] + $address,
+                ['label' => mb_substr($address['recipient'], 0, 40), 'is_default' => self::becomesDefault($customer, $address['recipient'])] + $address,
             );
         }
     }

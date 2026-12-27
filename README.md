@@ -51,7 +51,8 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Several delivery addresses in one web order (ANA Food, ANA Furniture and ANA Shop): everything goes to one address, and
   the customer moves items, or part of a quantity, to other recipients (name, phone, email, address). Every address pays its own delivery fee (free delivery
   is judged per address) and gets its own delivery note and invoice. Quantity prices still go by the whole order.
-- Checkout offers the last five addresses of the customer's earlier orders ("Used before"), also when they weren't saved.
+- Checkout offers the last five addresses of the customer's earlier orders ("Used before"), also when they weren't saved. The account's own default
+  address is chosen for the whole cart; customers change it under Account > Addresses. A friend's address never becomes the default by itself.
 - Sales orders (B2B): customer, delivery address and date, items scanned or searched, prices/GST/credit worked out on
   the server, stock held for open orders, approval when over the credit limit, on hold or priced below cost, and a
   confirmation PDF. Roles Sales, Finance and Cashier are included.

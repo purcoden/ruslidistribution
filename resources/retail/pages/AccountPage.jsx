@@ -180,9 +180,19 @@ function Orders() {
 function Addresses() {
   const { customer, refreshCustomer, notify } = useShop();
   const [adding, setAdding] = useState(false);
+  const makeDefault = async (address) => {
+    try {
+      await api(`/account/addresses/${address.id}/default`, { method: 'PUT' });
+      await refreshCustomer();
+      notify({ kind: 'success', title: 'Default address changed', message: 'Your next orders go here.' });
+    } catch (error) {
+      notify({ kind: 'error', title: 'Not changed', message: error.message });
+    }
+  };
   return (
     <section aria-label="Addresses" className="rounded-[28px] bg-white p-5 ring-1 ring-line/70 md:p-6">
       <h2 className="text-xl font-bold">Addresses</h2>
+      <p className="mt-1 text-sm text-muted">Everything in your cart goes to your default address, unless you change it at checkout.</p>
       {customer.addresses?.length ? (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {customer.addresses.map((a) => (
@@ -194,6 +204,9 @@ function Addresses() {
               <p className="mt-1 text-sm">{a.recipient}</p>
               <p className="text-sm text-muted">{a.line}</p>
               <p className="break-words text-sm text-muted">{[a.phone, a.email].filter(Boolean).join(' · ')}</p>
+              {a.default ? null : (
+                <button type="button" onClick={() => makeDefault(a)} aria-label={`Make default, ${a.recipient}, ${a.line}`} className="-mb-2 mt-1 min-h-11 text-sm font-semibold text-brand-700 hover:text-brand-900">Make default</button>
+              )}
             </li>
           ))}
         </ul>
