@@ -6,6 +6,8 @@ let csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
 export const assets = {
   logo: root?.dataset.logo ?? '/images/brand/ana-furniture.png',
+  /** The company has a logo of its own instead of the shop's standard logo. */
+  ownLogo: root?.dataset.ownLogo === '1',
   group: root?.dataset.group ?? '/',
 };
 
