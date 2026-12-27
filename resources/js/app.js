@@ -16,6 +16,7 @@ import priceLines from './price-lines';
 import orderForm from './order-form';
 import pos from './pos';
 import pagePictures from './page-pictures';
+import orderPicture from './order-picture';
 
 window.Alpine = Alpine;
 Alpine.data('pwaInstall', pwa);
@@ -34,6 +35,7 @@ Alpine.data('priceLines', priceLines);
 Alpine.data('orderForm', orderForm);
 Alpine.data('pos', pos);
 Alpine.data('pagePictures', pagePictures);
+Alpine.data('orderPicture', orderPicture);
 registerIosAlert(Alpine);
 Alpine.start();
 

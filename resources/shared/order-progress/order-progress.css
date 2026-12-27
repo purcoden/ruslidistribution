@@ -17,16 +17,13 @@
 
 .op-top {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
 }
 
 .op-scene {
+  position: relative;
   overflow: hidden;
-  aspect-ratio: 5 / 3;
-  /* Pictures out of view stand still. */
-  content-visibility: auto;
   border-radius: 1rem;
   background: var(--op-soft);
 }
@@ -35,6 +32,30 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+.op-pause {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--op-dark);
+  opacity: 0.6;
+}
+
+.op-pause:hover,
+.op-pause:focus-visible {
+  opacity: 1;
+}
+
+.op-pause svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: currentColor;
 }
 
 .op-title {
@@ -53,7 +74,7 @@
 
 @media (min-width: 640px) {
   .op-top {
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: 17rem minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -62,7 +83,7 @@
   }
 }
 
-/* Steps: dots joined by a line; the line after the current step keeps running towards the next one. */
+/* Steps: dots joined by a line. They stand still; only the picture moves. */
 .op-steps {
   display: flex;
   margin: 0;
@@ -90,11 +111,6 @@
 
 .op-step[data-state='done']:not(:last-child)::after {
   background: var(--op-main);
-}
-
-.op-step[data-state='current']:not(:last-child)::after {
-  background: linear-gradient(90deg, transparent, var(--op-main), transparent) -60% 0 / 60% 100% no-repeat var(--op-line);
-  animation: op-run 1.6s linear infinite;
 }
 
 .op-dot {
@@ -134,14 +150,8 @@
   background: var(--op-main);
 }
 
-.op-step[data-state='current'] .op-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 999px;
-  background: var(--op-main);
-  z-index: -1;
-  animation: op-ring 1.8s ease-out infinite;
+.op-step[data-state='current'] .op-dot {
+  box-shadow: 0 0 0 4px var(--op-soft);
 }
 
 .op-name {
@@ -179,31 +189,6 @@
   }
 }
 
-/* Small bar for lists. */
-.op-mini {
-  --op-main: var(--color-brand-600);
-  --op-line: color-mix(in srgb, var(--color-brand-900) 16%, white);
-  display: flex;
-  gap: 3px;
-  width: 7.5rem;
-}
-
-.op-mini i {
-  height: 4px;
-  flex: 1;
-  border-radius: 1rem;
-  background: var(--op-line);
-}
-
-.op-mini i[data-state='done'] {
-  background: var(--op-main);
-}
-
-.op-mini i[data-state='current'] {
-  background: linear-gradient(90deg, transparent, var(--op-main), transparent) -60% 0 / 60% 100% no-repeat color-mix(in srgb, var(--op-main) 35%, white);
-  animation: op-run 1.6s linear infinite;
-}
-
 /* The pictures. */
 .op-scene svg * {
   transform-box: fill-box;
@@ -222,8 +207,16 @@
 .op-ride { animation: op-ride 0.5s ease-in-out infinite alternate; }
 .op-hop { animation: op-hop 1s ease-in-out infinite; }
 .op-scene svg .op-spin { transform-box: view-box; animation: op-spin 0.7s linear infinite; }
-.op-drop { animation: op-drop 3.6s ease-in infinite both; }
-.op-squash { transform-origin: 50% 100%; animation: op-squash 1.2s ease-out infinite; }
+/* Packing: three turns of an item dropping in, then the lid, the tape and the tick. */
+.op-in { animation: op-in 8s infinite both; }
+.op-in2 { animation-name: op-in2; }
+.op-in3 { animation-name: op-in3; }
+.op-thud { transform-origin: 50% 100%; animation: op-thud 8s ease-out infinite; }
+.op-flap { transform-origin: 50% 0; animation: op-flap 8s ease-in-out infinite; }
+.op-lid { transform-origin: center; animation: op-lid 8s ease-in-out infinite; }
+.op-tape { stroke-dasharray: 42; animation: op-tape 8s ease-in-out infinite; }
+.op-sealed { transform-origin: center; animation: op-sealed 8s ease-out infinite; }
+.op-ship { transform-origin: 50% 100%; animation: op-ship 8s ease-in-out infinite; }
 .op-steam { animation: op-steam 2.2s ease-out infinite; }
 .op-toss { transform-origin: center; animation: op-toss 1.4s cubic-bezier(0.3, 0.7, 0.6, 1) infinite; }
 .op-wok { transform-origin: 30% 100%; animation: op-wok 1.4s ease-in-out infinite; }
@@ -240,11 +233,7 @@
 .op-d1 { animation-delay: 0.25s; }
 .op-d2 { animation-delay: 0.5s; }
 .op-d3 { animation-delay: 0.75s; }
-.op-t2 { animation-delay: 1.2s; }
-.op-t3 { animation-delay: 2.4s; }
 
-@keyframes op-run { to { background-position: 200% 0, 0 0; } }
-@keyframes op-ring { from { opacity: 0.35; transform: scale(1); } 70%, to { opacity: 0; transform: scale(1.9); } }
 @keyframes op-print { 0% { transform: scaleY(0.2); opacity: 0; } 14%, 92% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
 @keyframes op-write { 0%, 14% { stroke-dashoffset: 34; } 32%, to { stroke-dashoffset: 0; } }
 @keyframes op-pop { 0%, 42% { transform: scale(0); } 52% { transform: scale(1.2); } 60%, 92% { transform: scale(1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
@@ -252,8 +241,34 @@
 @keyframes op-ride { to { transform: translateY(-1.5px); } }
 @keyframes op-hop { 0%, 60%, to { transform: none; } 30% { transform: translateY(-5px); } }
 @keyframes op-spin { to { transform: rotate(360deg); } }
-@keyframes op-drop { 0% { transform: translateY(-46px); opacity: 0; } 8% { opacity: 1; } 28% { transform: translateY(22px); opacity: 1; } 30%, to { transform: translateY(26px); opacity: 0; } }
-@keyframes op-squash { 0%, 70% { transform: none; } 84% { transform: scale(1.04, 0.95); } to { transform: none; } }
+@keyframes op-in {
+  0%, 1% { transform: translateY(-14px) scale(0.5); opacity: 0; }
+  4%, 11% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  16% { transform: translateY(54px); opacity: 1; }
+  16.1%, to { transform: translateY(54px); opacity: 0; }
+}
+@keyframes op-in2 {
+  0%, 19% { transform: translateY(-14px) scale(0.5); opacity: 0; }
+  22%, 29% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  34% { transform: translateY(54px); opacity: 1; }
+  34.1%, to { transform: translateY(54px); opacity: 0; }
+}
+@keyframes op-in3 {
+  0%, 37% { transform: translateY(-14px) scale(0.5); opacity: 0; }
+  40%, 47% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  52% { transform: translateY(54px); opacity: 1; }
+  52.1%, to { transform: translateY(54px); opacity: 0; }
+}
+@keyframes op-thud {
+  0%, 15%, 20%, 33%, 38%, 51%, 56%, 62%, 66%, to { transform: none; }
+  17%, 35%, 53% { transform: scale(1.03, 0.94); }
+  64% { transform: scale(1.02, 0.97); }
+}
+@keyframes op-flap { 0%, 57% { transform: none; opacity: 1; } 61%, 97% { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes op-lid { 0%, 59% { transform: scale(1, 0); opacity: 0; } 63%, 97% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
+@keyframes op-tape { 0%, 65% { stroke-dashoffset: 42; opacity: 0; } 65.1% { opacity: 1; } 74%, 97% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes op-sealed { 0%, 76% { transform: scale(0); } 80% { transform: scale(1.2); } 82%, 95% { transform: none; opacity: 1; } 97%, to { transform: none; opacity: 0; } }
+@keyframes op-ship { 0%, 82%, 92%, to { transform: none; } 84% { transform: scale(1.03, 0.95); } 88% { transform: translateY(-7px); } }
 @keyframes op-steam { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-6px); opacity: 0; } }
 @keyframes op-toss { 0%, to { transform: translateY(4px); } 45% { transform: translateY(-20px) rotate(170deg); } }
 @keyframes op-wok { 0%, to { transform: none; } 15% { transform: rotate(-5deg); } 45% { transform: rotate(2deg); } }
@@ -266,16 +281,10 @@
 @keyframes op-beat { 0%, 40%, to { transform: none; } 20% { transform: scale(1.18); } }
 @keyframes op-confetti { 0% { transform: translateY(-14px); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(26px) rotate(120deg); opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .op *,
-  .op *::before,
-  .op *::after,
-  .op-mini i {
-    animation: none !important;
-  }
-
-  .op-t2,
-  .op-t3 {
-    display: none;
-  }
+/*
+ * The picture is how customers see that their order is moving, so it also moves on devices set to fewer animations
+ * (Windows does that when its animation effects are off). The pause button stops it, and that choice is remembered.
+ */
+.op[data-paused] .op-scene * {
+  animation-play-state: paused !important;
 }

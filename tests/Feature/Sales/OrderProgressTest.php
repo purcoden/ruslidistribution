@@ -164,6 +164,23 @@ class OrderProgressTest extends TestCase
         $this->move($order, 'making')->assertSessionHasErrors('order');
     }
 
+    public function test_the_picture_gets_photos_of_the_ordered_goods(): void
+    {
+        $photo = fn (ProductVariant $v, string $path) => $v->product->photos()->create(['path' => $path, 'sort' => 1]);
+        $photo($this->rice, 'products/rice.jpg');
+        $tea = $this->sku('FOOD', 'TEA', ['name' => 'Tea', 'type' => 'stock', 'active' => true], ['price' => 5]);
+        $photo($tea, 'products/tea.jpg');
+        $tea->forceFill(['photo_id' => $photo($tea, 'products/tea-green.jpg')->id])->save();
+        $this->stockIn($tea, 'WH', 10, 2);
+        $this->post(route('sales.orders.store'), ['customer_id' => $this->account->customer_id, 'lines' => [['variant_id' => $this->rice->id, 'quantity' => 1], ['variant_id' => $tea->id, 'quantity' => 2]]])->assertSessionHasNoErrors();
+
+        // One of each first, the variant's own photo before the product's, then the second tea.
+        $photos = $this->actingAs($this->account, 'customer')->getJson(route('store.api.orders'))->assertOk()->json('orders.0.photos');
+        $this->assertSame(['rice.jpg', 'tea-green.jpg', 'tea-green.jpg'], array_map('basename', $photos));
+        $this->app['auth']->shouldUse('web');
+        $this->get(route('sales.orders.show', SalesOrder::query()->latest('id')->first()))->assertOk()->assertSee('tea-green.jpg');
+    }
+
     public function test_only_people_who_send_goods_move_an_order(): void
     {
         $order = $this->order();

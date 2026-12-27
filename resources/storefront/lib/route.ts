@@ -5,32 +5,37 @@ const VIEWS: AppView[] = ['home', 'categories', 'about', 'contact', 'product-det
 export interface Route {
   view: AppView;
   productId: string | null;
+  orderId: string | null;
   reset: { token: string; email: string } | null;
   /** Section of My Account, e.g. "wishlist" in "#account/wishlist". */
   tab: string | null;
 }
 
-/** "#product/12", "#cart", "#account/wishlist", "#reset?token=…&email=…" */
+/** "#product/12", "#order/7", "#cart", "#account/wishlist", "#reset?token=…&email=…" */
 export function readRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, '');
   const [path, query = ''] = hash.split('?');
   const [head, arg] = path.split('/');
 
-  if (head === 'product' && arg) return { view: 'product-detail', productId: decodeURIComponent(arg), reset: null, tab: null };
+  if (head === 'product' && arg) return { view: 'product-detail', productId: decodeURIComponent(arg), orderId: null, reset: null, tab: null };
+  if (head === 'order' && arg) return { view: 'order-detail', productId: null, orderId: decodeURIComponent(arg), reset: null, tab: null };
   if (head === 'reset') {
     const params = new URLSearchParams(query);
     const token = params.get('token');
     const email = params.get('email');
-    return { view: 'account', productId: null, reset: token && email ? { token, email } : null, tab: null };
+    return { view: 'account', productId: null, orderId: null, reset: token && email ? { token, email } : null, tab: null };
   }
   const view = VIEWS.includes(head as AppView) && head !== 'product-detail' ? (head as AppView) : 'home';
-  return { view, productId: null, reset: null, tab: view === 'account' && arg ? arg : null };
+  return { view, productId: null, orderId: null, reset: null, tab: view === 'account' && arg ? arg : null };
 }
 
-export function writeRoute(view: AppView, productId: string | null, tab: string | null = null, replace = false) {
+/** The id is the product's or the order's, on their own pages. */
+export function writeRoute(view: AppView, id: string | null, tab: string | null = null, replace = false) {
   const hash =
-    view === 'product-detail' && productId
-      ? `#product/${encodeURIComponent(productId)}`
+    view === 'product-detail' && id
+      ? `#product/${encodeURIComponent(id)}`
+      : view === 'order-detail' && id
+        ? `#order/${encodeURIComponent(id)}`
       : view === 'home'
         ? ''
         : view === 'account' && tab

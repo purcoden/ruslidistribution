@@ -48,7 +48,7 @@
             $button = 'inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold';
         @endphp
         <section class="rounded-xl border border-line bg-white p-4 sm:p-5" aria-label="Order progress">
-            <x-order-progress :progress="$progress">
+            <x-order-progress :progress="$progress" :photos="$photos">
                 @if (($can['move'] || ($can['deliver'] && $onTheWay->isNotEmpty())) && ! $progress['done'])
                     <div class="mt-3 flex flex-wrap gap-2">
                         @if ($can['move'])

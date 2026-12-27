@@ -13,6 +13,7 @@ export type AppView =
   | 'cart'
   | 'checkout'
   | 'orders'
+  | 'order-detail'
   | 'partners'
   | 'wishlist'
   | 'account';
@@ -267,6 +268,8 @@ export interface Order {
   status: OrderStatus;
   /** The steps to follow; null for counter sales and cancelled orders. */
   progress?: OrderProgressData | null;
+  /** Up to three photos of what was ordered, for the picture. */
+  photos: string[];
   partnerId: string;
   storeName: string;
   customerPhone: string;

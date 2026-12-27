@@ -124,5 +124,6 @@ html[data-shop="grocery"] {
 .anim-sheet { animation: sheet-up 0.3s cubic-bezier(.2,.7,.2,1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* The order picture has its own pause button. */
+  :not(.op-scene *), ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import cooking from './order-progress/cooking.svg?raw';
 import done from './order-progress/done.svg?raw';
 import packing from './order-progress/packing.svg?raw';
@@ -6,6 +6,7 @@ import placed from './order-progress/placed.svg?raw';
 import preparing from './order-progress/preparing.svg?raw';
 import ready from './order-progress/ready.svg?raw';
 import way from './order-progress/way.svg?raw';
+import { isPaused, setPaused, withPhotos } from './orderScene';
 
 /** Our own drawings, shared with the back office. */
 const SCENES: Record<string, string> = { cooking, done, packing, placed, preparing, ready, way };
@@ -27,20 +28,29 @@ function when(iso: string) {
   return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}`;
 }
 
-/** Orders under way, and for a day after they arrived. */
-export function isFollowed(progress?: OrderProgressData | null): boolean {
-  if (!progress?.done) return Boolean(progress);
-  const arrived = progress.steps.at(-1)?.at;
-  return Boolean(arrived) && Date.now() - Date.parse(arrived!) < 86_400_000;
-}
-
 /** Where an order is: a moving picture of the current step and the steps before and after it. */
-export function OrderProgress({ progress, className = '' }: { progress: OrderProgressData; className?: string }) {
+export function OrderProgress({ progress, photos = [], className = '' }: { progress: OrderProgressData; photos?: string[]; className?: string }) {
+  const [paused, setStopped] = useState(isPaused);
+  const goods = photos.join('\n');
+  const picture = useMemo(() => ({ __html: withPhotos(SCENES[progress.scene] ?? SCENES.preparing, goods ? goods.split('\n') : []) }), [progress.scene, goods]);
   const since = progress.steps.find((s) => s.key === progress.current)?.at;
   return (
-    <div className={`op ${className}`}>
+    <div className={`op ${className}`} data-paused={paused || undefined}>
       <div className="op-top">
-        <div className="op-scene" dangerouslySetInnerHTML={{ __html: SCENES[progress.scene] ?? SCENES.preparing }} />
+        <div className="op-scene">
+          <div dangerouslySetInnerHTML={picture} />
+          <button
+            type="button"
+            className="op-pause"
+            aria-label={paused ? 'Play the picture' : 'Pause the picture'}
+            onClick={() => {
+              setPaused(!paused);
+              setStopped(!paused);
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paused ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zM13 5h4v14h-4z'} /></svg>
+          </button>
+        </div>
         <div role="status">
           <p className="op-title">{progress.title}</p>
           <p className="op-text">{progress.text}{since ? ` ${progress.done ? '' : 'Since '}${when(since).replaceAll(' ', '\u00a0')}` : null}</p>

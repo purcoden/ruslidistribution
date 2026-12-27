@@ -435,7 +435,7 @@ function OrderPlaced({ order, contact, earns }) {
       {order.destinations.length > 1 ? <div className="mt-4"><OrderDestinations order={order} money={money} /></div> : null}
       {customer ? null : <KeepOrder contact={contact} earns={earns} />}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-        {customer ? <Button onClick={() => go('account', 'orders')}>View my orders</Button> : null}
+        {customer ? <Button onClick={() => go('order', order.id)}>Follow your order</Button> : null}
         <Button variant="outline" onClick={() => go('shop')}>Keep shopping</Button>
       </div>
     </div>

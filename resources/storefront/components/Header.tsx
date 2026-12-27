@@ -55,6 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
   const isProfileActive =
     activeView === 'account' ||
     activeView === 'orders' ||
+    activeView === 'order-detail' ||
     activeView === 'partners';
   const visibleNav = isStaff ? DESKTOP_NAV : DESKTOP_NAV.filter((item) => item.id !== 'pos');
 
@@ -483,6 +484,7 @@ export const Header: React.FC<HeaderProps> = ({
           className={`flex flex-col items-center justify-center min-h-[44px] text-[10.5px] font-medium whitespace-nowrap transition-colors ${
             activeView === 'account' ||
             activeView === 'orders' ||
+            activeView === 'order-detail' ||
             activeView === 'partners'
               ? 'text-[#C8F26B] font-semibold'
               : 'text-white/75 hover:text-white'

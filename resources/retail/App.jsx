@@ -15,6 +15,7 @@ import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { ContactPage } from './pages/ContactPage';
 import { ArticlePage, ArticlesPage } from './pages/ArticlesPage';
+import { OrderPage } from './pages/OrderPage';
 import { HomePage } from './pages/HomePage';
 import { PromoPage } from './pages/PromoPage';
 import { ProductPage } from './pages/ProductPage';
@@ -41,6 +42,8 @@ function Page({ route }) {
       return <CheckoutPage />;
     case 'account':
       return <AccountPage tab={param} />;
+    case 'order':
+      return <OrderPage id={param} />;
     case 'promo':
       return <PromoPage query={query} />;
     case 'articles':
@@ -92,13 +95,13 @@ function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow">
         Skip to content
       </a>
-      <Header page={page} />
+      <Header page={page === 'order' ? 'account' : page} />
       {page === 'home' ? <MobileHeader /> : null}
       <main id="main" className="flex-1">
         <Page route={route} />
       </main>
       {AUTH.includes(page) ? null : <Footer />}
-      {NO_TABS.includes(page) ? null : <BottomNav page={page} />}
+      {NO_TABS.includes(page) ? null : <BottomNav page={page === 'order' ? 'account' : page} />}
       <OptionSheet />
       <Toast />
       <ConfirmDialog />

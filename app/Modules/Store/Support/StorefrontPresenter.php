@@ -259,7 +259,7 @@ final class StorefrontPresenter
 
         return [
             'balance' => $balance, 'worth' => Points::worth($company, $balance),
-            'history' => $profile->pointEntries()->with('order:id,number')->limit(20)->get()->map(fn ($e) => [
+            'history' => $profile->pointEntries()->with('order:id,number')->limit(50)->get()->map(fn ($e) => [
                 'id' => $e->id, 'points' => $e->points, 'label' => $e->label(), 'order' => $e->order?->number, 'date' => $e->created_at->toDateString(),
             ])->all(),
         ];
@@ -388,6 +388,7 @@ final class StorefrontPresenter
             'status' => self::status($order),
             // The steps the customer follows; null for counter sales and cancelled orders.
             'progress' => OrderProgress::of($order, app(CompanyContext::class)->current()),
+            'photos' => $staff ? [] : OrderProgress::photos($order),
             'paymentStatus' => $paidAhead ? 'paid' : ($invoices->isEmpty() ? ($upfront ? 'awaiting' : 'not_invoiced') : ($billed - $paid <= 0.004 ? 'paid' : ($invoices->contains(fn ($i) => $i->isOverdue()) ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid')))),
             'payment' => $toPay > 0.004 ? [
                 'amount' => $toPay, 'first' => (bool) $order->pay_first,

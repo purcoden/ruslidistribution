@@ -67,6 +67,7 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
 - Points (Settings → Web store → Points): customers get them for registering and use them as a discount on goods at checkout, never
   for cash and not on delivery. You set the points per $1, the welcome points, the fewest to use and the most they take off.
   They come back when an order is cancelled. Customers → customer → Points shows the history and lets staff give or take points.
+  Customers see their balance and history under My Account → My points.
   Purchases earn points too when "Points per $1 of goods" is above 0. They arrive once the invoice is paid in full, at the rate of the
   day it was made, and a credit note takes its share back.
 - Promotions (Settings → Promotions): buy some and get some free or cheaper, a percentage off, or a fixed price for a number (3 for $10),
@@ -92,7 +93,9 @@ Stack: Laravel 13, Blade, Alpine.js, Tailwind CSS 4, MySQL. PHP 8.3 or 8.4.
   the server, stock held for open orders, approval when over the credit limit, on hold or priced below cost, and a
   confirmation PDF. Roles Sales, Finance and Cashier are included.
 - Order progress: Received → Preparing → Packing (or Cooking) → Ready to send → On the way → Delivered, with an animated picture per
-  step, on the order in the admin panel and under My Account in all three shops. Pick-up ends with Ready to collect → Collected.
+  step, on the order's own page: in the admin panel and in all three shops (My Account → Orders → the order). Lists only name the step.
+  The packing and preparing pictures show the ordered goods. They move even where the device asks for less motion; a button pauses
+  them. Pick-up ends with Ready to collect → Collected.
   Staff press Start packing and Mark as ready; Dispatch and Mark as delivered do the rest. Settings → Web store picks Packing or
   Cooking per company. The customer's page checks for news every 20 seconds while it is open. Till sales have no steps.
 - Prices & credit (B2B): price levels (3 to start, up to 10) with a % off and fixed or % prices per item and unit,

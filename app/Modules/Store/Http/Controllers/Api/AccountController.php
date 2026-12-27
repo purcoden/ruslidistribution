@@ -7,6 +7,7 @@ use App\Modules\Customers\Models\CustomerFavorite;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Support\InvoicePdf;
+use App\Modules\Sales\Support\OrderProgress;
 use App\Modules\Store\Http\Controllers\Api\Concerns\UsesCustomer;
 use App\Modules\Store\Support\ShipTo;
 use App\Modules\Store\Support\StorefrontPresenter;
@@ -124,7 +125,7 @@ class AccountController extends Controller
         $profile = $this->profile($request);
         $tier = StorefrontPresenter::tier($profile);
         $orders = SalesOrder::query()->forCurrentCompany()->where('customer_id', $profile->customer_id)
-            ->with(['lines', 'destinations', 'customer', 'deliveryNotes', 'payments.allocations', 'invoices'])->latest('id')->limit(100)->get();
+            ->with([...OrderProgress::PHOTO_RELATIONS, 'destinations', 'customer', 'deliveryNotes', 'payments.allocations', 'invoices'])->latest('id')->limit(100)->get();
         $invoices = Invoice::query()->forCurrentCompany()->where('customer_id', $profile->customer_id)->where('type', 'invoice')
             ->whereIn('sales_order_id', $orders->modelKeys())->get()->groupBy('sales_order_id');
 
