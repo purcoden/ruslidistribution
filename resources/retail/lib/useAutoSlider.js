@@ -8,11 +8,10 @@ const stepOf = (el) => (el.children[1]?.offsetLeft ?? 0) - el.children[0].offset
 /**
  * Moves a scrolling list one card at a time, round and round. While `loop` is true the caller renders the cards
  * twice, so the end runs into the start. It stays off when every card already fits, and waits while someone hovers,
- * tabs into or touches the list.
+ * tabs into or touches the list or the buttons beside it (everything in the list's parent).
  */
 export function useAutoSlider(rail, count, blocked = false) {
   const [loop, setLoop] = useState(false);
-  const [playing, setPlaying] = useState(true);
   const hold = useRef({ hover: false, until: 0, visible: false });
 
   useEffect(() => {
@@ -35,15 +34,16 @@ export function useAutoSlider(rail, count, blocked = false) {
     const enter = (e) => { if (e.pointerType === 'mouse') hold.current.hover = true; };
     const leave = () => { hold.current.hover = false; };
     const touch = () => { hold.current.until = Date.now() + AFTER_TOUCH; };
-    el.addEventListener('pointerenter', enter);
-    el.addEventListener('pointerleave', leave);
+    const area = el.parentElement;
+    area.addEventListener('pointerenter', enter);
+    area.addEventListener('pointerleave', leave);
     el.addEventListener('touchstart', touch, { passive: true });
     el.addEventListener('touchend', touch, { passive: true });
     return () => {
       resize.disconnect();
       view.disconnect();
-      el.removeEventListener('pointerenter', enter);
-      el.removeEventListener('pointerleave', leave);
+      area.removeEventListener('pointerenter', enter);
+      area.removeEventListener('pointerleave', leave);
       el.removeEventListener('touchstart', touch);
       el.removeEventListener('touchend', touch);
     };
@@ -67,14 +67,14 @@ export function useAutoSlider(rail, count, blocked = false) {
   }, [rail, count]);
 
   useEffect(() => {
-    if (!loop || !playing || blocked) return undefined;
+    if (!loop || blocked) return undefined;
     const timer = setInterval(() => {
       const { hover, until, visible } = hold.current;
-      if (hover || !visible || document.hidden || Date.now() < until || rail.current?.querySelector(':focus-visible')) return;
+      if (hover || !visible || document.hidden || Date.now() < until || rail.current?.parentElement.querySelector(':focus-visible')) return;
       move(1);
     }, EVERY);
     return () => clearInterval(timer);
-  }, [rail, loop, playing, blocked, move]);
+  }, [rail, loop, blocked, move]);
 
-  return { loop, playing, toggle: () => setPlaying((v) => !v), move };
+  return { loop, move };
 }
