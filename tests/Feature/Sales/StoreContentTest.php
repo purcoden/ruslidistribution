@@ -6,9 +6,11 @@ use App\Modules\Store\Models\StoreArticle;
 use App\Modules\Store\Models\StoreTestimonial;
 use App\Support\Enums\Role;
 use Database\Seeders\AnaFurnitureCatalogSeeder;
+use Database\Seeders\StoreArticleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Concerns\BuildsStock;
 use Tests\Concerns\BuildsTenants;
 use Tests\TestCase;
@@ -122,6 +124,36 @@ class StoreContentTest extends TestCase
             ->assertJsonPath('article.body', str_repeat('word ', 450));
         foreach (['draft', 'scheduled', 'food-only'] as $slug) {
             $this->getJson("/ana-furniture/api/articles/{$slug}")->assertNotFound();
+        }
+    }
+
+    public function test_every_article_of_the_three_shops_gets_a_cover_of_its_own(): void
+    {
+        Storage::fake('public');
+        $disk = Storage::disk('public');
+        $furn = $this->company('FURN');
+        // An older demo cover, an article staff changed and hid, and one they wrote themselves.
+        $disk->put('store-content/old.jpg', 'old');
+        $disk->put('store-content/own.jpg', 'own');
+        $make = fn (string $title, string $cover, $at) => StoreArticle::query()->forceCreate(['company_id' => $furn->id, 'title' => $title, 'slug' => Str::slug($title), 'excerpt' => 'x', 'body' => 'Our text', 'cover_path' => $cover, 'published_at' => $at]);
+        $edited = $make('Caring for Timber Furniture', 'store-content/old.jpg', null);
+        $own = $make('Our New Showroom', 'store-content/own.jpg', now());
+
+        $this->seed(StoreArticleSeeder::class);
+        $covers = StoreArticle::query()->orderBy('id')->pluck('cover_path');
+        $this->seed(StoreArticleSeeder::class);
+
+        $this->assertCount(13, $covers);
+        $this->assertEquals($covers, StoreArticle::query()->orderBy('id')->pluck('cover_path'));
+        $this->assertCount(13, $covers->map(fn (string $path) => md5($disk->get($path)))->unique());
+        $this->assertSame(['Our text', null], [$edited->fresh()->body, $edited->fresh()->published_at]);
+        $disk->assertMissing('store-content/old.jpg');
+        $this->assertSame('store-content/own.jpg', $own->fresh()->cover_path);
+
+        foreach (['ana-food', 'ana-shop', 'ana-furniture'] as $path) {
+            $this->getJson("/{$path}/api/session")->assertJsonCount(3, 'content.articles');
+            $article = $this->getJson("/{$path}/api/articles")->assertOk()->json('articles.0');
+            $this->getJson("/{$path}/api/articles/{$article['slug']}")->assertOk()->assertJsonPath('article.title', $article['title']);
         }
     }
 

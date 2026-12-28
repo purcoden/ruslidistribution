@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutView } from './components/AboutView';
+import { ArticlesView, ArticleView } from './components/ArticlesView';
 import { AddressInput, AuthAccountView, RegisterInput } from './components/AuthAccountView';
 import { CartAlert, CartAlertState } from './components/CartAlert';
 import { CartBottomSheet } from './components/CartBottomSheet';
@@ -32,6 +33,7 @@ import { ShopContext } from './lib/shop';
 import { plural } from './utils/wholesale';
 import {
   AppView,
+  Article,
   AuthUser,
   CartItem,
   HeldOrder,
@@ -76,6 +78,7 @@ interface SessionResponse {
   staff: AuthUser | null;
   csrfToken: string;
   shop: ShopInfo;
+  content: { articles: Article[] };
 }
 
 const PRIVATE_VIEWS: AppView[] = ['checkout', 'orders', 'order-detail'];
@@ -98,6 +101,7 @@ export default function App() {
   const [booted, setBooted] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
   const [shop, setShop] = useState<ShopInfo | null>(null);
+  const [articles, setArticles] = useState<Article[]>([]);
   const [customer, setCustomer] = useState<AuthUser | null>(null);
   const [staff, setStaff] = useState<AuthUser | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -106,6 +110,7 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(initial.orderId);
+  const [articleSlug, setArticleSlug] = useState<string | null>(initial.articleSlug);
 
   const [onlineCart, setOnlineCart] = useState<CartItem[]>(() => load(STORAGE_KEYS.onlineCart, []));
   const [posCart, setPosCart] = useState<CartItem[]>(() => load(STORAGE_KEYS.posCart, []));
@@ -146,6 +151,7 @@ export default function App() {
     const session = await api<SessionResponse>('/session');
     setCsrfToken(session.csrfToken);
     setShop(session.shop);
+    setArticles(session.content.articles);
     setCustomer(session.customer);
     setStaff(session.staff);
     const owner = session.customer?.id ?? null;
@@ -243,9 +249,10 @@ export default function App() {
   /** Going through the flavours or sizes of a product doesn't fill up the Back button. */
   const swapping = useRef(false);
   useEffect(() => {
-    writeRoute(activeView, activeView === 'product-detail' ? selectedProductId : activeView === 'order-detail' ? selectedOrderId : null, activeView === 'account' ? accountTab : null, swapping.current);
+    const id = activeView === 'product-detail' ? selectedProductId : activeView === 'order-detail' ? selectedOrderId : activeView === 'article' ? articleSlug : null;
+    writeRoute(activeView, id, activeView === 'account' ? accountTab : null, swapping.current);
     swapping.current = false;
-  }, [activeView, selectedProductId, selectedOrderId, accountTab]);
+  }, [activeView, selectedProductId, selectedOrderId, articleSlug, accountTab]);
 
   // Signed-in customers keep their wishlist under My Account; guests use the stand-alone page.
   useEffect(() => {
@@ -262,6 +269,7 @@ export default function App() {
       setAccountTab(route.tab);
       if (route.productId) setSelectedProductId(route.productId);
       if (route.orderId) setSelectedOrderId(route.orderId);
+      if (route.articleSlug) setArticleSlug(route.articleSlug);
       if (route.reset) setResetLink(route.reset);
     };
     window.addEventListener('popstate', onPop);
@@ -272,7 +280,7 @@ export default function App() {
   const scrollKey = products.find((p) => p.id === selectedProductId)?.productId ?? selectedProductId;
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [activeView, scrollKey, showCategoryProducts]);
+  }, [activeView, scrollKey, articleSlug, showCategoryProducts]);
 
   // ----- Baskets -----
 
@@ -710,6 +718,7 @@ export default function App() {
         {effectiveView === 'home' && (
           <HomeStorefrontView
             products={listed}
+            articles={articles}
             promo={shop?.promo ?? null}
             customerTier={customerTier}
             currentUser={customer}
@@ -752,6 +761,10 @@ export default function App() {
         )}
 
         {effectiveView === 'about' && <AboutView currentUser={customer} onNavigate={navigateFromChrome} onBackHome={() => navigate('home')} />}
+
+        {effectiveView === 'articles' && <ArticlesView onNavigate={navigateFromChrome} />}
+
+        {effectiveView === 'article' && <ArticleView slug={articleSlug} onNavigate={navigateFromChrome} />}
 
         {effectiveView === 'contact' && <ContactView onNavigate={navigateFromChrome} onBackHome={() => navigate('home')} />}
 

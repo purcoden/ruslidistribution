@@ -87,6 +87,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   About Us
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('articles')}
+                  className="py-0.5 text-left hover:text-[#A8D946] transition-colors"
+                >
+                  Articles
+                </button>
+              </li>
               {shop?.refunds && (
                 <li>
                   <RefundPolicyLink policy={shop.refunds} className="py-0.5 text-left hover:text-[#A8D946] transition-colors" />

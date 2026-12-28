@@ -16,6 +16,7 @@ final class PageHeaders
     private const PAGES = [
         Shop::FOOD => [
             'categories' => ['Shop & categories', ['peppercorns', 'nasi-goreng-kerupuk', 'spice-spoons']],
+            'articles' => ['Articles', ['spice-spoons', 'nasi-goreng-kerupuk', 'pepper-bowl']],
             'about' => ['About', ['nasi-goreng-kerupuk', 'pepper-bowl', 'nasi-goreng']],
             'contact' => ['Contact', ['spice-spoons', 'nasi-goreng', 'peppercorns']],
             'wishlist' => ['Wishlist', ['nasi-goreng', 'peppercorns']],

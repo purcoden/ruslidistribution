@@ -4,15 +4,16 @@ namespace Database\Seeders\Concerns;
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Organization\Models\Company;
-use App\Modules\Store\Models\StoreArticle;
 use App\Modules\Store\Models\StoreTestimonial;
+use App\Modules\Store\Support\Shop;
+use Database\Seeders\StoreArticleSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * Shared by the retail shop demo seeders: photos from database/seeders/{photoDir} (main photo plus gallery photos),
- * demo sales, published guides and hidden sample testimonials.
+ * demo sales and hidden sample testimonials.
  */
 trait SeedsShopCatalog
 {
@@ -83,25 +84,12 @@ trait SeedsShopCatalog
     }
 
     /**
-     * Published guides for the Articles section, and hidden sample testimonials that show staff the format: only
-     * publish testimonials with a real customer's words.
-     *
-     * @param  list<array{title: string, category: string, excerpt: string, cover: string, body: string}>  $articles
+     * The shop's guides, and hidden sample testimonials that show staff the format: only publish testimonials with a
+     * real customer's words.
      */
-    protected function seedContent(Company $company, array $articles): void
+    protected function seedContent(Company $company): void
     {
-        $added = 0;
-        foreach ($articles as $i => $row) {
-            if (StoreArticle::query()->where('company_id', $company->id)->where('title', $row['title'])->exists()) {
-                continue;
-            }
-            $article = new StoreArticle(['title' => $row['title'], 'slug' => StoreArticle::uniqueSlug($company->id, $row['title']), 'category' => $row['category'], 'excerpt' => $row['excerpt'], 'body' => $row['body']]);
-            $article->company_id = $company->id;
-            $article->published_at = now()->subDays(3 + $i * 9);
-            $article->cover_path = $this->upload($row['cover'])?->store("store-content/{$company->id}", 'public');
-            $article->save();
-            $added++;
-        }
+        $this->call(StoreArticleSeeder::class, true, ['shop' => Shop::forCompany($company->code)]);
 
         $samples = 0;
         if (! StoreTestimonial::query()->where('company_id', $company->id)->exists()) {
@@ -117,6 +105,6 @@ trait SeedsShopCatalog
             }
         }
 
-        $this->command?->info("Web content: {$added} articles published, {$samples} hidden sample testimonials added.");
+        $this->command?->info("{$samples} hidden sample testimonials added.");
     }
 }

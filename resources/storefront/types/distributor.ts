@@ -10,6 +10,8 @@ export type AppView =
   | 'categories'
   | 'about'
   | 'contact'
+  | 'articles'
+  | 'article'
   | 'product-detail'
   | 'pos'
   | 'cart'
@@ -98,6 +100,16 @@ export interface ShopInfo {
   deals: (Deal & { name: string; endsOn: string | null })[];
   /** Pictures behind each page's title, by page. */
   pageImages: Record<string, string[]>;
+}
+
+export interface Article {
+  slug: string;
+  title: string;
+  category: string | null;
+  excerpt: string;
+  cover: string | null;
+  publishedAt: string | null;
+  readMinutes: number;
 }
 
 export interface FeaturedPromo {

@@ -4,6 +4,7 @@ use App\Modules\Sales\Http\Controllers\CounterPaymentController;
 use App\Modules\Store\Http\Controllers\Api\AccountController;
 use App\Modules\Store\Http\Controllers\Api\AuthController;
 use App\Modules\Store\Http\Controllers\Api\CartController;
+use App\Modules\Store\Http\Controllers\Api\ContentController;
 use App\Modules\Store\Http\Controllers\Api\EnquiryController;
 use App\Modules\Store\Http\Controllers\Api\ReferralController;
 use App\Modules\Store\Http\Controllers\Api\RefundController;
@@ -27,6 +28,8 @@ Route::prefix($path)->name('store.')->middleware(['web', 'store.company'])->grou
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/session', [SessionController::class, 'show'])->name('session');
         Route::get('/catalog', [SessionController::class, 'catalog'])->middleware('throttle:120,1,catalog-')->name('catalog');
+        Route::get('/articles', [ContentController::class, 'articles'])->middleware('throttle:120,1,articles-')->name('articles');
+        Route::get('/articles/{slug}', [ContentController::class, 'article'])->middleware('throttle:120,1,articles-show-')->where('slug', '[a-z0-9-]+')->name('articles.show');
 
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

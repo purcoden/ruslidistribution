@@ -8,7 +8,6 @@ use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Organization\Models\Company;
-use App\Modules\Store\Models\StoreArticle;
 use App\Support\CompanyContext;
 use Database\Seeders\Concerns\SeedsShopCatalog;
 use Illuminate\Database\Seeder;
@@ -56,9 +55,6 @@ class AnaShopCatalogSeeder extends Seeder
         'ANAS-CHB-500', 'ANAS-CHB-1K', 'ANAS-SCF-2', 'ANAS-SAL-2', 'ANAS-BBQ-PK', 'ANAS-OJ-1L', 'ANAS-OJ-2L', 'ANAS-ICM-1L',
         'ANAS-ICC-4', 'ANAS-FMB-1K', 'ANAS-PIZ-VEG',
     ];
-
-    /** Guides of the earlier demo that were about fresh food. */
-    private const RETIRED_ARTICLES = ['How to Store Fruit and Vegetables So They Last', 'Five Quick Breakfasts for Busy Mornings', 'Getting the Most from Fresh Bread'];
 
     protected function photoDir(): string
     {
@@ -121,7 +117,7 @@ class AnaShopCatalogSeeder extends Seeder
         // A starting catalogue isn't news for customers.
         Product::query()->where('company_id', $company->id)->whereNull('announced_at')->toBase()->update(['announced_at' => now()]);
         $this->command?->info("ANA Shop catalogue: {$added} products added, photos updated on {$refreshed}, {$hidden} fresh food products hidden, {$onSale} on sale, for {$company->name}.");
-        $this->seedContent($company, $this->articles());
+        $this->seedContent($company);
     }
 
     private function category(int $companyId, string $name): ProductCategory
@@ -143,39 +139,8 @@ class AnaShopCatalogSeeder extends Seeder
         $products = Product::query()->where('company_id', $company->id)->where('web_visible', true)
             ->whereIn('id', ProductVariant::query()->where('company_id', $company->id)->whereIn('sku', self::RETIRED)->select('product_id'))->get();
         $products->each(fn (Product $p) => $p->forceFill(['web_visible' => false, 'featured' => false, 'sale_percent' => null, 'sale_starts_on' => null, 'sale_ends_on' => null])->save());
-        StoreArticle::query()->where('company_id', $company->id)->whereIn('title', self::RETIRED_ARTICLES)->whereNotNull('published_at')
-            ->get()->each(fn (StoreArticle $a) => $a->forceFill(['published_at' => null])->save());
 
         return $products->count();
-    }
-
-    /**
-     * @return list<array{title: string, category: string, excerpt: string, cover: string, body: string}>
-     */
-    private function articles(): array
-    {
-        return [
-            [
-                'title' => 'How to Store Rice, Flour and Sugar', 'category' => 'Tips', 'cover' => 'staple-white-sugar',
-                'excerpt' => 'Keep pantry staples dry, fresh and free of insects with a few simple habits.',
-                'body' => "Dry staples keep for months when air, heat and moisture stay out.\n\n## Use airtight containers\nMove rice, flour and sugar out of opened bags and into containers with a tight lid. Write the best-before date on the lid.\n\n## Cool, dark and dry\nA cupboard away from the stove is best. Keep containers off the floor.\n\n## Keep insects out\nFreeze new flour or rice for three to four days before storing it if weevils have been a problem. Wipe shelves clean before you refill.\n\n## First in, first out\nPut new packets at the back and use the older ones first.\n\n## If sugar goes hard\nBreak it up with a fork, or leave a slice of bread in the container overnight to soften brown sugar.",
-            ],
-            [
-                'title' => 'A Simple Weekly Pantry Checklist', 'category' => 'Guide', 'cover' => 'pantry-rigatoni',
-                'excerpt' => 'Keep these staples on hand and a quick dinner is never far away.',
-                'body' => "A well-stocked pantry saves trips to the shop and makes weeknight cooking easier.\n\n## The basics\n- Rice, noodles and pasta\n- Plain flour and sugar\n- Cooking oil\n- Tinned tuna, chickpeas and corn\n- Coconut milk\n- Salt, chilli sauce and a few favourite spices\n\n## For breakfast\nMuesli, honey, tea and coffee cover most mornings.\n\n## Check before you shop\nLook at best-before dates and move older items to the front. Write a list from what is running low, and shop the list.\n\n## Store well\nKeep opened flour, rice and nuts in airtight containers in a cool, dry spot.",
-            ],
-            [
-                'title' => 'Five Ways to Make Instant Noodles a Meal', 'category' => 'Recipes', 'cover' => 'noodle-spicy-ramen',
-                'excerpt' => 'A packet of noodles, ten minutes and a few things from the cupboard.',
-                'body' => "Instant noodles are a good start. These small additions turn them into dinner.\n\n## 1. Add an egg\nCrack it into the simmering broth for the last two minutes, or top the bowl with a boiled egg.\n\n## 2. Coconut curry\nReplace half the water with coconut milk and stir in a teaspoon of curry powder.\n\n## 3. Tuna and corn\nDrain a tin of each and warm them through with the noodles.\n\n## 4. Stir-fried\nCook the noodles a minute less than the packet says, drain, then fry them with oil, chilli sauce and any vegetables you have.\n\n## 5. Go easy on the salt\nUse half the seasoning sachet and add garlic, chilli or a squeeze of lemon for flavour.",
-            ],
-            [
-                'title' => 'A 20-Minute Kitchen Clean', 'category' => 'Tips', 'cover' => 'clean-cloths',
-                'excerpt' => 'A quick routine, in the right order, with supplies you already have.',
-                'body' => "Work from top to bottom so crumbs land where you haven't cleaned yet.\n\n## Minutes 1 to 5: clear\nPut things away, stack the dishes and fill the sink with hot, soapy water.\n\n## Minutes 5 to 12: benches and stove\nSpray all-purpose cleaner and leave it for a minute while you wash up. Wipe with a microfibre cloth, then a dry one.\n\n## Minutes 12 to 16: sink and taps\nScrub with the rough side of a sponge, rinse and dry the taps so they don't spot.\n\n## Minutes 16 to 20: floor\nSweep towards the door and finish with a damp mop.\n\n## Stay safe\nRead the label, open a window, and never mix cleaning products, above all bleach with anything else.",
-            ],
-        ];
     }
 
     /**

@@ -16,6 +16,7 @@ import {
 import heroAnaBasketImg from '../assets/images/hero_ana_basket_closeup.jpg';
 import {
   AppView,
+  Article,
   AuthUser,
   CustomerTier,
   FeaturedPromo,
@@ -29,6 +30,7 @@ import {
   getPriceModeLabel,
   getUnitPrice,
 } from '../utils/wholesale';
+import { JournalSection } from './ArticlesView';
 import { DistributorShowcaseSections } from './DistributorShowcaseSections';
 import { HomePromoCountdownSection } from './HomePromoCountdownSection';
 import { HomeTopProductSection } from './HomeTopProductSection';
@@ -39,6 +41,7 @@ import { SnackArtwork } from './SnackArtwork';
 
 interface HomeStorefrontViewProps {
   products: Product[];
+  articles: Article[];
   promo: FeaturedPromo | null;
   customerTier: CustomerTier;
   currentUser: AuthUser | null;
@@ -95,6 +98,7 @@ const QUICK_CATEGORIES: {
 
 export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
   products,
+  articles,
   promo,
   customerTier,
   currentUser,
@@ -572,6 +576,8 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
           </article>
         </div>
       </section>
+
+      <JournalSection articles={articles} />
 
       <DistributorShowcaseSections
         onNavigate={onNavigate}
