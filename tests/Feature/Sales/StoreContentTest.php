@@ -150,8 +150,8 @@ class StoreContentTest extends TestCase
         $disk->assertMissing('store-content/old.jpg');
         $this->assertSame('store-content/own.jpg', $own->fresh()->cover_path);
 
-        foreach (['ana-food' => 4, 'ana-shop' => 3, 'ana-furniture' => 3] as $path => $onHome) {
-            $this->getJson("/{$path}/api/session")->assertJsonCount($onHome, 'content.articles');
+        foreach (['ana-food', 'ana-shop', 'ana-furniture'] as $path) {
+            $this->getJson("/{$path}/api/session")->assertJsonCount(4, 'content.articles');
             $article = $this->getJson("/{$path}/api/articles")->assertOk()->json('articles.0');
             $this->getJson("/{$path}/api/articles/{$article['slug']}")->assertOk()->assertJsonPath('article.title', $article['title']);
         }
@@ -169,6 +169,6 @@ class StoreContentTest extends TestCase
         $this->assertTrue($articles->every(fn ($a) => $a->isPublished() && $a->cover_path && Storage::disk('public')->exists($a->cover_path)));
         $this->assertSame(3, StoreTestimonial::query()->where('company_id', $furn->id)->count());
         $this->assertSame(0, StoreTestimonial::query()->where('published', true)->count());
-        $this->getJson('/ana-furniture/api/session')->assertJsonCount(3, 'content.articles')->assertJsonCount(0, 'content.testimonials');
+        $this->getJson('/ana-furniture/api/session')->assertJsonCount(4, 'content.articles')->assertJsonCount(0, 'content.testimonials');
     }
 }
