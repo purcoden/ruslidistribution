@@ -56,7 +56,7 @@ export const PROMOTIONS = 'Promotions';
 
 /** Tints for the first categories; any other gets a neutral one. */
 const TINTS: Record<string, string> = {
-  'Fish Crackers (Getes)': 'bg-[#FFF5E8]',
+  'Fish Crackers': 'bg-[#FFF5E8]',
   'Spices & Peppercorns': 'bg-[#EEF6E1]',
   'Potato Chips & Snacks': 'bg-[#FFF0E5]',
   'Crispy Shallots & Pantry': 'bg-[#FEF7E8]',
@@ -414,7 +414,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
               {pagination.pageItems.map((product) => {
                 const price = getUnitPrice(product, 'carton', 1, customerTier);
                 const nextBreak = product.tiers.find((t) => t.minQty > 1);

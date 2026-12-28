@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sales;
 
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductCategory;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Sales\Models\PriceBreak;
 use App\Modules\Sales\Models\PromoCode;
@@ -99,7 +100,22 @@ class StoreAdminTest extends TestCase
 
         $catalog = $this->getJson(route('store.api.catalog'))->assertOk();
         $this->assertCount(8, $catalog->json('products'));
-        $this->assertSame('Long Fish Crackers (Getes) — 120g', collect($catalog->json('products'))->firstWhere('sku', 'ANF-GTS-120L')['name']);
+        $this->assertSame('Long Fish Crackers — 120g', collect($catalog->json('products'))->firstWhere('sku', 'ANF-GTS-120L')['name']);
         $this->assertCount(3, collect($catalog->json('products'))->firstWhere('sku', 'ANF-GTS-120L')['images']);
+        $this->assertDoesNotMatchRegularExpression('/bangka|getes|muntok/i', $catalog->getContent());
+    }
+
+    public function test_the_old_regional_wording_is_replaced_but_not_what_staff_wrote(): void
+    {
+        $food = $this->company('FOOD');
+        $category = ProductCategory::query()->forceCreate(['company_id' => $food->id, 'name' => 'Fish Crackers (Getes)']);
+        $seeded = $this->sku('FOOD', 'ANF-PEP-600W', ['name' => 'Bangka White Peppercorns — 600g', 'type' => 'stock', 'active' => true], ['price' => 4])->product;
+        $seeded->forceFill(['origin' => 'Bangka, Indonesia', 'category_id' => $category->id, 'description' => 'Our own words.'])->save();
+
+        (require database_path('migrations/2027_01_16_000100_use_general_wording_for_ana_foods_products.php'))->up();
+
+        $seeded = $seeded->fresh();
+        $this->assertSame(['White Peppercorns — 600g', 'Indonesia', 'Our own words.'], [$seeded->name, $seeded->origin, $seeded->description]);
+        $this->assertSame('Fish Crackers', $category->fresh()->name);
     }
 }

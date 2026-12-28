@@ -57,7 +57,7 @@ const QUICK_CATEGORIES: {
   icon: 'all' | 'fish' | 'spice' | 'chips' | 'shallot';
 }[] = [
   {
-    id: 'Fish Crackers (Getes)',
+    id: 'Fish Crackers',
     label: 'Fish Crackers',
     bg: 'bg-[#FFF5E5]',
     iconColor: 'text-[#B45309]',
@@ -119,8 +119,9 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
     return [...tiles, ...QUICK_CATEGORIES.filter((c) => c.id === 'All')];
   }, [products]);
 
+  // A full row of five, topped up from the range when fewer are marked as featured.
   const featuredProducts = useMemo(
-    () => products.filter((p) => p.bestSeller).slice(0, 4),
+    () => [...products.filter((p) => p.bestSeller), ...products.filter((p) => !p.bestSeller)].slice(0, 5),
     [products]
   );
 
@@ -346,7 +347,7 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 max-lg:[&>:nth-child(5)]:hidden">
             {featuredProducts.map((product) => {
               const price = getUnitPrice(product, 'carton', 1, customerTier);
 
