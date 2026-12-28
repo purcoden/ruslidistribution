@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Pause, Play, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Star, Store, Tag, Truck } from 'lucide-react';
 import { ArticleCard } from '../components/Articles';
 import { ReviewSheet } from '../components/ReviewForm';
 import { ReviewCard, Stars } from '../components/Reviews';
@@ -284,11 +284,12 @@ function Testimonials({ reviewRequested }) {
   }, [reviewRequested, customer]);
   const { average = null, count = 0 } = content?.reviewSummary ?? {};
   const slider = useAutoSlider(rail, list.length, writing);
-  const railButton = 'size-11 shrink-0 place-items-center rounded-full bg-white ring-1 ring-line hover:text-brand-700';
+  // Halfway down the cards, half in the margin so they stay clear of the text. Phones swipe.
+  const railButton = 'absolute top-[calc(50%-8px)] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white shadow-[0_6px_18px_-6px_rgb(var(--ink-rgb)/0.35)] ring-1 ring-line hover:text-brand-700 md:grid';
   const write = () => (customer ? setWriting(true) : go('login', null, { next: 'review' }));
 
   const writeButton = (
-    <button type="button" onClick={write} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgb(var(--brand-rgb)/0.7)] hover:bg-brand-800">
+    <button type="button" onClick={write} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start md:self-auto rounded-xl bg-brand-700 px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgb(var(--brand-rgb)/0.7)] hover:bg-brand-800">
       <Star className="size-4" aria-hidden="true" /> {customer ? 'Write a review' : 'Sign in to review'}
     </button>
   );
@@ -309,29 +310,21 @@ function Testimonials({ reviewRequested }) {
               <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">No reviews yet, so be the first. {brand.reviewText}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            {slider.loop ? (
-              <div className="relative hidden gap-2 md:flex">
-                {/* Out of sight; it shows when someone reaches it with the keyboard. */}
-                <button type="button" onClick={slider.toggle} aria-label={slider.playing ? 'Pause the reviews' : 'Play the reviews'} className={`${railButton} pointer-events-none absolute right-full top-0 mr-2 grid opacity-0 focus-visible:opacity-100`}>
-                  {slider.playing ? <Pause className="size-[18px]" aria-hidden="true" /> : <Play className="size-[18px]" aria-hidden="true" />}
-                </button>
-                <button type="button" onClick={() => slider.move(-1)} aria-label="Previous review" className={`${railButton} grid`}><ChevronLeft className="size-5" aria-hidden="true" /></button>
-                <button type="button" onClick={() => slider.move(1)} aria-label="Next review" className={`${railButton} grid`}><ChevronRight className="size-5" aria-hidden="true" /></button>
-              </div>
-            ) : null}
-            {writeButton}
-          </div>
+          {writeButton}
         </div>
 
         {list.length ? (
-          <ul ref={rail} className="no-scrollbar relative mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-6 pt-2 md:-mx-4 md:mt-6 md:gap-5 md:scroll-px-4 md:px-4">
-            {(slider.loop ? [...list, ...list] : list).map((t, i) => (
-              <li key={`${t.id}-${i}`} aria-hidden={i >= list.length || undefined} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-3.75rem)/4)]">
-                <ReviewCard review={t} withProduct copy={i >= list.length} className="w-full" />
-              </li>
-            ))}
-          </ul>
+          <div className="relative mt-6">
+            {slider.loop ? <button type="button" onClick={() => slider.move(-1)} aria-label="Previous review" className={`${railButton} -left-8`}><ChevronLeft className="size-5" aria-hidden="true" /></button> : null}
+            <ul ref={rail} className="no-scrollbar relative flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-6 pt-2 md:-mx-4 md:gap-5 md:scroll-px-4 md:px-4">
+              {(slider.loop ? [...list, ...list] : list).map((t, i) => (
+                <li key={`${t.id}-${i}`} aria-hidden={i >= list.length || undefined} className="flex w-[84%] shrink-0 snap-start sm:w-[48%] lg:w-[calc((100%-3.75rem)/4)]">
+                  <ReviewCard review={t} withProduct copy={i >= list.length} className="w-full" />
+                </li>
+              ))}
+            </ul>
+            {slider.loop ? <button type="button" onClick={() => slider.move(1)} aria-label="Next review" className={`${railButton} -right-8`}><ChevronRight className="size-5" aria-hidden="true" /></button> : null}
+          </div>
         ) : (
           <div className="relative mt-6 grid gap-3 px-5 sm:grid-cols-2 md:mt-8 md:gap-5 md:px-0 lg:grid-cols-4" aria-hidden="true">
             {[0, 1, 2, 3].map((i) => (
