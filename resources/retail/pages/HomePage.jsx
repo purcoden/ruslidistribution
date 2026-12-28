@@ -356,7 +356,7 @@ function Journal() {
       <SectionHeader id="journal" title="From our journal" action="All articles" onAction={() => go('articles')} />
       <div className="grid gap-3 md:grid-cols-3 md:gap-5">
         {list.map((article, i) => (
-          <ArticleCard key={article.slug} article={article} row={i > 0} style={{ animationDelay: `${i * 60}ms` }} />
+          <ArticleCard key={article.slug} article={article} index={i} row={i > 0} style={{ animationDelay: `${i * 60}ms` }} />
         ))}
       </div>
     </section>

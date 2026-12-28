@@ -181,6 +181,10 @@ All interface text is in Australian English (`APP_LOCALE=en_AU`).
    on sale, basic foods GST-free). It hides the fresh food an earlier version added, keeping its stock and orders. It also adds
    four guides and three hidden sample testimonials; then `php artisan stock:opening --company=SHOP --cartons=20`.
    Prices, origins and ingredients are examples: check them against your own labels before selling.
+   Articles: `php artisan db:seed --class=StoreArticleSeeder` adds four guides to "From our journal" in each of the three
+   shops, every one with a [photo of its own](database/seeders/journal/README.md); the catalogue seeders above run it too.
+   Running it again keeps the text, date and visibility of those guides but puts their covers back, so rename a guide
+   before giving it your own cover. Articles staff wrote aren't touched.
    Testimonials: copy `database/seeders/data/testimonials.example.json` to `testimonials.json` (not committed), fill in
    real customer reviews (their own words, with permission) and run `php artisan db:seed --class=StoreTestimonialSeeder`:
    they are published on the shops' home pages, and running again updates them instead of adding duplicates. Without

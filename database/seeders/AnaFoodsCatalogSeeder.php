@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\ProductSaver;
 use App\Modules\Organization\Models\Company;
 use App\Modules\Sales\Models\PriceBreak;
+use App\Modules\Store\Support\Shop;
 use App\Support\CompanyContext;
 use Database\Seeders\Concerns\SeedsShopCatalog;
 use Illuminate\Database\Seeder;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * Safe to run again: a product whose SKU already exists isn't added twice and keeps its prices and texts, but it is
  * switched on in the web store again and its photos are replaced. It adds no stock, no barcodes
  * (each item gets an internal one until the real EAN is entered) and no costs. Tax codes use the
- * company's GST code; check them with your accountant.
+ * company's GST code; check them with your accountant. It also adds the shop's guides (StoreArticleSeeder).
  *
  *   php artisan db:seed --class=AnaFoodsCatalogSeeder
  */
@@ -102,6 +103,7 @@ class AnaFoodsCatalogSeeder extends Seeder
         // A starting catalogue isn't news for customers.
         Product::query()->where('company_id', $company->id)->whereNull('announced_at')->toBase()->update(['announced_at' => now()]);
         $this->command?->info("ANA Foods catalogue: {$added} products added, {$refreshed} switched on with new photos, for {$company->name}. Stock: php artisan stock:opening --company={$company->code} --cartons=20");
+        $this->call(StoreArticleSeeder::class, true, ['shop' => Shop::FOOD]);
     }
 
     /**

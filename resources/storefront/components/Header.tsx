@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   Menu,
   MonitorSmartphone,
+  Newspaper,
   PauseCircle,
   Phone,
   ShoppingBag,
@@ -35,6 +36,7 @@ const DESKTOP_NAV: { id: AppView; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
   { id: 'categories', label: 'Categories' },
+  { id: 'articles', label: 'Articles' },
   { id: 'contact', label: 'Contact' },
   { id: 'pos', label: 'POS Kasir' },
 ];
@@ -88,6 +90,12 @@ export const Header: React.FC<HeaderProps> = ({
       label: 'Categories',
       subtitle: 'Browse the full range',
       icon: <LayoutGrid className="w-4 h-4" aria-hidden="true" />,
+    },
+    {
+      id: 'articles',
+      label: 'Articles',
+      subtitle: 'Recipes & kitchen tips',
+      icon: <Newspaper className="w-4 h-4" aria-hidden="true" />,
     },
     {
       id: 'contact',
@@ -267,7 +275,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Desktop Sticky Architectural 3-Zone Header */}
       <header className="hidden md:block sticky top-0 z-40 bg-[#FAF8F3]/95 backdrop-blur-md border-t-[3px] border-t-[#0B3E1D] border-b border-[#E3DFD3] shadow-[0_8px_26px_-14px_rgba(11,62,29,0.16)]">
-        <div className="max-w-[1380px] mx-auto px-6 h-20 flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-[1380px] mx-auto px-6 h-20 flex items-center justify-between gap-3 xl:gap-8">
           {/* Zone 1: Brand Lockup */}
           <button
             type="button"
@@ -281,12 +289,13 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Zone 2: Clean Editorial Center Navigation with Bottom Active Underline */}
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-3 lg:gap-8 h-full text-[15px]"
+            className="flex items-center gap-2 lg:gap-5 xl:gap-8 h-full text-sm lg:text-[15px]"
           >
             {visibleNav.map((item) => {
               const isActive =
                 activeView === item.id ||
-                (item.id === 'home' && activeView === 'product-detail');
+                (item.id === 'home' && activeView === 'product-detail') ||
+                (item.id === 'articles' && activeView === 'article');
 
               return (
                 <button
@@ -367,7 +376,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
-            <span aria-hidden="true" className="h-5 w-px bg-[#DFDBD0] mx-0.5" />
+            <span aria-hidden="true" className="hidden lg:block h-5 w-px bg-[#DFDBD0] mx-0.5" />
 
             {currentUser ? (
               <button
@@ -375,28 +384,28 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onNavigate('account')}
                 aria-label={`My Account (${currentUser.storeName})`}
                 title={currentUser.storeName}
-                className={`inline-flex items-center gap-2 px-4 h-10 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] ${
+                className={`inline-flex items-center justify-center gap-2 w-10 lg:w-auto lg:px-4 h-10 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] ${
                   isProfileActive
                     ? 'bg-[#0B3E1D] border-[#0B3E1D] text-white shadow-sm shadow-[#0B3E1D]/20'
                     : 'bg-white border-[#D6E3C3] text-[#0B3E1D] hover:bg-[#EAF3DD]'
                 }`}
               >
                 <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>My Account</span>
+                <span className="hidden lg:inline">My Account</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => onNavigate('account')}
                 aria-label="Login or register"
-                className={`inline-flex items-center gap-1.5 px-4 h-10 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] ${
+                className={`inline-flex items-center justify-center gap-1.5 w-10 lg:w-auto lg:px-4 h-10 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D7B1B] ${
                   isProfileActive
                     ? 'bg-[#3D7B1B] text-white'
                     : 'bg-[#0B3E1D] hover:bg-[#13562B] text-white'
                 }`}
               >
                 <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Login / Register</span>
+                <span className="hidden lg:inline">Login / Register</span>
               </button>
             )}
           </div>
