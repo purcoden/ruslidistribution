@@ -84,7 +84,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
           </button>
         </div>
       ) : (
-        <div className={`grid grid-cols-2 gap-3 sm:gap-5 ${embedded ? 'md:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-4'}`}>
+        <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${embedded ? 'md:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-5'}`}>
           {wishlistProducts.map((product) => {
             const price = getUnitPrice(product, 'carton', 1, customerTier);
             return (

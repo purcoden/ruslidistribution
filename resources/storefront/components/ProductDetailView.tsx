@@ -802,10 +802,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-4 lg:grid-cols-5 gap-4 max-lg:[&>:nth-child(5)]:hidden">
             {allProducts
               .filter((p) => p.productId !== product.productId)
-              .slice(0, 4)
+              .slice(0, 5)
               .map((rel) => {
                 const relPrice = getUnitPrice(rel, 'carton', 1, customerTier);
                 return (

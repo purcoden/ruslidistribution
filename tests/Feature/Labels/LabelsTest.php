@@ -88,11 +88,11 @@ class LabelsTest extends TestCase
 
     public function test_long_names_wrap_shrink_or_shorten_to_fit_and_the_size_is_not_repeated(): void
     {
-        $name = 'Bangka White Peppercorns — 600g';
+        $name = 'Whole White Peppercorns — 600g';
 
         $this->assertSame(['name_lines' => [$name], 'name_size' => 9.5], LabelText::fit($name, 400, 9.5, 2));
-        $this->assertSame(['Bangka White Peppercorns —', '600g'], LabelText::fit($name, 167, 9.5, 2)['name_lines']);
-        $this->assertSame(['Bangka White', 'Peppercorns — 600g'], LabelText::fit($name, 125, 9.5, 2)['name_lines']);
+        $this->assertSame(['Whole White Peppercorns —', '600g'], LabelText::fit($name, 167, 9.5, 2)['name_lines']);
+        $this->assertSame(['Whole White', 'Peppercorns — 600g'], LabelText::fit($name, 125, 9.5, 2)['name_lines']);
 
         $fit = LabelText::fit($name, 90, 6, 1);
         $this->assertSame(5.0, $fit['name_size'], 'Shrinks to the smallest size first.');
