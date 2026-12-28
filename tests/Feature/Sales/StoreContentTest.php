@@ -150,8 +150,8 @@ class StoreContentTest extends TestCase
         $disk->assertMissing('store-content/old.jpg');
         $this->assertSame('store-content/own.jpg', $own->fresh()->cover_path);
 
-        foreach (['ana-food', 'ana-shop', 'ana-furniture'] as $path) {
-            $this->getJson("/{$path}/api/session")->assertJsonCount(3, 'content.articles');
+        foreach (['ana-food' => 4, 'ana-shop' => 3, 'ana-furniture' => 3] as $path => $onHome) {
+            $this->getJson("/{$path}/api/session")->assertJsonCount($onHome, 'content.articles');
             $article = $this->getJson("/{$path}/api/articles")->assertOk()->json('articles.0');
             $this->getJson("/{$path}/api/articles/{$article['slug']}")->assertOk()->assertJsonPath('article.title', $article['title']);
         }

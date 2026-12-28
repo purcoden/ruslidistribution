@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Store\Models\StoreArticle;
 use App\Modules\Store\Models\StoreTestimonial;
+use App\Modules\Store\Support\Shop;
 use App\Support\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -119,7 +120,9 @@ class ContentController extends Controller
         return [
             // Over every published review, not only the ones listed below.
             'reviewSummary' => ['count' => $count = (clone $rated)->count(), 'average' => $count ? round((float) $rated->avg('rating'), 1) : null],
-            'articles' => StoreArticle::query()->where('company_id', $companyId)->published()->latest('published_at')->limit(3)->get()
+            'articles' => StoreArticle::query()->where('company_id', $companyId)->published()->latest('published_at')
+                // One row of the home page: three across in the retail shops, four in ANA Food.
+                ->limit(Shop::isRetail() ? 3 : 4)->get()
                 ->map(fn (StoreArticle $a) => self::present($a))->values(),
             'testimonials' => StoreTestimonial::query()->where('company_id', $companyId)->where('published', true)->with('product.mainPhoto')
                 ->orderByRaw('product_id is null')->orderBy('sort')->orderByDesc('id')->limit(12)->get()

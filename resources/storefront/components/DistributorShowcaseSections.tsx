@@ -24,6 +24,8 @@ import {
 interface DistributorShowcaseSectionsProps {
   onNavigate: (view: AppView) => void;
   onBrowseCatalogue: () => void;
+  /** Shown right above the contact form. */
+  children?: React.ReactNode;
 }
 
 type BuyerTrack = 'retail' | 'wholesaler';
@@ -160,7 +162,7 @@ const LOGISTICS_PILLARS = [
 
 export const DistributorShowcaseSections: React.FC<
   DistributorShowcaseSectionsProps
-> = ({ onNavigate, onBrowseCatalogue }) => {
+> = ({ onNavigate, onBrowseCatalogue, children }) => {
   const [activeTrack, setActiveTrack] = useState<BuyerTrack>('retail');
   const [formState, setFormState] = useState<WholesaleEnquiryInput>({
     fullName: '',
@@ -396,6 +398,8 @@ export const DistributorShowcaseSections: React.FC<
         </div>
       </section>
 
+
+      {children}
 
       {/* 5. Wholesale Consultation & Store Registration */}
       <section
