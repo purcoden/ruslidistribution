@@ -52,7 +52,7 @@ export const JournalSection: React.FC<{ articles: Article[] }> = ({ articles }) 
         </div>
         <a href="#articles" className="whitespace-nowrap text-xs font-semibold text-[#3D7B1B] hover:underline">All articles →</a>
       </div>
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-4">
         {articles.map((article, i) => <ArticleCard key={article.slug} article={article} index={i} row={i > 0} />)}
       </div>
     </section>

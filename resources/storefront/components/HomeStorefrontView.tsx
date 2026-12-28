@@ -577,12 +577,12 @@ export const HomeStorefrontView: React.FC<HomeStorefrontViewProps> = ({
         </div>
       </section>
 
-      <JournalSection articles={articles} />
-
       <DistributorShowcaseSections
         onNavigate={onNavigate}
         onBrowseCatalogue={() => onOpenCategories('All', '')}
-      />
+      >
+        <JournalSection articles={articles} />
+      </DistributorShowcaseSections>
     </div>
   );
 };
