@@ -354,7 +354,7 @@ function Journal() {
   return (
     <section aria-labelledby="journal" className="mt-12 px-5 md:mt-20 md:px-0">
       <SectionHeader id="journal" title="From our journal" action="All articles" onAction={() => go('articles')} />
-      <div className="grid gap-3 md:grid-cols-3 md:gap-5">
+      <div className="grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-4">
         {list.map((article, i) => (
           <ArticleCard key={article.slug} article={article} index={i} row={i > 0} style={{ animationDelay: `${i * 60}ms` }} />
         ))}
