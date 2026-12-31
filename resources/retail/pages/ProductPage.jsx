@@ -135,7 +135,7 @@ function ProductDetail({ product, initialVariant, reviewRequested }) {
 
           {dims.width || dims.height || dims.depth || variant.weightKg ? (
             <section className="mt-6">
-              <h2 className="text-[15px] font-bold">Dimensions</h2>
+              <h2 className="text-[15px] font-bold">Size & weight</h2>
               <dl className="mt-3 grid grid-cols-3 gap-2">
                 {[
                   ['Width', dims.width, WidthIcon, 'cm'],
