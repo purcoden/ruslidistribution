@@ -212,7 +212,7 @@
         </div>
 
         <div x-show="hasVariants" class="grid gap-3 rounded-lg bg-canvas/60 p-3">
-            <p class="text-[13px] text-muted">Every combination becomes a variant with its own photo, price, SKU and stock. Remove the ones you don't sell.</p>
+            <p class="text-[13px] text-muted">Every combination becomes a variant with its own photo, price, SKU and stock. Remove the ones you don't sell. Open one to enter its weight and barcodes.</p>
             <template x-for="(attribute, index) in attributes" :key="attribute.key">
                 <div class="grid grid-cols-[8rem_1fr_2.75rem] items-end gap-2 max-sm:grid-cols-[1fr_2.75rem]">
                     <input type="hidden" :disabled="!hasVariants" :name="`attributes[${index}][name]`" :value="attribute.name.trim()">
@@ -335,35 +335,44 @@
                             </template>
                         </fieldset>
 
-                        <details class="group" x-show="type === 'stock'">
-                            <summary class="flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-brand-700">
-                                <svg class="size-4 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
-                                Content, weight & size
-                            </summary>
-                            <div class="mt-2 grid gap-3">
-                                <div class="grid grid-cols-2 gap-2">
-                                    <label class="flex flex-col gap-1">
-                                        <span class="text-xs text-muted">Content (for unit price)</span>
-                                        <input type="number" :name="`variants[${index}][content_quantity]`" x-model="variant.content_quantity" min="0" step="0.001" inputmode="decimal" placeholder="500" class="{{ $small }}">
-                                    </label>
-                                    <label class="flex flex-col gap-1">
-                                        <span class="text-xs text-muted">Measure</span>
-                                        <select :name="`variants[${index}][content_unit]`" x-model="variant.content_unit" class="{{ $small }}">
+                        <div x-show="type === 'stock'" class="grid gap-3 border-t border-line pt-3">
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <fieldset class="flex min-w-0 flex-col gap-1">
+                                    <legend class="mb-1 text-sm font-medium">Net content</legend>
+                                    <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
+                                        <input type="number" :name="`variants[${index}][content_quantity]`" x-model="variant.content_quantity" min="0" step="0.001" inputmode="decimal" placeholder="500" aria-label="Net content" :aria-describedby="`content-hint-${variant.key}`" class="{{ $input }}">
+                                        <select :name="`variants[${index}][content_unit]`" x-model="variant.content_unit" aria-label="Measure of the net content" class="{{ $input }}">
                                             <option value="">—</option>
                                             @foreach ($contentUnits as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
                                         </select>
-                                    </label>
-                                </div>
-                                <div class="grid grid-cols-4 gap-2">
-                                    @foreach (['weight_kg' => ['Weight kg', '0.001'], 'length_cm' => ['Length cm', '0.1'], 'width_cm' => ['Width cm', '0.1'], 'height_cm' => ['Height cm', '0.1']] as $field => [$label, $step])
+                                    </div>
+                                    <p :id="`content-hint-${variant.key}`" class="text-xs text-muted">What the label says, such as 500 g. Customers see it in the shop.</p>
+                                </fieldset>
+                                <label class="flex min-w-0 flex-col gap-1">
+                                    <span class="text-sm font-medium">Weight with packaging</span>
+                                    <span class="relative block">
+                                        <input type="number" :name="`variants[${index}][weight_kg]`" x-model="variant.weight_kg" min="0" step="0.001" inputmode="decimal" placeholder="0.55" class="{{ $input }} pr-11">
+                                        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted">kg</span>
+                                    </span>
+                                    <span class="text-xs text-muted" x-text="`Per ${(baseUnit.name || 'base unit').toLowerCase()}. Used to share freight costs by weight.`"></span>
+                                </label>
+                            </div>
+                            <details class="group" x-init="$el.open = @js($sizeMatters) || !!(variant.length_cm || variant.width_cm || variant.height_cm)" @invalid.capture="$el.open = true">
+                                <summary class="flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-brand-700">
+                                    <svg class="size-4 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                                    Length, width & height
+                                </summary>
+                                <div class="mt-1 grid grid-cols-3 gap-2">
+                                    @foreach (['length_cm' => 'Length cm', 'width_cm' => 'Width cm', 'height_cm' => 'Height cm'] as $field => $label)
                                         <label class="flex min-w-0 flex-col gap-1">
                                             <span class="truncate text-xs text-muted">{{ $label }}</span>
-                                            <input type="number" :name="`variants[${index}][{{ $field }}]`" x-model="variant.{{ $field }}" min="0" step="{{ $step }}" inputmode="decimal" class="{{ $small }}">
+                                            <input type="number" :name="`variants[${index}][{{ $field }}]`" x-model="variant.{{ $field }}" min="0" step="0.1" inputmode="decimal" class="{{ $small }}">
                                         </label>
                                     @endforeach
                                 </div>
-                            </div>
-                        </details>
+                            </details>
+                            <button type="button" x-show="canCopyMeasures(variant)" @click="copyMeasuresToAll(variant)" class="min-h-10 justify-self-start text-sm font-semibold text-brand-700">Use this content, weight and size for all variants</button>
+                        </div>
                     </div>
                 </li>
             </template>

@@ -226,6 +226,8 @@ class ProductController extends Controller
             'taxCodes' => $taxCodes->mapWithKeys(fn ($t) => [$t->id => "{$t->name} ({$t->rateLabel()})"])->all(),
             'defaultTaxCode' => $product?->tax_code_id ?? ($taxCodes->firstWhere('code', $company->gst_registered ? 'GST' : 'FRE') ?? $taxCodes->first())?->id,
             'contentUnits' => ProductVariant::CONTENT_UNITS,
+            // Furniture is bought by its measurements; elsewhere they stay folded until filled in.
+            'sizeMatters' => $company->code === 'FURN',
             'priceNote' => $this->priceNote(),
             'canSeeCosts' => auth()->user()->can('products.costs'),
             'maxPhotos' => SaveProductRequest::MAX_PHOTOS,

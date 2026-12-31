@@ -135,17 +135,19 @@ class ProductTest extends TestCase
     {
         $company = $this->company($code);
         $this->actingAs($this->userWith([$code => Role::Administrator]))->post(route('company.switch'), ['company_id' => $company->id]);
-        $this->get(route('products.create'))->assertOk()->assertSee('Variable product')->assertSee('Supplier')->assertSee('+ New supplier');
+        $this->get(route('products.create'))->assertOk()->assertSee('Variable product')->assertSee('Supplier')->assertSee('+ New supplier')
+            ->assertSee('Net content')->assertSee('Weight with packaging');
 
         $this->post(route('products.store'), $this->payload([
             'name' => 'Variable item', 'tax_code_id' => $this->gst($code), 'has_variants' => '1', 'web_visible' => '1',
             'attributes' => [['name' => $option, 'values' => ['One', 'Two']]],
-            'variants' => [['options' => [$option => 'One'], 'price' => '10'], ['options' => [$option => 'Two'], 'price' => '12']],
+            'variants' => [['options' => [$option => 'One'], 'price' => '10', 'content_quantity' => '500', 'content_unit' => 'g', 'weight_kg' => '0.55'], ['options' => [$option => 'Two'], 'price' => '12']],
         ]))->assertSessionHasNoErrors();
 
         $product = Product::query()->where('company_id', $company->id)->with(['supplier', 'variants'])->sole();
         $this->assertSame(['Sunrise Wholesale', $company->id], [$product->supplier->name, $product->supplier->company_id]);
         $this->assertCount(2, $product->variants);
+        $this->assertSame(['0.550', '500 g', null], [$product->variants[0]->weight_kg, $product->variants[0]->contentLabel(), $product->variants[1]->weight_kg]);
 
         PriceLevel::query()->forceCreate(['company_id' => $company->id, 'name' => 'Trade', 'discount_percent' => 10, 'sort' => 1, 'active' => true]);
         $this->get(route('products.show', $product))->assertOk()->assertSee("{$option}: Two")->assertSee('Prices by level');

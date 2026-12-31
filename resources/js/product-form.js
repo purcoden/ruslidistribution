@@ -3,6 +3,7 @@ import { shrinkImage } from './shrink-image';
 
 const MAX_SIDE = 1600;
 const MAX_VARIANTS = 100;
+const MEASURES = ['content_quantity', 'content_unit', 'weight_kg', 'length_cm', 'width_cm', 'height_cm'];
 let seq = 0;
 const key = (prefix) => `${prefix}n${Date.now().toString(36)}${++seq}`;
 
@@ -249,6 +250,14 @@ export default (initial = {}) => ({
 
     copyPriceToAll(variant) {
         this.variants.forEach((v) => (v.price = variant.price));
+    },
+
+    canCopyMeasures(variant) {
+        return this.hasVariants && MEASURES.some((f) => variant[f] !== '') && this.variants.some((v) => MEASURES.some((f) => v[f] !== variant[f]));
+    },
+
+    copyMeasuresToAll(variant) {
+        this.variants.forEach((v) => MEASURES.forEach((f) => (v[f] = variant[f])));
     },
 
     async addPhotos(event, variant = null) {
